@@ -18,7 +18,7 @@ namespace urd
 {
 
 template<>
-struct data<::tyr::formalism::MetricUnaryOperator>
+struct data<::tyr::formalism::MetricUnaryOperator> : urd::move_only
 {
     urd::key<::tyr::formalism::MetricUnaryOperator> index;
     ::tyr::formalism::ArithmeticOperatorKind operation = ::tyr::formalism::ArithmeticOperatorKind::Sub;
@@ -34,12 +34,6 @@ struct data<::tyr::formalism::MetricUnaryOperator>
         if (!::tyr::formalism::is_unary(operation))
             throw std::invalid_argument("a metric's unary operator must be Sub");
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"operation", &data::operation>, urd::field<"operand", &data::operand>>;
 

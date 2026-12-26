@@ -59,24 +59,14 @@ struct FakeLiteralView
     [[nodiscard]] const FakeAtomView& atom() const noexcept { return atom_; }
 };
 
-struct FakeRow
-{
-    urd::Sequence<FakeObjectView> objects;
-
-    /// Its objects, as a row's view resolves them (resolve<Object>()).
-    template<typename T>
-    [[nodiscard]] const auto& resolve() const noexcept
-    { return objects; }
-};
-
 struct FakeGroundAtomView
 {
     FakePredicateView predicate_;
-    FakeRow row_;
+    urd::Sequence<FakeObjectView> objects_;
 
     [[nodiscard]] FakePredicateView predicate() const noexcept { return predicate_; }
 
-    [[nodiscard]] const FakeRow& row() const noexcept { return row_; }
+    [[nodiscard]] const auto& objects() const noexcept { return objects_; }
 };
 
 FakeTermView parameter(ygg::uint_t index) { return FakeTermView(index); }
@@ -90,7 +80,7 @@ FakeGroundAtomView atom(ygg::uint_t predicate, std::initializer_list<ygg::uint_t
 {
     auto result = FakeGroundAtomView { FakePredicateView { predicate }, {} };
     for (const auto object : objects)
-        result.row_.objects.push_back(FakeObjectView { Object(object) });
+        result.objects_.push_back(FakeObjectView { Object(object) });
     return result;
 }
 

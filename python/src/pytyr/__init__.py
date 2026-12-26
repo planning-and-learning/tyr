@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Python bindings of tyr, the planning and Datalog library, and the paths of its native build."""
 
+import pathlib as _pathlib
 import tomllib as _tomllib
 from importlib import import_module as _import_module
-from importlib.metadata import PackageNotFoundError, version
-from pathlib import Path
+from importlib import metadata as _metadata
 
 # Load native dependency packages before this package loads native extensions.
 _import_module("pypddl")
@@ -21,7 +21,7 @@ from pytyr import (
 
 def source_version() -> str:
     """Return the version in the nearest pyproject.toml, for source checkouts without installed metadata."""
-    for parent in Path(__file__).resolve().parents:
+    for parent in _pathlib.Path(__file__).resolve().parents:
         pyproject = parent / "pyproject.toml"
         if not pyproject.exists():
             continue
@@ -34,14 +34,14 @@ def source_version() -> str:
 
 
 try:
-    __version__ = version("pytyr")
-except PackageNotFoundError:
+    __version__ = _metadata.version("pytyr")
+except _metadata.PackageNotFoundError:
     __version__ = source_version()
 
 
-def native_prefix() -> Path:
+def native_prefix() -> _pathlib.Path:
     """Return the prefix of tyr's bundled native build (headers, libraries, CMake files)."""
-    package_dir = Path(__file__).resolve().parent
+    package_dir = _pathlib.Path(__file__).resolve().parent
     native_dir = package_dir / "native"
     if (native_dir / "include" / "tyr").is_dir():
         return native_dir
@@ -51,12 +51,12 @@ def native_prefix() -> Path:
     return native_dir
 
 
-def native_include_dir() -> Path:
+def native_include_dir() -> _pathlib.Path:
     """Return the directory of tyr's C++ headers."""
     return native_prefix() / "include"
 
 
-def native_lib_dir() -> Path:
+def native_lib_dir() -> _pathlib.Path:
     """Return the directory of tyr's native libraries."""
     native_dir = native_prefix()
     for lib_dir_name in ("lib", "lib64"):
@@ -66,12 +66,12 @@ def native_lib_dir() -> Path:
     return native_dir / "lib"
 
 
-def cmake_prefix() -> Path:
+def cmake_prefix() -> _pathlib.Path:
     """Return the prefix to put on CMAKE_PREFIX_PATH to find tyr via find_package."""
     return native_prefix()
 
 
-def cmake_dir() -> Path:
+def cmake_dir() -> _pathlib.Path:
     """Return the directory containing tyrConfig.cmake."""
     prefix = native_prefix()
     for lib_dir_name in ("lib", "lib64"):

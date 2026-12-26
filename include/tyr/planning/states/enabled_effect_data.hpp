@@ -23,7 +23,7 @@ namespace urd
 /// (after the action's). Its open action holds its key (open_action_data.hpp); its end applies it where its end part
 /// holds.
 template<>
-struct data<::tyr::planning::EnabledEffect>
+struct data<::tyr::planning::EnabledEffect> : urd::move_only
 {
     urd::key<::tyr::planning::EnabledEffect> index;
     ::tyr::planning::TimedEffectPosition effect;
@@ -37,12 +37,6 @@ struct data<::tyr::planning::EnabledEffect>
         objects(std::move(objects_))
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"effect", &data::effect>, urd::field<"objects", &data::objects>>;
 

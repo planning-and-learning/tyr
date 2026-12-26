@@ -3,6 +3,7 @@
 
 #include "tyr/planning/programs/axiom.hpp"
 
+#include "../../../formalism/append_condition.hpp"
 #include "../common.hpp"
 #include "../layered_program.hpp"
 #include "tyr/datalog/translator/decompose_static_literals.hpp"
@@ -70,15 +71,8 @@ auto create_axiom_rule(formalism::AxiomView<LiftedTag> axiom, formalism::Groundi
     rule->cost = constant_cost<LiftedTag>(0, context);
     auto& conj_cond = urd::builder_of(rule->body, context.builder());
 
-    const auto body = axiom.body();
     urd::extend(conj_cond.variables, axiom.variables());
-    for (const auto literal : body.literals(formalism::StaticTag {}))
-        urd::append(urd::builder_of(conj_cond.static_literals, context.builder()).elements, urd::record(literal));
-    for (const auto literal : body.literals(formalism::FluentTag {}))
-        urd::append(urd::builder_of(conj_cond.fluent_literals, context.builder()).elements, urd::record(literal));
-    for (const auto literal : body.literals(formalism::DerivedTag {}))
-        urd::append(urd::builder_of(conj_cond.derived_literals, context.builder()).elements, urd::record(literal));
-    urd::extend(urd::builder_of(conj_cond.numeric_constraints, context.builder()).elements, body.numeric_constraints());
+    formalism::append_condition(conj_cond, axiom.body(), context.builder());
 
     urd::append(rule->derived_heads, axiom.head());
 
@@ -103,7 +97,7 @@ auto create_axiom_program(formalism::TaskView<LiftedTag> task, formalism::Reposi
 
 auto create_axiom_datalog_program(const formalism::PlanningTask<LiftedTag>& planning_task)
 {
-    const auto task = planning_task.task();
+    const formalism::TaskView<LiftedTag> task = planning_task;
     auto repository = ygg::formalism::layer_over(planning_task.repository());
     const auto program = create_axiom_program(task, *repository);
 

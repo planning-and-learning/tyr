@@ -25,7 +25,7 @@ namespace urd
 /// A ground state's fluent facts: a value per FDR variable. Its pool packs them bitwise (by its storage policy) and names
 /// them by its handle, its key (urd::compressed_form).
 template<>
-struct data<::tyr::planning::FactStorage<::tyr::GroundTag>>
+struct data<::tyr::planning::FactStorage<::tyr::GroundTag>> : urd::move_only
 {
     urd::key<::tyr::planning::FactStorage<::tyr::GroundTag>> index;
     urd::Sequence<ygg::uint_t, urd::flat> values;
@@ -33,12 +33,6 @@ struct data<::tyr::planning::FactStorage<::tyr::GroundTag>>
     data() = default;
 
     explicit data(urd::Sequence<ygg::uint_t, urd::flat> values_) : index(), values(std::move(values_)) {}
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"values", &data::values>>;
 
@@ -48,7 +42,7 @@ struct data<::tyr::planning::FactStorage<::tyr::GroundTag>>
 /// A lifted state's fluent facts: a bit per (binary) fluent variable, as words. Its pool packs them and names them by
 /// its handle.
 template<>
-struct data<::tyr::planning::FactStorage<::tyr::LiftedTag>>
+struct data<::tyr::planning::FactStorage<::tyr::LiftedTag>> : urd::move_only
 {
     urd::key<::tyr::planning::FactStorage<::tyr::LiftedTag>> index;
     ::tyr::planning::StateBitWords indices;
@@ -56,12 +50,6 @@ struct data<::tyr::planning::FactStorage<::tyr::LiftedTag>>
     data() = default;
 
     explicit data(::tyr::planning::StateBitWords indices_) : index(), indices(std::move(indices_)) {}
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"indices", &data::indices>>;
 

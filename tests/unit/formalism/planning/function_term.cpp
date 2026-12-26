@@ -73,7 +73,7 @@ concept GroundFunctionTermContract = std::constructible_from<urd::index<Entity>,
                                             view.index();
                                             view.function();
                                             view.row();
-                                            view.row().template resolve<tyr::formalism::Object>();
+                                            view.objects();
                                             view.row().relation().index();
                                             { view == view } -> std::same_as<bool>;
                                             { view < view } -> std::same_as<bool>;
@@ -112,7 +112,7 @@ TEST(TyrFormalismPlanningGroundFunctionTerm, ExposesRepositoryView)
     ASSERT_TRUE(ground_function_term_created);
 
     EXPECT_EQ(ground_function_term.function().index(), function.index());
-    const auto objects = ground_function_term.row().template resolve<tyr::formalism::Object>();
+    const auto objects = ground_function_term.objects();
     ASSERT_EQ(objects.size(), 1);
     EXPECT_EQ(objects[0].index(), object.index());
     EXPECT_EQ(fmt::format("{}", binding), "(fuel truck)");

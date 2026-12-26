@@ -153,6 +153,10 @@ private:
     void mark_before_goal_zone();
     void extract_cut();
 
+    /// Calls `callback` with the witness and the arc of each action that achieves a fact of the goal zone at a residual cost.
+    template<typename Callback>
+    void for_each_goal_zone_arc(Callback callback);
+
     /// Pops a fact of the first kind whose stack is not empty and calls `callback` with it; false where every stack is empty.
     template<typename Callback>
     static bool pop(datalog::MutableFamily<FactStack>& stacks, Callback callback);
@@ -315,11 +319,9 @@ void LMCutImplementation<Kind>::mark_goal_zone()
     }
 }
 
-/// The before-goal zone: the facts the state reaches without entering the goal zone, among the facts the cut queries. The
-/// sources of the action arcs into the goal zone are explored backwards once, recording for each fact the explored facts it
-/// has an arc to, and reachability is then propagated forwards from the state facts, so that cycles do not cut it off.
 template<TaskKind Kind>
-void LMCutImplementation<Kind>::mark_before_goal_zone()
+template<typename Callback>
+void LMCutImplementation<Kind>::for_each_goal_zone_arc(Callback callback)
 {
     m_goal_zone.for_each(
         [&](const auto& zone)
@@ -331,15 +333,27 @@ void LMCutImplementation<Kind>::mark_before_goal_zone()
                                             if (!this->is_action_witness(witness))
                                                 return;
                                             const auto witness_arc = arc(witness);
-                                            if (witness_arc.cost == 0)
-                                                return;
-                                            witness_arc.visit_source(
-                                                [&]<formalism::FactKind G>(const Fact<G> source)
-                                                {
-                                                    if (!m_goal_zone.get(G {}).contains(source))
-                                                        m_stack.get(G {}).push_back(source);
-                                                });
+                                            if (witness_arc.cost != 0)
+                                                callback(witness, witness_arc);
                                         });
+        });
+}
+
+/// The before-goal zone: the facts the state reaches without entering the goal zone, among the facts the cut queries. The
+/// sources of the action arcs into the goal zone are explored backwards once, recording for each fact the explored facts it
+/// has an arc to, and reachability is then propagated forwards from the state facts, so that cycles do not cut it off.
+template<TaskKind Kind>
+void LMCutImplementation<Kind>::mark_before_goal_zone()
+{
+    for_each_goal_zone_arc(
+        [&](const Witness& /*witness*/, const Arc& witness_arc)
+        {
+            witness_arc.visit_source(
+                [&]<formalism::FactKind G>(const Fact<G> source)
+                {
+                    if (!m_goal_zone.get(G {}).contains(source))
+                        m_stack.get(G {}).push_back(source);
+                });
         });
 
     while (pop(m_stack,
@@ -435,27 +449,17 @@ void LMCutImplementation<Kind>::extract_cut()
     }
 
     const auto stopwatch = ygg::StopwatchScope(m_statistics.cut_time);
-    m_goal_zone.for_each(
-        [&](const auto& zone)
+    for_each_goal_zone_arc(
+        [&](const Witness& witness, const Arc& witness_arc)
         {
-            for (const auto head : zone)
-                this->for_each_achiever(head,
-                                        [&](const Witness& witness)
-                                        {
-                                            if (!this->is_action_witness(witness))
-                                                return;
-                                            const auto witness_arc = arc(witness);
-                                            if (witness_arc.cost == 0)
-                                                return;
-                                            auto from_before_goal_zone = true;
-                                            witness_arc.visit_source([&]<formalism::FactKind G>(const Fact<G> source)
-                                                                     { from_before_goal_zone = m_before_goal_zone.get(G {}).contains(source); });
-                                            if (!from_before_goal_zone)
-                                                return;
+            auto from_before_goal_zone = true;
+            witness_arc.visit_source([&]<formalism::FactKind G>(const Fact<G> source)
+                                     { from_before_goal_zone = m_before_goal_zone.get(G {}).contains(source); });
+            if (!from_before_goal_zone)
+                return;
 
-                                            m_cut_cost = std::min(m_cut_cost, witness_arc.cost);
-                                            this->for_each_action_binding(witness, [&](const auto action_binding) { m_cut.insert(action_binding); });
-                                        });
+            m_cut_cost = std::min(m_cut_cost, witness_arc.cost);
+            this->for_each_action_binding(witness, [&](const auto action_binding) { m_cut.insert(action_binding); });
         });
 }
 

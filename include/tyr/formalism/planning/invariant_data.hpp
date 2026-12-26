@@ -24,7 +24,7 @@ namespace urd
 /// A synthesized invariant (Helmert 2009): at most one atom of the instance that binds the rigid variables
 /// [0, num_rigid_variables) is true, where the counted variable num_rigid_variables ranges over all objects.
 template<>
-struct data<::tyr::formalism::Invariant>
+struct data<::tyr::formalism::Invariant> : urd::move_only
 {
     urd::key<::tyr::formalism::Invariant> index;
     ygg::uint_t num_rigid_variables = 0;
@@ -42,12 +42,6 @@ struct data<::tyr::formalism::Invariant>
         atoms(std::move(atoms_))
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"num_rigid_variables", &data::num_rigid_variables>,
                                urd::field<"num_counted_variables", &data::num_counted_variables>,

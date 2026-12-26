@@ -22,6 +22,13 @@ from pytyr.planning import lifted
 GRIPPER = fetch_task("classical/tests/gripper/test-1.pddl")
 
 
+def test_a_missing_file_raises_file_not_found_error(tmp_path: Path) -> None:
+    path = tmp_path / "missing.pddl"
+    with pytest.raises(FileNotFoundError) as error:
+        Parser(path)
+    assert error.value.filename == str(path)
+
+
 def _parse_gripper_task() -> tuple[Parser, LiftedPlanningTask]:
     domain_filepath = str(GRIPPER.domain_path)
     problem_filepath = str(GRIPPER.task_path)
@@ -34,11 +41,11 @@ def _parse_gripper_task() -> tuple[Parser, LiftedPlanningTask]:
 def test_pddl_parser() -> None:
     """Test parsing and translation of a PDDL domain and problem file."""
     parser, task = _parse_gripper_task()
-    domain = parser.domain()
+    domain = parser.formalism_domain()
 
     assert isinstance(task, LiftedPlanningTask)
-    assert isinstance(task.task(), TaskLifted)
-    assert domain.domain() == task.domain().domain()
+    assert isinstance(task, TaskLifted)
+    assert domain == task.formalism_domain()
     assert domain.path() == GRIPPER.domain_path
     assert task.path() == GRIPPER.task_path
 
@@ -55,8 +62,8 @@ def test_in_memory_paths_are_optional_and_preserved_through_grounding(
     parser = Parser(GRIPPER.domain_path.read_text(), domain_path, options)
     task = parser.parse_task(GRIPPER.task_path.read_text(), task_path, options)
 
-    assert parser.domain().path() == domain_path
-    assert task.domain().path() == domain_path
+    assert parser.formalism_domain().path() == domain_path
+    assert task.formalism_domain().path() == domain_path
     assert task.path() == task_path
     lifted_task = lifted.Task(task)
     assert lifted_task.formalism_task().path() == task_path
@@ -67,20 +74,20 @@ def test_in_memory_paths_are_optional_and_preserved_through_grounding(
     assert isinstance(grounded.task.formalism_task(), GroundPlanningTask)
     assert isinstance(grounded.task.task(), TaskGround)
     assert grounded.task.formalism_task().path() == task_path
-    assert grounded.task.formalism_task().domain().path() == domain_path
-    assert task.task().num_objects() == 6
+    assert grounded.task.formalism_task().formalism_domain().path() == domain_path
+    assert task.num_objects() == 6
     assert grounded.task.task().num_objects() == 6
 
 
 def test_programmatic_wrappers_default_to_no_path() -> None:
     parser, parsed_task = _parse_gripper_task()
-    parsed_domain = parser.domain()
+    parsed_domain = parser.formalism_domain()
     domain = PlanningDomain(
-        parsed_domain.domain(),
+        parsed_domain,
         parsed_domain.repository(),
     )
     task = LiftedPlanningTask(
-        parsed_task.task(),
+        parsed_task,
         parsed_task.fdr_context(),
         parsed_task.repository(),
         domain,
@@ -94,8 +101,8 @@ def test_parser_view_accessors_keep_temporary_owners_alive() -> None:
     domain_filepath = str(GRIPPER.domain_path)
     problem_filepath = str(GRIPPER.task_path)
 
-    domain = Parser(domain_filepath, parser_options).domain().domain()
-    task = Parser(domain_filepath, parser_options).parse_task(problem_filepath, parser_options).task()
+    domain = Parser(domain_filepath, parser_options).formalism_domain()
+    task = Parser(domain_filepath, parser_options).parse_task(problem_filepath, parser_options)
 
     gc.collect()
 
@@ -109,7 +116,7 @@ def test_nested_task_view_accessors_keep_temporary_parent_views_alive() -> None:
     domain_filepath = str(GRIPPER.domain_path)
     problem_filepath = str(GRIPPER.task_path)
 
-    task = Parser(domain_filepath, parser_options).parse_task(problem_filepath, parser_options).task()
+    task = Parser(domain_filepath, parser_options).parse_task(problem_filepath, parser_options)
     domain = task.domain()
     goal = task.goal()
     del task
@@ -126,7 +133,7 @@ def test_nested_task_view_accessors_keep_temporary_parent_views_alive() -> None:
 
 def test_parsed_domain_exposes_symbol_metadata() -> None:
     parser, _ = _parse_gripper_task()
-    domain = parser.domain().domain()
+    domain = parser.formalism_domain()
 
     static_predicates = [
         (int(predicate.index()), predicate.name(), predicate.arity()) for predicate in domain.static_predicates()
@@ -156,7 +163,7 @@ def test_parsed_domain_exposes_symbol_metadata() -> None:
 
 def test_nested_action_view_accessors_keep_temporary_parent_views_alive() -> None:
     parser, _ = _parse_gripper_task()
-    action = next(iter(parser.domain().domain().actions())).variant()
+    action = next(iter(parser.formalism_domain().actions())).variant()
     assert isinstance(action, ActionLiftedDeterministic)
     condition = action.condition()
     del action
@@ -179,10 +186,26 @@ def test_nested_action_view_accessors_keep_temporary_parent_views_alive() -> Non
     assert predicate.name() in {"ball", "gripper", "room"}
 
 
+def test_parsed_domain_and_task_are_their_content() -> None:
+    parser, task = _parse_gripper_task()
+    domain = parser.formalism_domain()
+
+    assert domain == task.domain()
+    assert hash(domain) == hash(task.domain())
+
+    # What is read from them outlives them.
+    actions = domain.actions()
+    goal = task.goal()
+    del parser, domain, task
+    gc.collect()
+
+    assert {action.name() for action in actions} == {"move", "pick", "drop"}
+    assert "ball2" in str(goal)
+
+
 def test_parsed_task_exposes_domain_action_and_goal_views() -> None:
-    parser, parsed_task = _parse_gripper_task()
-    domain = parser.domain().domain()
-    task = parsed_task.task()
+    parser, task = _parse_gripper_task()
+    domain = parser.formalism_domain()
 
     assert domain.name() == "gripper-strips"
     assert task.name() == "gripper-2"
@@ -201,7 +224,7 @@ def test_parsed_task_exposes_domain_action_and_goal_views() -> None:
     assert len(static_atoms) == 12
     assert len(fluent_atoms) == 5
     for atom in [*static_atoms, *fluent_atoms]:
-        assert atom.predicate().arity() == len(list(atom.row().resolve_objects()))
+        assert atom.predicate().arity() == len(list(atom.objects()))
     assert list(task.static_fterm_values()) == []
     assert list(task.fluent_fterm_values()) == []
     assert list(task.axioms()) == []
@@ -257,7 +280,7 @@ def test_parsed_task_exposes_domain_action_and_goal_views() -> None:
 def test_fdr_context_exposes_variables_and_fact_metadata() -> None:
     _, task = _parse_gripper_task()
     fdr_context = task.fdr_context()
-    fluent_atoms = list(task.task().fluent_atoms())
+    fluent_atoms = list(task.fluent_atoms())
     variables = list(fdr_context.variables())
 
     variable_atoms = [atom for variable in variables for atom in variable.atoms()]
@@ -277,7 +300,7 @@ def test_fdr_context_exposes_variables_and_fact_metadata() -> None:
 
 def test_fdr_context_view_accessors_keep_temporary_owners_alive() -> None:
     _, task = _parse_gripper_task()
-    fluent_atom = next(iter(task.task().fluent_atoms()))
+    fluent_atom = next(iter(task.fluent_atoms()))
 
     variables = task.fdr_context().variables()
     fact = task.fdr_context().fact(fluent_atom)
@@ -300,8 +323,8 @@ def test_views_from_independent_parsers_are_distinct() -> None:
         ParserOptions(),
     )
 
-    first_predicate = next(iter(first_parser.domain().domain().fluent_predicates()))
-    second_predicate = next(iter(second_parser.domain().domain().fluent_predicates()))
+    first_predicate = next(iter(first_parser.formalism_domain().fluent_predicates()))
+    second_predicate = next(iter(second_parser.formalism_domain().fluent_predicates()))
 
     assert int(first_predicate.index()) == int(second_predicate.index())
     assert first_predicate.name() == second_predicate.name()

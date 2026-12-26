@@ -47,10 +47,15 @@ struct view_mixin<::tyr::formalism::FunctionTerm<T, F>, V>
         requires std::same_as<T, ::tyr::GroundTag>
     { return member<&record_of<V>::row>(*this); }
 
+    /// Its objects, by the function's parameters.
+    auto objects() const
+        requires std::same_as<T, ::tyr::GroundTag>
+    { return row().objects(); }
+
     static constexpr auto functions() noexcept
     {
         if constexpr (std::same_as<T, ::tyr::GroundTag>)
-            return urd::Functions<urd::function<"function", &view_mixin::function>> {};
+            return urd::Functions<urd::function<"function", &view_mixin::function>, urd::function<"objects", &view_mixin::objects>> {};
         else
             return urd::Functions<> {};
     }

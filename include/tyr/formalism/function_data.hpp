@@ -17,7 +17,7 @@ namespace urd
 {
 
 template<::tyr::formalism::FactKind T>
-struct data<::tyr::formalism::Function<T>>
+struct data<::tyr::formalism::Function<T>> : urd::move_only
 {
     urd::key<::tyr::formalism::Function<T>> index;
     urd::flat_string name;
@@ -26,12 +26,6 @@ struct data<::tyr::formalism::Function<T>>
     data() = default;
 
     data(urd::flat_string name_, ygg::uint_t arity_) : index(), name(std::move(name_)), arity(arity_) {}
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"name", &data::name>, urd::field<"arity", &data::arity>>;
 

@@ -21,7 +21,7 @@ namespace urd
 
 /// A state's derived atoms: a bit per derived atom, as words. Its pool packs them and names them by its handle.
 template<::tyr::TaskKind Kind>
-struct data<::tyr::planning::AtomStorage<Kind>>
+struct data<::tyr::planning::AtomStorage<Kind>> : urd::move_only
 {
     urd::key<::tyr::planning::AtomStorage<Kind>> index;
     ::tyr::planning::StateBitWords indices;
@@ -29,12 +29,6 @@ struct data<::tyr::planning::AtomStorage<Kind>>
     data() = default;
 
     explicit data(::tyr::planning::StateBitWords indices_) : index(), indices(std::move(indices_)) {}
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"indices", &data::indices>>;
 

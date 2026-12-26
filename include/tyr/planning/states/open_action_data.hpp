@@ -25,7 +25,7 @@ namespace urd
 /// enabled, and what it protects until it ends: the FDR variables its over-all condition reads (every one, for a derived
 /// condition), which a later writer comes epsilon after its start. Its timeline holds its key (timeline_data.hpp).
 template<>
-struct data<::tyr::planning::OpenAction>
+struct data<::tyr::planning::OpenAction> : urd::move_only
 {
     urd::key<::tyr::planning::OpenAction> index;
     ::tyr::planning::ActionRowKey action;
@@ -52,12 +52,6 @@ struct data<::tyr::planning::OpenAction>
         protects_every(protects_every_)
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"action", &data::action>,
                                urd::field<"start", &data::start>,

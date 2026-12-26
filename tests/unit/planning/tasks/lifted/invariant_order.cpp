@@ -66,7 +66,7 @@ std::multiset<std::string> variable_texts(const planning::GroundTaskInstantiatio
         for (const auto atom : variable.atoms())
         {
             auto objects = urd::Sequence<std::string> {};
-            for (const auto object : atom.row().template resolve<tyr::formalism::Object>())
+            for (const auto object : atom.objects())
                 objects.push_back(fmt::format("{}", object.name()));
             names.push_back(fmt::format("{}({})", atom.predicate().name(), fmt::join(objects, ",")));
         }
@@ -86,8 +86,8 @@ struct ParsedTask
 ParsedTask parse(const std::filesystem::path& domain_file, const std::function<formalism::PlanningTask<LiftedTag>(formalism::Parser&)>& parse_task)
 {
     auto parser = make_test_parser(domain_file);
-    const auto domain = parser.domain();
-    auto invariants = formalism::invariant::synthesize_invariants(domain.domain(), *domain.repository());
+    const auto domain = parser.formalism_domain();
+    auto invariants = formalism::invariant::synthesize_invariants(domain, *domain.repository());
     return ParsedTask { planning::Task<LiftedTag>::create(parse_task(parser)), std::move(invariants) };
 }
 

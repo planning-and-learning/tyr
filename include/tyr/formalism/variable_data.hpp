@@ -16,7 +16,7 @@ namespace urd
 {
 
 template<>
-struct data<::tyr::formalism::Variable>
+struct data<::tyr::formalism::Variable> : urd::move_only
 {
     urd::key<::tyr::formalism::Variable> index;
     urd::flat_string name;
@@ -24,12 +24,6 @@ struct data<::tyr::formalism::Variable>
     data() = default;
 
     data(urd::flat_string name_) : index(), name(std::move(name_)) {}
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) noexcept = default;
-    data& operator=(data&& other) noexcept = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"name", &data::name>>;
 

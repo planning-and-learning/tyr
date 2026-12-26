@@ -24,7 +24,7 @@ namespace urd
 {
 
 template<>
-struct data<::tyr::formalism::RuleBody<::tyr::GroundTag>>
+struct data<::tyr::formalism::RuleBody<::tyr::GroundTag>> : urd::move_only
 {
     urd::key<::tyr::formalism::RuleBody<::tyr::GroundTag>> index;
     urd::Sequence<urd::data<::tyr::formalism::Literal<::tyr::GroundTag, ::tyr::formalism::StaticTag>>, urd::flat> static_literals;
@@ -45,12 +45,6 @@ struct data<::tyr::formalism::RuleBody<::tyr::GroundTag>>
         numeric_constraints(std::move(numeric_constraints_))
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"static_literals", &data::static_literals, urd::sorted, urd::unique>,
                                urd::field<"fluent_literals", &data::fluent_literals, urd::sorted, urd::unique>,

@@ -133,7 +133,7 @@ void insert_into_predicate_domain_sets(formalism::AtomView<GroundTag, T> atom, T
     auto& variable_domains = predicate_domain_sets.at(atom.predicate().index());
 
     auto pos = size_t { 0 };
-    for (const auto object : atom.row().template resolve<formalism::Object>())
+    for (const auto object : atom.objects())
         variable_domains[pos++].objects.insert(object.index());
 }
 
@@ -168,7 +168,7 @@ void insert_into_function_domain_sets(formalism::FunctionTermValueView<GroundTag
     auto& variable_domains = found->second;
 
     auto pos = size_t { 0 };
-    for (const auto object : fterm.row().template resolve<formalism::Object>())
+    for (const auto object : fterm.objects())
         variable_domains[pos++].objects.insert(object.index());
 }
 

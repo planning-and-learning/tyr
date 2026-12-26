@@ -69,7 +69,7 @@ def _layers() -> None:
         result = solver.solve()
         assert result.status == planning.SearchStatus.SOLVED
         assert result.plan is not None
-        assert result.plan.length() == GRIPPER_PLAN_LENGTH
+        assert len(result.plan) == GRIPPER_PLAN_LENGTH
 
 
 def _lifted_numeric_fluents() -> None:

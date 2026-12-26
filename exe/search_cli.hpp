@@ -296,7 +296,7 @@ int run(int argc, char** argv, argparse::ArgumentParser& program, PrintInputs pr
 
             auto parser_options = loki::semantic::ParserOptions();
             auto parser = formalism::Parser(arguments.domain_filepath, parser_options);
-            auto domain = parser.domain();
+            auto domain = parser.formalism_domain();
             auto lifted_task = planning::Task<LiftedTag>::create(parser.parse_task(arguments.problem_filepath));
 
             if (arguments.verbosity > 1)

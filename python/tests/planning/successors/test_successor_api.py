@@ -115,6 +115,11 @@ def test_the_three_levels_agree() -> None:
     interned = deterministic.successors(initial_node)
     assert sorted(labeled.node().metric() for labeled in interned) == simple_metrics
     built = deterministic.successors(initial_node, insert=False)
+    for labeled in built:
+        with pytest.raises(ValueError, match="not interned"):
+            labeled.node().state().index()
+        with pytest.raises(ValueError, match="not registered"):
+            labeled.node().state().pack()
     assert sorted(labeled.node().metric() for labeled in built) == simple_metrics
     assert [str(labeled.node().state()) for labeled in built] == [str(labeled.node().state()) for labeled in interned]
 

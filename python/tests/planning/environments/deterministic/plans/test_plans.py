@@ -11,6 +11,7 @@ from python.tests.planning.support.components import (
     make_gripper_tasks,
 )
 
+import pytest
 from pytyr import planning
 
 
@@ -21,17 +22,21 @@ def _check_packed_plans_ground(task: planning.ground.Task) -> None:
     second = GroundSuccessors(generator, state_repository, axiom_evaluator).labeled_successor_nodes(first.node())[0]
     step_lists: tuple[list[GroundSuccessor], ...] = ([], [first, second])
     for steps in step_lists:
-        expected = [(step.label(), step.node().state().unpack().pack(), step.node().metric()) for step in steps]
+        expected = [(step.label(), step.node().state().pack(), step.node().metric()) for step in steps]
         plan = planning.ground.deterministic.PlanBuilder(start_node=node, successors=list(steps)).view(state_repository)
-        assert plan.start_node().state().unpack().pack() == node.state().unpack().pack()
+        assert plan.start_node().state().pack() == node.state().pack()
         assert plan.start_node().metric() == node.metric()
-        assert plan.length() == len(steps)
+        assert len(plan) == len(steps)
+        assert [step.label() for step in plan] == [step.label() for step in steps]
+        assert [plan[position].label() for position in range(len(plan))] == [step.label() for step in steps]
+        with pytest.raises(IndexError):
+            plan[len(plan)]
         assert plan.empty() == (not steps)
         assert plan.cost() == (steps[-1].node().metric() if steps else 0)
         assert [
-            (step.label(), step.node().state().unpack().pack(), step.node().metric()) for step in plan.successors()
+            (step.label(), step.node().state().pack(), step.node().metric()) for step in plan.successors()
         ] == expected
-        assert plan.goal_node().state().unpack().pack() == (steps[-1].node() if steps else node).state().unpack().pack()
+        assert plan.goal_node().state().pack() == (steps[-1].node() if steps else node).state().pack()
         assert repr(plan) == str(plan)
 
 
@@ -42,17 +47,21 @@ def _check_packed_plans_lifted(task: planning.lifted.Task) -> None:
     second = LiftedSuccessors(generator, state_repository, axiom_evaluator).labeled_successor_nodes(first.node())[0]
     step_lists: tuple[list[LiftedSuccessor], ...] = ([], [first, second])
     for steps in step_lists:
-        expected = [(step.label(), step.node().state().unpack().pack(), step.node().metric()) for step in steps]
+        expected = [(step.label(), step.node().state().pack(), step.node().metric()) for step in steps]
         plan = planning.lifted.deterministic.PlanBuilder(start_node=node, successors=list(steps)).view(state_repository)
-        assert plan.start_node().state().unpack().pack() == node.state().unpack().pack()
+        assert plan.start_node().state().pack() == node.state().pack()
         assert plan.start_node().metric() == node.metric()
-        assert plan.length() == len(steps)
+        assert len(plan) == len(steps)
+        assert [step.label() for step in plan] == [step.label() for step in steps]
+        assert [plan[position].label() for position in range(len(plan))] == [step.label() for step in steps]
+        with pytest.raises(IndexError):
+            plan[len(plan)]
         assert plan.empty() == (not steps)
         assert plan.cost() == (steps[-1].node().metric() if steps else 0)
         assert [
-            (step.label(), step.node().state().unpack().pack(), step.node().metric()) for step in plan.successors()
+            (step.label(), step.node().state().pack(), step.node().metric()) for step in plan.successors()
         ] == expected
-        assert plan.goal_node().state().unpack().pack() == (steps[-1].node() if steps else node).state().unpack().pack()
+        assert plan.goal_node().state().pack() == (steps[-1].node() if steps else node).state().pack()
         assert repr(plan) == str(plan)
 
 

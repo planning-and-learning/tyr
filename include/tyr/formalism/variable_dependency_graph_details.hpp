@@ -69,12 +69,15 @@ struct UnaryDependencies
         return numeric_constraint.contains(ParameterPosition { p });
     }
 
-    [[nodiscard]] bool has_dependency(ygg::uint_t p) const noexcept
+    /// Whether a fluent or derived literal or a numeric constraint depends on it: whether it is checked against the state.
+    [[nodiscard]] bool has_mutable_dependency(ygg::uint_t p) const noexcept
     {
-        return has_literal_dependency<StaticTag, PositiveTag>(p) || has_literal_dependency<StaticTag, NegativeTag>(p)
-               || has_literal_dependency<FluentTag, PositiveTag>(p) || has_literal_dependency<FluentTag, NegativeTag>(p)
+        return has_literal_dependency<FluentTag, PositiveTag>(p) || has_literal_dependency<FluentTag, NegativeTag>(p)
                || has_literal_dependency<DerivedTag, PositiveTag>(p) || has_literal_dependency<DerivedTag, NegativeTag>(p) || has_numeric_dependency(p);
     }
+
+    [[nodiscard]] bool has_dependency(ygg::uint_t p) const noexcept
+    { return has_literal_dependency<StaticTag, PositiveTag>(p) || has_literal_dependency<StaticTag, NegativeTag>(p) || has_mutable_dependency(p); }
 
     ygg::uint_t k;
 
@@ -126,12 +129,18 @@ struct BinaryDependencies
     [[nodiscard]] bool has_numeric_dependency(ygg::uint_t pi, ygg::uint_t pj) const
     { return numeric_constraint.adjacent(ParameterPosition { pi }, ParameterPosition { pj }); }
 
+    /// Whether a fluent or derived literal or a numeric constraint depends on it: whether it is checked against the state.
+    [[nodiscard]] bool has_mutable_dependency(ygg::uint_t pi, ygg::uint_t pj) const
+    {
+        return has_literal_dependency<FluentTag, PositiveTag>(pi, pj) || has_literal_dependency<FluentTag, NegativeTag>(pi, pj)
+               || has_literal_dependency<DerivedTag, PositiveTag>(pi, pj) || has_literal_dependency<DerivedTag, NegativeTag>(pi, pj)
+               || has_numeric_dependency(pi, pj);
+    }
+
     [[nodiscard]] bool has_dependency(ygg::uint_t pi, ygg::uint_t pj) const
     {
         return has_literal_dependency<StaticTag, PositiveTag>(pi, pj) || has_literal_dependency<StaticTag, NegativeTag>(pi, pj)
-               || has_literal_dependency<FluentTag, PositiveTag>(pi, pj) || has_literal_dependency<FluentTag, NegativeTag>(pi, pj)
-               || has_literal_dependency<DerivedTag, PositiveTag>(pi, pj) || has_literal_dependency<DerivedTag, NegativeTag>(pi, pj)
-               || has_numeric_dependency(pi, pj);
+               || has_mutable_dependency(pi, pj);
     }
 
     ygg::uint_t k;

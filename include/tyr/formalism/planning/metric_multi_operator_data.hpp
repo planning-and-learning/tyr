@@ -20,7 +20,7 @@ namespace urd
 {
 
 template<>
-struct data<::tyr::formalism::MetricMultiOperator>
+struct data<::tyr::formalism::MetricMultiOperator> : urd::move_only
 {
     urd::key<::tyr::formalism::MetricMultiOperator> index;
     ::tyr::formalism::ArithmeticOperatorKind operation = ::tyr::formalism::ArithmeticOperatorKind::Add;
@@ -36,12 +36,6 @@ struct data<::tyr::formalism::MetricMultiOperator>
         if (!::tyr::formalism::is_multi(operation))
             throw std::invalid_argument("a metric's multi operator must be Add or Mul");
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"operation", &data::operation>, urd::field<"operands", &data::operands, urd::sorted>>;
 

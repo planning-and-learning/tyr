@@ -121,7 +121,7 @@ urd::Sequence<std::string> plan_actions(const planning::PlanBuilderView<tyr::Det
 template<TaskKind Kind>
 void expect_plan(const PlanStatistics& expected, const std::type_identity_t<planning::PlanBuilderView<tyr::DeterministicTag, Kind>>& actual)
 {
-    EXPECT_EQ(actual.length(), expected.length);
+    EXPECT_EQ(actual.size(), expected.length);
     EXPECT_DOUBLE_EQ(static_cast<double>(actual.cost()), static_cast<double>(expected.cost));
     EXPECT_EQ(plan_actions(actual), expected.actions);
 }
@@ -192,7 +192,7 @@ void expect_parallel(const ParallelExpectation& expected, const planning::Search
     }
     if (expected.plan_length)
     {
-        EXPECT_EQ(result.plan->length(), *expected.plan_length);
+        EXPECT_EQ(result.plan->size(), *expected.plan_length);
     }
 }
 

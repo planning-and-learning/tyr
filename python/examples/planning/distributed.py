@@ -58,7 +58,7 @@ def main() -> None:
         print("Search status:", search_result.status)
         plan = search_result.plan
         if plan is not None:
-            print(f"Found plan with length {plan.length()} and cost {plan.cost()}")
+            print(f"Found plan with length {len(plan)} and cost {plan.cost()}")
             print(plan)
 
 

@@ -219,7 +219,7 @@ fmt::formatter<urd::index_view<tf::Action<T, E>, tf::Repository>>::format(const 
         // A ground action is named after its binding: its action's name and its objects, joined by -.
         const auto row = value.row();
         out = fmt::format_to(out, "(:action {}", row.relation().name());
-        for (auto object : row.template resolve<tf::Object>())
+        for (auto object : row.objects())
             out = fmt::format_to(out, "-{}", object.name());
         out = fmt::format_to(out, " :parameters () :precondition {} :effect ", value.condition());
         out = format_action_effect(out, value);
@@ -259,7 +259,7 @@ fmt::formatter<urd::index_view<tf::DurativeAction<T, E>, tf::Repository>>::forma
     {
         const auto row = start.row();
         out = fmt::format_to(out, "(:durative-action {}", row.relation().name());
-        for (auto object : row.template resolve<tf::Object>())
+        for (auto object : row.objects())
             out = fmt::format_to(out, "-{}", object.name());
     }
     out = fmt::format_to(out, " :duration (and");
@@ -470,11 +470,11 @@ fmt::format_context::iterator fmt::formatter<tf::ActionRowBuilderView>::format(c
 }
 
 fmt::format_context::iterator fmt::formatter<tf::PlanningDomain>::format(const tf::PlanningDomain& value, fmt::format_context& context) const
-{ return fmt::format_to(context.out(), "{}", value.domain()); }
+{ return fmt::format_to(context.out(), "{}", static_cast<const tf::DomainView&>(value)); }
 
 template<tyr::TaskKind T>
 fmt::format_context::iterator fmt::formatter<tf::PlanningTask<T>>::format(const tf::PlanningTask<T>& value, fmt::format_context& context) const
-{ return fmt::format_to(context.out(), "{}\n{}", value.task().domain(), value.task()); }
+{ return fmt::format_to(context.out(), "{}\n{}", value.domain(), static_cast<const tf::TaskView<T>&>(value)); }
 
 fmt::format_context::iterator fmt::formatter<std::pair<tf::ActionVariantView<GroundTag>, tf::PlanFormatting>>::format(
     const std::pair<tf::ActionVariantView<GroundTag>, tf::PlanFormatting>& value,

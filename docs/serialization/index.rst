@@ -58,7 +58,7 @@ completion and selections checked against the registered native type:
        fields=[formalism.RowActionVariantLifted.Fields.values],
    )
 
-``fields=None`` keeps all declared fields; ``fields=[]`` creates empty rows. Selection happens before recursive
+``fields=None`` keeps all declared fields; ``fields=[]`` creates empty rows. An unknown name raises ``ValueError``. Selection happens before recursive
 serialization, so omitted fields do not collect descendants. Field names are immediate schema keys, and retained columns
 follow schema order rather than selection order. Members from another type's ``Fields`` enum are rejected. String
 selections remain supported, including custom column names returned by ``project``.
@@ -73,7 +73,7 @@ Pass ``project`` to define a complete row with your own column names and values:
        "a",
        project=lambda binding: {
            "name": binding.relation().name(),
-           "objects": binding.resolve_objects(),
+           "objects": binding.objects(),
        },
    )
 
@@ -123,9 +123,12 @@ Registered planning states contain ``fluent_atoms``, ``derived_atoms``, and ``fl
 to the task representation. Function-term values are pairs of a term representation or reference and its numeric value.
 A registered FDR fact preserves its ``variable`` and numeric ``value``; zero represents the native none value.
 
-Registered nodes contain ``state`` and ``metric``. Plans, labeled nodes, and task owners are not registerable and cannot
-be serialized directly. Serialize their states, nodes, actions, or underlying formalism views instead. Native text
-formatting is used only when explicitly requested; a serializer does not require a text formatter.
+A parsed task or domain is serialized as its content, without its file path: ``dictionaries.serialize(task)`` gives a
+reference into the table of ``TaskLifted``.
+
+Registered nodes contain ``state`` and ``metric``. Plans, labeled nodes, and planning tasks (``planning.lifted.Task``) are
+not registerable and cannot be serialized directly. Serialize their states, nodes, actions, or underlying formalism views
+instead. Native text formatting is used only when explicitly requested; a serializer does not require a text formatter.
 
 In C++, ``describe_fields`` declares each name and accessor together. For example, the object declaration is:
 

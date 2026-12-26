@@ -60,7 +60,7 @@ RuleToActionMapping follow_rules(const RuleToActionMapping& rule_to_action, cons
 RPGProgram<LiftedTag>::Parts create_parts(const formalism::PlanningTask<LiftedTag>& planning_task, CostMode cost_mode, bool split_rules)
 {
     auto repository = ygg::formalism::layer_over(planning_task.repository());
-    auto source = rpg_rules::create_rpg_program(planning_task.task(), cost_mode, *repository);
+    auto source = rpg_rules::create_rpg_program(planning_task, cost_mode, *repository);
     auto program = LayeredProgram { source.program, std::move(repository) };
     if (!split_rules)
         return { .rule_to_action = std::move(source.rule_to_action),

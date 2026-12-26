@@ -317,7 +317,7 @@ TEST(TyrKCKPDelta, MixedAdjacencyMatchesAcrossIterations)
         if (atom.predicate().name() != "at")
             continue;
 
-        const auto object = atom.row().template resolve<tyr::formalism::Object>().front().name();
+        const auto object = atom.objects().front().name();
         if (object == "truck-1")
         {
             first_assignments.predicate.insert(atom);

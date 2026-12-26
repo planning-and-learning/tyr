@@ -71,7 +71,7 @@ def _check_packed_state_roundtrip_ground(task: planning.ground.Task) -> None:
 
     unpacked = packed.unpack()
     assert type(unpacked) is planning.ground.SharedStateBuilderView
-    assert unpacked.pack().index() == state_index
+    assert unpacked.index() == unpacked.pack().index() == state_index
     assert str(unpacked) == state_text
     assert unpacked.pack() == packed
 
@@ -99,7 +99,7 @@ def _check_packed_state_roundtrip_lifted(task: planning.lifted.Task) -> None:
 
     unpacked = packed.unpack()
     assert type(unpacked) is planning.lifted.SharedStateBuilderView
-    assert unpacked.pack().index() == state_index
+    assert unpacked.index() == unpacked.pack().index() == state_index
     assert str(unpacked) == state_text
     assert unpacked.pack() == packed
 

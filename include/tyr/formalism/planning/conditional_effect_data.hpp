@@ -21,7 +21,7 @@ namespace urd
 {
 
 template<>
-struct data<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>>
+struct data<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>> : urd::move_only
 {
     urd::key<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>> index;
     urd::Sequence<urd::index<::tyr::formalism::Variable>, urd::flat> variables;
@@ -39,12 +39,6 @@ struct data<::tyr::formalism::ConditionalEffect<::tyr::LiftedTag>>
         effect(effect_)
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"variables", &data::variables>, urd::field<"condition", &data::condition>, urd::field<"effect", &data::effect>>;
 

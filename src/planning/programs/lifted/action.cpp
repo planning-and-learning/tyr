@@ -3,6 +3,7 @@
 
 #include "tyr/planning/programs/lifted/action.hpp"
 
+#include "../../../formalism/append_condition.hpp"
 #include "../common.hpp"
 #include "../layered_program.hpp"
 #include "map_action.hpp"
@@ -62,21 +63,6 @@ namespace tyr::planning
 namespace
 {
 
-/// Appends the literals and numeric constraints of the planning condition `condition` to a rule's body `conj_cond`: the
-/// task's records.
-void append_condition(formalism::ConjunctiveConditionView<LiftedTag> condition,
-                      urd::builder<formalism::ConjunctiveCondition<LiftedTag>, formalism::Repository>& conj_cond,
-                      formalism::Builder& builder)
-{
-    for (const auto literal : condition.literals(formalism::StaticTag {}))
-        urd::append(urd::builder_of(conj_cond.static_literals, builder).elements, urd::record(literal));
-    for (const auto literal : condition.literals(formalism::FluentTag {}))
-        urd::append(urd::builder_of(conj_cond.fluent_literals, builder).elements, urd::record(literal));
-    for (const auto literal : condition.literals(formalism::DerivedTag {}))
-        urd::append(urd::builder_of(conj_cond.derived_literals, builder).elements, urd::record(literal));
-    urd::extend(urd::builder_of(conj_cond.numeric_constraints, builder).elements, condition.numeric_constraints());
-}
-
 /// The body of the rule of the instantaneous action `action`: its precondition `start`.
 template<formalism::InstantaneousActionRecordView V>
 formalism::ConjunctiveConditionView<LiftedTag>
@@ -92,10 +78,10 @@ applicability_body(V action, formalism::ConjunctiveConditionView<LiftedTag> star
 {
     auto body = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(builder);
     urd::extend(body->variables, start.variables());
-    append_condition(start, *body, builder);
+    formalism::append_condition(*body, start, builder);
     for (const auto later : { action.over_all(), action.end().condition() })
         for (const auto literal : later.literals(formalism::StaticTag {}))
-            urd::append(urd::builder_of(body->static_literals, builder).elements, urd::record(literal));
+            formalism::append_literal(*body, urd::record(literal), builder);
     auto touched = urd::Set<urd::index<formalism::Predicate<formalism::FluentTag>>> {};
     formalism::for_each_effect(action.start(),
                                [&](formalism::ConditionalEffectView<LiftedTag> effect, formalism::OutcomePath /*path*/)
@@ -105,7 +91,7 @@ applicability_body(V action, formalism::ConjunctiveConditionView<LiftedTag> star
                                });
     for (const auto literal : action.over_all().literals(formalism::FluentTag {}))
         if (!touched.contains(literal.atom().predicate().index()))
-            urd::append(urd::builder_of(body->fluent_literals, builder).elements, urd::record(literal));
+            formalism::append_literal(*body, urd::record(literal), builder);
     return repository.insert(*body, builder).first;
 }
 
@@ -180,8 +166,8 @@ auto create_action_program(formalism::TaskView<LiftedTag> task, MappingActions& 
             urd::extend(effect_condition.variables, formalism::variables_of(action));
             urd::extend(effect_condition.variables, cond_eff.variables());
             effect_rule->variables = effect_condition.variables;
-            append_condition(formalism::condition_of(action), effect_condition, builder);
-            append_condition(condition, effect_condition, builder);
+            formalism::append_condition(effect_condition, formalism::condition_of(action), builder);
+            formalism::append_condition(effect_condition, condition, builder);
 
             const auto new_effect_rule = repository.insert(*effect_rule, builder).first;
             urd::append(program->rules, new_effect_rule);
@@ -202,7 +188,7 @@ auto create_action_datalog_program(const formalism::PlanningTask<LiftedTag>& pla
                                    ApplicableActionProgram::SchemaPrograms& schema_programs,
                                    std::optional<ApplicableActionProgram::SchemaProgram>& applicability_program)
 {
-    const auto task = planning_task.task();
+    const formalism::TaskView<LiftedTag> task = planning_task;
     auto source_repository = ygg::formalism::layer_over(planning_task.repository());
     const auto source_program = create_action_program(task, actions, *source_repository);
 

@@ -102,7 +102,7 @@ void append_plan(Solver& solver, const Subplan& subplan, OwnedNodeBuilderView<Ki
     auto previous_metric = solver.normalize_start_node(kept(subplan.start_node())).metric();
     auto cumulative_metric = current_node.metric();
 
-    for (const auto& labeled_succ_node : subplan.successors())
+    for (const auto& labeled_succ_node : subplan)
     {
         const auto normalized_succ_node = solver.normalize_start_node(kept(labeled_succ_node.node()));
         const auto step_cost = normalized_succ_node.metric() - previous_metric;
@@ -289,7 +289,7 @@ SearchResult<Kind> find_solution(Solver& solver, const Options<Kind, Stats>& opt
             result.status = SearchStatus::CYCLE;
             result.plan = detail::make_plan(state_repository, combined_start_node, std::move(combined_successors));
             result.goal_node = detail::goal_of(*result.plan);
-            result.cycle_range = std::pair<size_t, size_t> { *cycle_begin, result.plan->length() };
+            result.cycle_range = std::pair<size_t, size_t> { *cycle_begin, result.plan->size() };
 
             return finalize(std::move(result));
         }

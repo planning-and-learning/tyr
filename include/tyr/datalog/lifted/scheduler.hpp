@@ -118,15 +118,12 @@ public:
             });
     }
 
-    void finish_iteration([[maybe_unused]] SchedulerIterationTrigger trigger)
+    void finish_iteration()
     {
 #ifdef TYR_ENABLE_SEMI_NAIVE
         on_finish_iteration();
 #else
-        if (trigger == SchedulerIterationTrigger::AnnotationImproved)
-            on_finish_iteration();
-        else
-            activate_all();
+        activate_all();
 #endif
     }
 

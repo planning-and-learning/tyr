@@ -21,7 +21,7 @@ namespace urd
 /// (?duration >= e), upper bounds (?duration <= e), and the strict ones (> and <) apart; = gives a lower and an upper
 /// bound. Over the action's variables.
 template<::tyr::TaskKind T>
-struct data<::tyr::formalism::DurationBounds<T>>
+struct data<::tyr::formalism::DurationBounds<T>> : urd::move_only
 {
     urd::Sequence<::tyr::formalism::FunctionExpression<T>, urd::flat> min;
     urd::Sequence<::tyr::formalism::FunctionExpression<T>, urd::flat> strict_min;
@@ -40,12 +40,6 @@ struct data<::tyr::formalism::DurationBounds<T>>
         strict_max(std::move(strict_max_))
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"min", &data::min>,
                                urd::field<"strict_min", &data::strict_min>,

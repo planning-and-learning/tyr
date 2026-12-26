@@ -55,6 +55,8 @@ result = gbfs_lazy.find_solution(
 )
 if result.plan is not None:
     print(result.plan)
+    for step in result.plan:  # also len(result.plan) and result.plan[0]
+        action, node = step.label().binding(), step.node()  # no action (None) for timed initial literals
 ```
 
 ### Generate successors
@@ -185,10 +187,10 @@ Each component of a state is a list to iterate over; atoms and function terms na
 state = initial_node.state()
 
 for atom in state.static_atoms():  # also fluent_atoms() and derived_atoms()
-    name, objects = atom.predicate().name(), [obj.name() for obj in atom.row().resolve_objects()]
+    name, objects = atom.predicate().name(), [obj.name() for obj in atom.objects()]
 
 for term, value in state.fluent_fterm_values():  # also static_fterm_values()
-    name, objects = term.function().name(), [obj.name() for obj in term.row().resolve_objects()]
+    name, objects = term.function().name(), [obj.name() for obj in term.objects()]
 
 for open_action in state.timeline().open():  # temporal: the durative actions started and not yet ended
     action, start = open_action.action(), int(open_action.start())
@@ -242,7 +244,11 @@ options.search_budget.max_time = std::chrono::minutes(5);
 
 const auto result = gbfs_lazy::find_solution(environment, *heuristic, options);
 if (result.plan)
+{
     fmt::print("{}\n", *result.plan);
+    for (const auto step : *result.plan)  // also result.plan->size() and (*result.plan)[0]
+        const auto action = step.label().binding();  // no action (std::nullopt) for timed initial literals
+}
 ```
 
 ### Generate successors
@@ -372,14 +378,14 @@ const auto state = root.state().unpack();
 for (const auto atom : state.atoms(formalism::StaticTag {}))  // also FluentTag and DerivedTag
 {
     const auto name = atom.predicate().name().str();
-    for (const auto object : atom.row().template resolve<formalism::Object>())
+    for (const auto object : atom.objects())
         const auto object_name = object.name().str();
 }
 
 for (const auto& [term, value] : state.fterm_values(formalism::FluentTag {}))  // also StaticTag
 {
     const auto name = term.function().name().str();
-    for (const auto object : term.row().template resolve<formalism::Object>())
+    for (const auto object : term.objects())
         const auto object_name = object.name().str();
 }
 

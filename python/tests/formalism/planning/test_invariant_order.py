@@ -37,7 +37,7 @@ def _predicate_names(invariant: Invariant) -> set[str]:
 def ferry() -> Ferry:
     parser = Parser(str(FERRY.domain_path), ParserOptions())
     # Interned into the domain's repository, so before any task of the domain is parsed.
-    invariants = synthesize_invariants(parser.domain())
+    invariants = synthesize_invariants(parser.formalism_domain())
     formalism_task = parser.parse_task(str(FERRY.task_path), ParserOptions())
     # The parser owns the repository the invariants are interned into.
     return parser, formalism_task, invariants
@@ -139,7 +139,7 @@ def _fact_atoms(facts: list[OwnedFDRFactFluentDataView]) -> list[AtomGroundFluen
 
 
 def _atom_text(atom: AtomGroundFluent) -> str:
-    return f"{atom.predicate().name()}({','.join(str(o.name()) for o in atom.row().resolve_objects())})"
+    return f"{atom.predicate().name()}({','.join(str(o.name()) for o in atom.objects())})"
 
 
 def test_all_mutex_groups_are_the_proven_instances(ferry: Ferry) -> None:
@@ -165,7 +165,7 @@ def test_all_mutex_groups_are_the_proven_instances(ferry: Ferry) -> None:
         assert group.invariant is not None
         assert group.invariant in invariants
         assert len(group.objects) == group.invariant.num_rigid_variables()
-        assert all(set(group.objects) <= set(atom.row().resolve_objects()) for atom in group.atoms)
+        assert all(set(group.objects) <= set(atom.objects()) for atom in group.atoms)
 
 
 def test_variables_trace_back_to_their_invariant(ferry: Ferry) -> None:

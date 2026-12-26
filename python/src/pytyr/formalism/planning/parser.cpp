@@ -34,7 +34,7 @@ void bind_parser(nb::module_& m)
              "task_description"_a,
              "task_filepath"_a,
              "parser_options"_a = loki::semantic::ParserOptions())
-        .def("domain", &Parser::domain);
+        .def("formalism_domain", &Parser::formalism_domain);
 }
 
 }

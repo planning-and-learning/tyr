@@ -18,7 +18,7 @@ namespace urd
 {
 
 template<>
-struct data<::tyr::formalism::Metric>
+struct data<::tyr::formalism::Metric> : urd::move_only
 {
     urd::key<::tyr::formalism::Metric> index;
     ::tyr::formalism::OptimizationDirection optimization_direction = ::tyr::formalism::OptimizationDirection::Minimize;
@@ -32,12 +32,6 @@ struct data<::tyr::formalism::Metric>
         fexpr(std::move(fexpr_))
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"optimization_direction", &data::optimization_direction>, urd::field<"fexpr", &data::fexpr>>;
 

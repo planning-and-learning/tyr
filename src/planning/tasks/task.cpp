@@ -81,8 +81,8 @@ Task<LiftedTag>::Task(formalism::PlanningTask<LiftedTag> task) :
     m_task(std::move(task)),
     m_repository(ygg::formalism::layer_over(m_task.repository())),
     m_fdr_context(std::make_shared<formalism::FDRContext>(m_task.fdr_context().get(), m_repository)),
-    m_static_state(m_task.task()),
-    m_reward(reward_of(m_task.task()))
+    m_static_state(m_task),
+    m_reward(reward_of(m_task))
 {
 }
 
@@ -95,8 +95,8 @@ Task<GroundTag>::Task(formalism::PlanningTask<GroundTag> task) :
     m_task(std::move(task)),
     m_repository(ygg::formalism::layer_over(m_task.repository())),
     m_fdr_context(std::make_shared<formalism::FDRContext>(m_task.fdr_context().get(), m_repository)),
-    m_static_state(m_task.task()),
-    m_reward(reward_of(m_task.task()))
+    m_static_state(m_task),
+    m_reward(reward_of(m_task))
 {
 }
 

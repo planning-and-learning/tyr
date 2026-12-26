@@ -29,8 +29,9 @@ struct TaskVariableDomainsView;
 namespace tyr::formalism
 {
 
+/// A parsed or grounded task: the view of its content, which keeps the repository it is read through alive.
 template<TaskKind T>
-class PlanningTask
+class PlanningTask : public TaskView<T>
 {
 public:
     /// The task as parsed or grounded, frozen: its repository and FDR context are shared and never written again (a
@@ -43,11 +44,9 @@ public:
 
     [[nodiscard]] const auto& repository() const noexcept { return m_repository; }
 
-    [[nodiscard]] auto task() const noexcept { return m_task; }
-
     [[nodiscard]] const auto& fdr_context() const noexcept { return m_fdr_context; }
 
-    [[nodiscard]] const auto& domain() const noexcept { return m_domain; }
+    [[nodiscard]] const auto& formalism_domain() const noexcept { return m_domain; }
 
     [[nodiscard]] const auto& path() const noexcept { return m_path; }
 
@@ -62,21 +61,16 @@ public:
 
 private:
     std::shared_ptr<const Repository> m_repository;
-    TaskView<T> m_task;
     std::shared_ptr<const FDRContext> m_fdr_context;
     PlanningDomain m_domain;
     std::optional<std::filesystem::path> m_path;
     [[no_unique_address]] std::conditional_t<std::same_as<T, LiftedTag>, std::shared_ptr<const VariableDomains>, std::monostate> m_variable_domains;
 };
 
-/// A parsed task is serialized as its task, its domain and the path it was read from (pyyggdrasil.serialization).
-template<class Archive, TaskKind Kind>
-void describe_fields(Archive& ar, std::type_identity<PlanningTask<Kind>> /*type*/)
-{
-    ar.field("task", [](const auto& value) -> decltype(auto) { return (value.task()); });
-    ar.field("domain", [](const auto& value) -> decltype(auto) { return (value.domain()); });
-    ar.field("path", [](const auto& value) -> decltype(auto) { return (value.path()); });
-}
+/// A parsed task is serialized as its content (pyyggdrasil.serialization).
+template<TaskKind Kind>
+const TaskView<Kind>& serialize_as(ygg::serialization::Dictionaries& /*dictionaries*/, const PlanningTask<Kind>& task)
+{ return task; }
 
 }
 

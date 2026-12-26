@@ -75,7 +75,7 @@ void DefaultEventHandler<Kind>::on_solved(const PlanBuilderView<DeterministicTag
 {
     if (m_verbosity < 1)
         return;
-    fmt::print("[GBFS] Plan found.\n[GBFS] Plan cost: {}\n[GBFS] Plan length: {}\n{}\n", plan.cost(), plan.length(), plan);
+    fmt::print("[GBFS] Plan found.\n[GBFS] Plan cost: {}\n[GBFS] Plan length: {}\n{}\n", plan.cost(), plan.size(), plan);
 }
 
 template<TaskKind Kind>

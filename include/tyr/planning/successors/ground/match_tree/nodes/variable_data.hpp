@@ -20,7 +20,7 @@
 namespace urd
 {
 template<typename Tag>
-struct data<::tyr::planning::match_tree::VariableSelectorNode<Tag>>
+struct data<::tyr::planning::match_tree::VariableSelectorNode<Tag>> : urd::move_only
 {
     urd::key<::tyr::planning::match_tree::VariableSelectorNode<Tag>> index;
     urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>> variable;
@@ -42,12 +42,6 @@ struct data<::tyr::planning::match_tree::VariableSelectorNode<Tag>>
         dontcare_child(std::move(dontcare_child_))
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"variable", &data::variable>,
                                urd::field<"values", &data::values>,

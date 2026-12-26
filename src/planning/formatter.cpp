@@ -255,7 +255,7 @@ fmt::format_context::iterator fmt::formatter<tyr::planning::SearchResult<Kind>>:
 {
     if (!value.plan)
         return fmt::format_to(ctx.out(), "SearchResult(status={})", name_of(value.status));
-    return fmt::format_to(ctx.out(), "SearchResult(status={}, plan_length={}, plan_cost={})", name_of(value.status), value.plan->length(), value.plan->cost());
+    return fmt::format_to(ctx.out(), "SearchResult(status={}, plan_length={}, plan_cost={})", name_of(value.status), value.plan->size(), value.plan->cost());
 }
 
 template<::tyr::TaskKind Kind>

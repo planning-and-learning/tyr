@@ -40,7 +40,7 @@ def main() -> None:
                 "name": f"temporal/{directory.name}",
                 "domain_file": domain_file.relative_to(root).as_posix(),
                 "task_file": (directory / "test-1.pddl").relative_to(root).as_posix(),
-                "invariants": [as_fixture(invariant) for invariant in synthesize_invariants(parser.domain())],
+                "invariants": [as_fixture(invariant) for invariant in synthesize_invariants(parser.formalism_domain())],
             }
         )
     OUTPUT.write_text(json.dumps({"cases": cases}, indent=4) + "\n")

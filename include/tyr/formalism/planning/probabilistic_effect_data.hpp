@@ -22,7 +22,7 @@ namespace urd
 /// A probabilistic effect under its forall variables and when condition: when it fires, for each binding of its
 /// variables, nature picks one of its outcomes by its probability (one per outcome).
 template<::tyr::ChanceEnvironment E>
-struct data<::tyr::formalism::ProbabilisticEffect<::tyr::LiftedTag, E>>
+struct data<::tyr::formalism::ProbabilisticEffect<::tyr::LiftedTag, E>> : urd::move_only
 {
     urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::LiftedTag, E>> index;
     urd::Sequence<urd::index<::tyr::formalism::Variable>, urd::flat> variables;
@@ -44,12 +44,6 @@ struct data<::tyr::formalism::ProbabilisticEffect<::tyr::LiftedTag, E>>
     {
     }
 
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) noexcept = default;
-    data& operator=(data&& other) noexcept = default;
-    ~data() = default;
-
     using fields = urd::Fields<urd::field<"variables", &data::variables>,
                                urd::field<"condition", &data::condition>,
                                urd::field<"outcomes", &data::outcomes>,
@@ -61,7 +55,7 @@ struct data<::tyr::formalism::ProbabilisticEffect<::tyr::LiftedTag, E>>
 
 /// A ground probabilistic effect: its condition, outcomes and their probabilities for one binding of its variables.
 template<::tyr::ChanceEnvironment E>
-struct data<::tyr::formalism::ProbabilisticEffect<::tyr::GroundTag, E>>
+struct data<::tyr::formalism::ProbabilisticEffect<::tyr::GroundTag, E>> : urd::move_only
 {
     urd::key<::tyr::formalism::ProbabilisticEffect<::tyr::GroundTag, E>> index;
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> condition;
@@ -79,12 +73,6 @@ struct data<::tyr::formalism::ProbabilisticEffect<::tyr::GroundTag, E>>
         probabilities(std::move(probabilities_))
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) noexcept = default;
-    data& operator=(data&& other) noexcept = default;
-    ~data() = default;
 
     using fields =
         urd::Fields<urd::field<"condition", &data::condition>, urd::field<"outcomes", &data::outcomes>, urd::field<"probabilities", &data::probabilities>>;

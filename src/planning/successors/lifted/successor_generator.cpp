@@ -184,7 +184,7 @@ struct SuccessorGenerator<LiftedTag>::Impl
         const auto action = formalism::action_of(binding);
         if (!binding.context().contains(action.index()))
             throw std::invalid_argument("SuccessorGenerator: action schema does not belong to its source repository.");
-        if (!validate_binding_objects(action, binding.template resolve<formalism::Object>()))
+        if (!validate_binding_objects(action, binding.objects()))
             throw std::invalid_argument("SuccessorGenerator: object does not belong to the task repository.");
     }
 
@@ -486,7 +486,7 @@ struct TransitionPolicy<LiftedTag, Impl>
     /// reads its values untyped (ygg::Value): each is an object's index.
     template<formalism::ActionRowViewConcept Binding>
     static std::optional<ActionBindingStatus> admit(Impl& impl, Binding binding)
-    { return impl.admit(formalism::action_of(binding), binding.template resolve<formalism::Object>()); }
+    { return impl.admit(formalism::action_of(binding), binding.objects()); }
 };
 
 }  // namespace tyr::planning

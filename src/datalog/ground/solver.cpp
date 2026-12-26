@@ -43,13 +43,12 @@ public:
 
     /// Fires every ready rule, each once: its conditions are all committed, so it fires with their aggregated cost, its
     /// support. Its heads go to the cost buckets; none is committed here, so no rule becomes ready while they fire.
-    bool generate_updates(CostBuckets& cost_buckets, PendingPredicateAchieverFamily<GroundTag>& pending_achievers)
+    void generate_updates(CostBuckets& cost_buckets, PendingPredicateAchieverFamily<GroundTag>& pending_achievers)
     {
         auto& ready = scheduler().ready();
         for (const auto rule : ready)  // in program order (Scheduler::ready)
             fire(scheduler().rule(rule), cost_buckets, pending_achievers);
         ready.clear();
-        return false;
     }
 
     Scheduler<GroundTag>& scheduler() noexcept { return m_ctx->out().scheduler(); }

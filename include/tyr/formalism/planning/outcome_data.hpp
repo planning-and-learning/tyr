@@ -22,7 +22,7 @@ namespace urd
 /// the choices of E nested in it (none: nothing more happens). Their variables and conditions extend those of the choice
 /// that holds the outcome.
 template<::tyr::TaskKind T, ::tyr::NatureEnvironment E>
-struct data<::tyr::formalism::Outcome<T, E>>
+struct data<::tyr::formalism::Outcome<T, E>> : urd::move_only
 {
     urd::key<::tyr::formalism::Outcome<T, E>> index;
     urd::Sequence<urd::index<::tyr::formalism::ConditionalEffect<T>>, urd::flat> effects;
@@ -37,12 +37,6 @@ struct data<::tyr::formalism::Outcome<T, E>>
         choices(std::move(choices_))
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) noexcept = default;
-    data& operator=(data&& other) noexcept = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"effects", &data::effects>, urd::field<"choices", &data::choices>>;
 

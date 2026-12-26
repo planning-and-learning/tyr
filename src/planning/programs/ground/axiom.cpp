@@ -99,7 +99,7 @@ formalism::ProgramView<GroundTag> create_axiom_program(formalism::TaskView<Groun
 datalog::Program<GroundTag> create_axiom_datalog_program(const formalism::PlanningTask<GroundTag>& planning_task)
 {
     auto source_repository = ygg::formalism::layer_over(planning_task.repository());
-    const auto source_program = create_axiom_program(planning_task.task(), *source_repository);
+    const auto source_program = create_axiom_program(planning_task, *source_repository);
 
     auto repository = ygg::formalism::layer_over(source_repository);
     const auto program = datalog::remove_statically_inapplicable_rules(source_program, *repository);

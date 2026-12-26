@@ -57,7 +57,7 @@ static bool total_cost_accumulator(const std::string& domain)
     const auto task = parser.parse_task(std::string("(define (problem metric-1) (:domain metric) (:init (here) (= (weight) 2) (= (fuel) 3) "
                                                     "(= (total-cost) 0)) (:goal (there)) (:metric minimize (total-cost)))"),
                                         std::nullopt);
-    return task.domain().domain().total_cost_function().has_value();
+    return task.formalism_domain().total_cost_function().has_value();
 }
 
 TEST(TyrFormalismMetricTest, MakesTotalCostTheAccumulatorUnderActionCostsOnly)

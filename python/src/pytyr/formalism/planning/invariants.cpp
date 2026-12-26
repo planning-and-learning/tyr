@@ -143,7 +143,7 @@ void bind_invariants(nb::module_& m)
 
     m.def(
         "synthesize_invariants",
-        [](const PlanningDomain& domain) { return invariant::synthesize_invariants(domain.domain(), *domain.repository()); },
+        [](const PlanningDomain& domain) { return invariant::synthesize_invariants(domain, *domain.repository()); },
         "domain"_a,
         "The domain's invariants, interned into its repository, which must outlive them. Call it before parsing tasks of the "
         "domain: a repository must not change once tasks branch from it; later calls only find the interned invariants.");

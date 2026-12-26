@@ -203,8 +203,8 @@ bool is_at_location(const V& state, const formalism::Repository& repository, std
                                [&](const auto fact_data)
                                {
                                    const auto atom = urd::resolve(urd::data<formalism::FDRFact<formalism::FluentTag>>(fact_data), repository).atom();
-                                   return atom && atom->predicate().name().str() == "at" && atom->row().template resolve<tyr::formalism::Object>().size() == 2
-                                          && atom->row().template resolve<tyr::formalism::Object>().back().name().str() == location;
+                                   return atom && atom->predicate().name().str() == "at" && atom->objects().size() == 2
+                                          && atom->objects().back().name().str() == location;
                                });
 }
 
@@ -502,7 +502,7 @@ void expect_astar_goal_precedes_heuristic(const tyr::planning::TaskPtr<Kind>& ta
             const auto result = tyr::planning::astar_eager::find_solution(*context.environment, heuristic, options);
             ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
             ASSERT_TRUE(result.plan);
-            EXPECT_EQ(result.plan->length(), 1);
+            EXPECT_EQ(result.plan->size(), 1);
         });
 }
 
@@ -519,7 +519,7 @@ void expect_sequential_astar_root_layer_statistics(const tyr::planning::TaskPtr<
 
     ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
     ASSERT_TRUE(result.plan);
-    EXPECT_EQ(result.plan.value().length(), 3);
+    EXPECT_EQ(result.plan.value().size(), 3);
     ASSERT_EQ(event_handler->snapshots.size(), 3);
 
     const auto expanded = urd::Sequence<uint64_t> { 1, 3, 4 };
@@ -554,7 +554,7 @@ void expect_astar_duplicate_pruning_preserves_open_state(const tyr::planning::Ta
             const auto result = tyr::planning::astar_eager::find_solution(*context.environment, *heuristic, options);
             ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
             ASSERT_TRUE(result.plan);
-            EXPECT_EQ(result.plan->length(), 3);
+            EXPECT_EQ(result.plan->size(), 3);
         });
 }
 
@@ -584,7 +584,7 @@ void expect_one_step_goal_result(const tyr::planning::SearchResult<Kind>& result
 {
     ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
     ASSERT_TRUE(result.plan);
-    EXPECT_EQ(result.plan.value().length(), 1);
+    EXPECT_EQ(result.plan.value().size(), 1);
     EXPECT_EQ(result.statistics.num_generated_successors(), 1);
     EXPECT_EQ(result.statistics.num_pruned(), 0);
 }
@@ -645,7 +645,7 @@ void expect_iw_goal_bypasses_novelty_pruning(const tyr::planning::TaskPtr<Kind>&
             const auto result = tyr::planning::iw::find_solution(solver, 1, options);
             ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
             ASSERT_TRUE(result.plan);
-            EXPECT_EQ(result.plan->length(), 3);
+            EXPECT_EQ(result.plan->size(), 3);
             const auto solution_arity = event_handler->statistics().solution_arity();
             ASSERT_TRUE(solution_arity);
             EXPECT_EQ(*solution_arity, 1);
@@ -980,7 +980,7 @@ void expect_sequential_expansion_stops_materializing_after_goal(const tyr::plann
     const auto result = tyr::planning::brfs::find_solution(*context.environment, options);
     ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
     ASSERT_TRUE(result.plan);
-    EXPECT_EQ(result.plan.value().length(), 1);
+    EXPECT_EQ(result.plan.value().size(), 1);
     EXPECT_EQ(result.statistics.num_registered_states(), 2);
 }
 
@@ -1117,7 +1117,7 @@ TEST(TyrPlanningSearchEngineTest, HashDistributedPolicyUsesOwnerRepositoriesWith
 
     ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
     ASSERT_TRUE(result.plan);
-    EXPECT_EQ(result.plan.value().length(), 1);
+    EXPECT_EQ(result.plan.value().size(), 1);
 }
 
 TEST(TyrPlanningAlternatingOpenListTest, BoostAffectsTheNextPop)
@@ -1345,7 +1345,7 @@ void expect_plan_replays(const SearchContext<Kind>& context, const tyr::planning
     ASSERT_EQ(&plan.context(), context.repository.get());
     auto& repository = *context.repository;
     auto node = tyr::tests::packed<Kind>(plan.start_node());
-    for (const auto& labeled_node : plan.successors())
+    for (const auto& labeled_node : plan)
     {
         // A plan's transitions are its own: each successor's label, replayed as it reads.
         const auto transition = labeled_node.label();
@@ -1532,7 +1532,7 @@ TEST(TyrPlanningSearchEngineTest, SearchAndReplayRespectTimedLiteralsThroughPlan
 
                 using Label = tyr::planning::TransitionVariantChildView<Kind>;
                 auto labels = urd::Sequence<Label> {};
-                for (const auto& step : result.plan->successors())
+                for (const auto& step : *result.plan)
                     labels.push_back(step.label());
                 const auto start = urd::built_view(result.plan->start_node());
                 const auto transitions = std::span<const Label>(labels);
@@ -1850,7 +1850,7 @@ TEST(TyrPlanningSearchEngineTest, SolvesTasksWithTimedWhens)
         ASSERT_TRUE(result.plan.has_value());
         EXPECT_NEAR(result.plan->cost(), makespan, 1e-9);
         expect_plan_replays(context, *result.plan);
-        EXPECT_EQ(result.plan->times().size(), result.plan->length());
+        EXPECT_EQ(result.plan->times().size(), result.plan->size());
         EXPECT_NEAR(result.plan->times().back() - result.plan->times().front(), makespan - result.plan->times().front(), 1e-9);
     };
     const auto timed_when = parse_fixture_tasks("durations", "timed_when");
@@ -1872,7 +1872,7 @@ TEST(TyrPlanningSearchEngineTest, SolvesTasksWithFixedDurationsInEffects)
         ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
         ASSERT_TRUE(result.plan.has_value());
         expect_plan_replays(context, *result.plan);
-        ASSERT_EQ(result.plan->times().size(), result.plan->length());
+        ASSERT_EQ(result.plan->times().size(), result.plan->size());
         auto longest = 0.0;
         for (const auto duration : result.plan->durations())
             if (!std::isnan(duration))
@@ -1973,7 +1973,7 @@ TEST(TyrPlanningSearchEngineTest, PublishesScheduledTemporalPlans)
                 ASSERT_TRUE(result.plan);
                 ASSERT_FALSE(result.plan->empty());
                 EXPECT_EQ(events->solved_metric, result.plan->metric());
-                EXPECT_EQ(events->times.size(), result.plan->length());
+                EXPECT_EQ(events->times.size(), result.plan->size());
                 EXPECT_TRUE(std::ranges::equal(events->times, result.plan->times()));
                 EXPECT_TRUE(
                     std::ranges::equal(events->durations, result.plan->durations(), [](auto a, auto b) { return a == b || (std::isnan(a) && std::isnan(b)); }));

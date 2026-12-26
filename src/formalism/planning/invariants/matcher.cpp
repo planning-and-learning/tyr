@@ -28,7 +28,7 @@ namespace
 urd::Sequence<Term> ground_terms(AtomView<GroundTag, FluentTag> atom)
 {
     auto result = urd::Sequence<Term>();
-    for (const auto object : atom.row().template resolve<::tyr::formalism::Object>())
+    for (const auto object : atom.objects())
         result.push_back(Term(object.index()));
     return result;
 }

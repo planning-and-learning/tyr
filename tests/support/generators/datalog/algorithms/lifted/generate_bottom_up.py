@@ -108,7 +108,7 @@ def make_context(domain_file: Path, task_file: Path) -> Context:
 
 def binding_objects(row: Row) -> str:
     """The row's objects as ``[a, b]``, by name (as the C++ test prints them)."""
-    return "[" + ", ".join(str(item.name()) for item in row.resolve_objects()) + "]"
+    return "[" + ", ".join(str(item.name()) for item in row.objects()) + "]"
 
 
 def atoms_by_predicate(program: datalog.lifted.Program, workspace: Workspace) -> list[PredicateAtoms]:

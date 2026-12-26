@@ -112,9 +112,9 @@ std::shared_ptr<formalism::FDRContext> ground_task_records(Task<LiftedTag>& lift
      */
 
     const auto& planning_task = lifted_task.formalism_task();
-    const auto& planning_domain = planning_task.domain();
+    const auto& planning_domain = planning_task.formalism_domain();
 
-    auto task = planning_task.task();
+    const formalism::TaskView<LiftedTag> task = planning_task;
 
     auto grounding_context = formalism::GroundingContext { builder, *repository };
 
@@ -338,7 +338,7 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
                                                       const GroundTaskInstantiationOptions& options)
 {
     const auto& planning_task = lifted_task.formalism_task();
-    auto repository = std::make_shared<formalism::Repository>(planning_task.domain().repository().get());
+    auto repository = std::make_shared<formalism::Repository>(planning_task.formalism_domain().repository().get());
     auto builder = formalism::Builder();
     auto ground_task = formalism::checkout<formalism::Task<GroundTag>>(builder);
 
@@ -349,7 +349,7 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
     return GroundTaskInstantiationResult { std::make_shared<Task<GroundTag>>(formalism::PlanningTask<GroundTag>(repository->insert(*ground_task, builder).first,
                                                                                                                 std::move(fdr_context),
                                                                                                                 repository,
-                                                                                                                planning_task.domain(),
+                                                                                                                planning_task.formalism_domain(),
                                                                                                                 planning_task.path())),
                                            GroundTaskInstantiationStatus::SUCCESS };
 }

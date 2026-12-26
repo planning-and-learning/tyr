@@ -22,7 +22,7 @@ namespace urd
 {
 
 template<>
-struct data<::tyr::formalism::Domain>
+struct data<::tyr::formalism::Domain> : urd::move_only
 {
     urd::key<::tyr::formalism::Domain> index;
     urd::flat_string name;
@@ -68,12 +68,6 @@ struct data<::tyr::formalism::Domain>
         axioms(std::move(axioms_))
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) noexcept = default;
-    data& operator=(data&& other) noexcept = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"name", &data::name>,
                                urd::field<"requirements", &data::requirements, urd::sorted, urd::unique>,

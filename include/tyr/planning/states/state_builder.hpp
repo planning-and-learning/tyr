@@ -163,7 +163,7 @@ struct builder<::tyr::planning::State<Kind>, C>
     {
         assign_unextended_part(state);
         assign_extended_part(state);
-        index = state.pack().index();
+        index = urd::record(state).index;
         parent.reset();
         delta.clear();
     }

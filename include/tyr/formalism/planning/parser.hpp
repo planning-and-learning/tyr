@@ -34,7 +34,7 @@ public:
                                        std::optional<std::filesystem::path> task_filepath,
                                        const loki::semantic::ParserOptions& options = loki::semantic::ParserOptions());
 
-    [[nodiscard]] PlanningDomain domain() const;
+    [[nodiscard]] PlanningDomain formalism_domain() const;
 
     Parser(const Parser&) = delete;
     Parser& operator=(const Parser&) = delete;

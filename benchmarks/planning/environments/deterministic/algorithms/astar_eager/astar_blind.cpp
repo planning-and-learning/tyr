@@ -199,7 +199,7 @@ void run(benchmark::State& state, const BenchmarkCase& benchmark_case, PreparedC
             state.counters["status"] = static_cast<double>(result.status);
             state.counters["solved"] = solved ? 1 : 0;
             state.counters["cost"] = result.plan ? result.plan->cost() : -1;
-            state.counters["length"] = result.plan ? static_cast<double>(result.plan->length()) : -1;
+            state.counters["length"] = result.plan ? static_cast<double>(result.plan->size()) : -1;
             state.counters["workers"] = static_cast<double>(result.worker_statistics.size());
             state.counters["num_expanded"] = static_cast<double>(result.statistics.num_expanded());
             state.counters["num_generated_successors"] = static_cast<double>(result.statistics.num_generated_successors());

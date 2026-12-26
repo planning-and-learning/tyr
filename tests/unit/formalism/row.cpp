@@ -112,8 +112,8 @@ TEST(TyrFormalismPlanningCopy, CopiesBindingRelationsAndKeepsTheirValues)
     auto builder = tyr::formalism::Builder {};
     const auto copied = destination.view(urd::copy(source_binding, destination, builder));
     EXPECT_EQ(copied.relation(), destination_predicate);
-    ASSERT_EQ(copied.template resolve<tyr::formalism::Object>().size(), 1);
-    EXPECT_EQ(copied.template resolve<tyr::formalism::Object>()[0], destination_a);
+    ASSERT_EQ(copied.objects().size(), 1);
+    EXPECT_EQ(copied.objects()[0], destination_a);
     EXPECT_EQ(urd::copy(source_binding, destination, builder), copied.index());  // interned once
     EXPECT_EQ(urd::copy(copied, destination, builder), copied.index());          // its own
 }
@@ -137,9 +137,9 @@ TEST(TyrFormalismPlanningRepository, SharedInterningPreservesBindingObjectOrder)
     const auto [binding, inserted] = repository.insert(*data, builder);
     ASSERT_TRUE(inserted);
     EXPECT_EQ(binding.relation(), predicate);
-    ASSERT_EQ(binding.template resolve<tyr::formalism::Object>().size(), 2);
-    EXPECT_EQ(binding.template resolve<tyr::formalism::Object>()[0], b);
-    EXPECT_EQ(binding.template resolve<tyr::formalism::Object>()[1], a);
+    ASSERT_EQ(binding.objects().size(), 2);
+    EXPECT_EQ(binding.objects()[0], b);
+    EXPECT_EQ(binding.objects()[1], a);
     EXPECT_EQ(binding.type(0), ygg::type_id<urd::index<tyr::formalism::Object>>);
     EXPECT_THROW((void) binding.template get<double>(0), std::invalid_argument);  // an object column
 
@@ -150,6 +150,6 @@ TEST(TyrFormalismPlanningRepository, SharedInterningPreservesBindingObjectOrder)
     const auto [reversed, reversed_inserted] = repository.insert(*data, builder);
     EXPECT_TRUE(reversed_inserted);
     EXPECT_NE(reversed, binding);
-    EXPECT_EQ(reversed.template resolve<tyr::formalism::Object>()[0], a);
-    EXPECT_EQ(reversed.template resolve<tyr::formalism::Object>()[1], b);
+    EXPECT_EQ(reversed.objects()[0], a);
+    EXPECT_EQ(reversed.objects()[1], b);
 }

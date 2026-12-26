@@ -202,7 +202,7 @@ void append_atoms_by_predicate(const tyr::datalog::TaggedFactSets<F>& fact_sets,
         auto bindings = urd::Sequence<AtomBinding> {};
         for (const auto binding : tyr::datalog::rows(fact_sets, predicate))
         {
-            const auto objects = binding.template resolve<tyr::formalism::Object>();
+            const auto objects = binding.objects();
             bindings.push_back(AtomBinding { ygg::to_string(objects | std::views::transform([](auto object) { return object.name(); })) });
         }
         std::ranges::sort(bindings, {}, &AtomBinding::objects);

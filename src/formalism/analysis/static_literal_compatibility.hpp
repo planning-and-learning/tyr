@@ -224,7 +224,7 @@ public:
                 assigned.clear();
                 auto matches = true;
                 auto position = size_t { 0 };
-                for (const auto object : atom.row().template resolve<formalism::Object>())
+                for (const auto object : atom.objects())
                 {
                     if (position == terms.size())
                     {

@@ -766,7 +766,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
         const auto successor = tyr::tests::get_successor_node(*generator, borrowed, *raise, unregistered, *axioms);
         static_assert(std::same_as<decltype(successor), const tyr::planning::OwnedNodeBuilderView<Kind>>);
         expect_same_node(successor, raised);
-        EXPECT_TRUE(tyr::tests::built_state(successor).pack().index().is_none());
+        EXPECT_THROW(static_cast<void>(tyr::tests::built_state(successor).pack()), std::invalid_argument);
         if constexpr (std::same_as<Kind, GroundTag>)
             expect_same_node(tyr::tests::get_successor_node(*generator, borrowed, *raise, unregistered, *axioms), raised);
 
@@ -868,7 +868,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
     EXPECT_EQ(tyr::tests::built_state(plan.start_node()).pack(), tyr::tests::built_state(initial).pack());
     EXPECT_EQ(plan.start_node().metric(), initial.metric());
     EXPECT_FALSE(plan.empty());
-    EXPECT_EQ(plan.length(), 2);
+    EXPECT_EQ(plan.size(), 2);
     EXPECT_EQ(plan.cost(), raised.metric());
     EXPECT_EQ(tyr::tests::label_binding(plan.successors()[0].label()), tyr::tests::label_binding(cheap->label()));
     EXPECT_EQ(tyr::tests::built_state(plan.successors()[0].node()).pack(), tyr::tests::built_state(cheap->node()).pack());
@@ -879,7 +879,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
     static_assert(!Packable<std::remove_cvref_t<decltype(plan)>>);
     const auto empty_plan = tyr::tests::make_plan<Kind>(raised, {});
     EXPECT_TRUE(empty_plan.empty());
-    EXPECT_EQ(empty_plan.length(), 0);
+    EXPECT_EQ(empty_plan.size(), 0);
     EXPECT_EQ(empty_plan.cost(), 0);
     EXPECT_EQ(tyr::tests::built_state(empty_plan.start_node()).pack(), tyr::tests::built_state(raised).pack());
     EXPECT_EQ(empty_plan.goal_node().metric(), raised.metric());

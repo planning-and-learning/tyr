@@ -16,7 +16,7 @@ namespace urd
 {
 
 template<>
-struct data<::tyr::formalism::MetricBinaryOperator>
+struct data<::tyr::formalism::MetricBinaryOperator> : urd::move_only
 {
     urd::key<::tyr::formalism::MetricBinaryOperator> index;
     ::tyr::formalism::ArithmeticOperatorKind operation = ::tyr::formalism::ArithmeticOperatorKind::Sub;
@@ -34,12 +34,6 @@ struct data<::tyr::formalism::MetricBinaryOperator>
         right_operand(std::move(right_operand_))
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::
         Fields<urd::field<"operation", &data::operation>, urd::field<"left_operand", &data::left_operand>, urd::field<"right_operand", &data::right_operand>>;

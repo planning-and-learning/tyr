@@ -21,7 +21,7 @@ namespace urd
 {
 
 template<::tyr::TaskKind T>
-struct data<::tyr::formalism::RuleCost<T>>
+struct data<::tyr::formalism::RuleCost<T>> : urd::move_only
 {
     urd::key<::tyr::formalism::RuleCost<T>> index;
     ygg::float_t constant { 0 };
@@ -35,12 +35,6 @@ struct data<::tyr::formalism::RuleCost<T>>
         terms(std::move(terms_))
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"constant", &data::constant>, urd::field<"terms", &data::terms>>;
 

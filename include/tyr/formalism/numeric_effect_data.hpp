@@ -25,7 +25,7 @@ namespace urd
 {
 
 template<::tyr::TaskKind T, ::tyr::formalism::NumericEffectFactKind F>
-struct data<::tyr::formalism::NumericEffect<T, F>>
+struct data<::tyr::formalism::NumericEffect<T, F>> : urd::move_only
 {
     urd::key<::tyr::formalism::NumericEffect<T, F>> index;
     ::tyr::formalism::NumericEffectOperatorKind operation = ::tyr::formalism::default_numeric_effect_operator<F>;
@@ -46,12 +46,6 @@ struct data<::tyr::formalism::NumericEffect<T, F>>
             if (operation != ::tyr::formalism::default_numeric_effect_operator<F>)
                 throw std::invalid_argument("auxiliary numeric effect must be Increase");
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"operation", &data::operation>, urd::field<"fterm", &data::fterm>, urd::field<"fexpr", &data::fexpr>>;
 

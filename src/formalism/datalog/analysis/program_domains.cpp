@@ -147,11 +147,7 @@ ProgramAnalysis analyze_program(formalism::ProgramView<LiftedTag> program)
                 for (const auto op : rule.body().numeric_constraints())
                     apply_policy(op, insert_policy);
 
-                for (const auto head : rule.heads(formalism::FluentTag {}))
-                    apply_policy(head, insert_policy);
-
-                for (const auto head : rule.heads(formalism::DerivedTag {}))
-                    apply_policy(head, insert_policy);
+                formalism::for_each_head(rule, [&](const auto head) { apply_policy(head, insert_policy); });
             }
         };
 
@@ -216,23 +212,12 @@ ProgramAnalysis analyze_program(formalism::ProgramView<LiftedTag> program)
                 &static_function_domain_sets,  &fluent_function_domain_sets,  &parameter_domains,
             };
 
-            for (const auto literal : rule.body().literals(formalism::StaticTag {}))
-                apply_policy(literal, lift_policy);
-
-            for (const auto literal : rule.body().literals(formalism::FluentTag {}))
-                apply_policy(literal, lift_policy);
-
-            for (const auto literal : rule.body().literals(formalism::DerivedTag {}))
-                apply_policy(literal, lift_policy);
+            formalism::for_each_literal(rule.body(), [&](const auto literal) { apply_policy(literal, lift_policy); });
 
             for (const auto op : rule.body().numeric_constraints())
                 apply_policy(op, lift_policy);
 
-            for (const auto head : rule.heads(formalism::FluentTag {}))
-                apply_policy(head, lift_policy);
-
-            for (const auto head : rule.heads(formalism::DerivedTag {}))
-                apply_policy(head, lift_policy);
+            formalism::for_each_head(rule, [&](const auto head) { apply_policy(head, lift_policy); });
         }
     };
 

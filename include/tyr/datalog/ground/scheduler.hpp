@@ -169,7 +169,7 @@ public:
     {
     }
 
-    void finish_iteration(SchedulerIterationTrigger) noexcept {}
+    void finish_iteration() noexcept {}
 
     template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
     void notify_generated(const CostBuckets::Bucket& bucket, ProgramExecutionContext<GroundTag, AP, TP, CP>& ctx);

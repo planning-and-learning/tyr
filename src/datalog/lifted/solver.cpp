@@ -89,7 +89,7 @@ public:
         return true;
     }
 
-    bool generate_updates(CostBuckets& cost_buckets, PendingPredicateAchieverFamily<LiftedTag>& pending_achievers)
+    void generate_updates(CostBuckets& cost_buckets, PendingPredicateAchieverFamily<LiftedTag>& pending_achievers)
     {
         auto& ctx = stratum();
         begin_iteration(ctx);
@@ -97,7 +97,6 @@ public:
         // The rules consumed the facts committed since they last ran; the commit phase collects the next ones.
         clear(ctx.out().program().facts().delta_fact_sets);
         reduce_worker_results(ctx, cost_buckets, pending_achievers);
-        return false;
     }
 
     Scheduler<LiftedTag>& scheduler() { return stratum().out().scheduler(); }
@@ -250,17 +249,23 @@ private:
         insert_propositional_update(std::as_const(heads), input, out.head_updates(), out.delta_annotations());
     }
 
+    static RuleUpdateInput<LiftedTag, AP, CP> make_input(RuleWorkerExecutionContext<AP, TP, CP>& wrctx)
+    {
+        auto& in = wrctx.in();
+        return make_rule_update_input(RuleInstance<LiftedTag> { in.cws_rule().rule(), wrctx.out().ground_context() },
+                                      in.fact_sets(),
+                                      in.annotations(),
+                                      in.annotation_policy(),
+                                      in.cost_policy());
+    }
+
     void generate_nullary_case(RuleExecutionContext<AP, TP, CP>& rctx)
     {
         auto wrctx = rctx.rule_worker_execution_context();
 
         auto& in = wrctx.in();
         auto& out = wrctx.out();
-        auto input = make_rule_update_input(RuleInstance<LiftedTag> { in.cws_rule().rule(), out.ground_context() },
-                                            in.fact_sets(),
-                                            in.annotations(),
-                                            in.annotation_policy(),
-                                            in.cost_policy());
+        auto input = make_input(wrctx);
         ++out.statistics().num_executions;
         ++out.statistics().num_generated_rules;
 
@@ -434,11 +439,7 @@ private:
     {
         auto& in = wrctx.in();
         auto& out = wrctx.out();
-        auto input = make_rule_update_input(RuleInstance<LiftedTag> { in.cws_rule().rule(), out.ground_context() },
-                                            in.fact_sets(),
-                                            in.annotations(),
-                                            in.annotation_policy(),
-                                            in.cost_policy());
+        auto input = make_input(wrctx);
 
         ++out.statistics().num_generated_rules;
 
@@ -474,7 +475,7 @@ private:
         auto& rule_out = rctx.out();
         auto& kckp_algorithm = rule_out.kckp();
 #ifdef TYR_ENABLE_SEMI_NAIVE
-        // Before the edge deltas, as the retried bindings were: equal-cost witnesses keep their first derivation.
+        // Before the edge deltas: equal-cost witnesses keep their first derivation.
         if (!enumerate_all)
             generate_hyperedge_cliques(rctx);
 #endif
@@ -495,8 +496,7 @@ private:
     /// Edge anchors generate every clique with a delta vertex or edge. A new atom of hyperedge literal i generates
     /// the cliques without any, provided no literal before i has a new atom, so each binding is generated once,
     /// in the iteration it becomes applicable. The literals are ordered by kind (MutableTags), then by their order in the
-    /// condition. generate_general_case calls this before the edge anchors, the order in which the retried bindings were
-    /// processed, so that equal-cost witnesses keep their first derivation.
+    /// condition.
     void generate_hyperedge_cliques(RuleExecutionContext<AP, TP, CP>& rctx)
     {
         const auto& cws_rule = rctx.in().cws_rule();
@@ -615,7 +615,7 @@ private:
 
         const auto program_stopwatch = ygg::StopwatchScope(program_out.statistics().parallel_time);
 
-        const auto process_rule = [&](auto&& rule_index)
+        for (const auto rule_index : active_rules)
         {
             // Numeric effects and state-dependent costs are non-idempotent as the numeric envelope evolves.
             const auto enumerate_all = rule_scheduler.requires_full_enumeration(rule_index);
@@ -625,11 +625,11 @@ private:
             const auto total_time = ygg::StopwatchScope(rule_out.statistics().total_time);
             ++rule_out.statistics().num_executions;
 
-            rctx.clear_iteration();  ///< Clear iteration before generate
+            rctx.clear_iteration();
             if (goal_cutoff_stopped())
-                return;
+                continue;
             if (has_only_committed_nullary_heads(rctx.in().cws_rule().rule()))
-                return;
+                continue;
 
             {
                 const auto initialize_time = ygg::StopwatchScope(rule_out.statistics().initialize_time);
@@ -644,10 +644,10 @@ private:
                     // No binding is applicable while the nullary condition fails. Its atoms are listened to, so the rule
                     // runs again once it holds, and the reset graph then enumerates all cliques.
                     rule_out.kckp().reset();
-                    return;
+                    continue;
                 }
 
-                rctx.initialize();  ///< Initialize before generate
+                rctx.initialize();
 
                 rule_out.worker().solve.applicability_cache.static_nullary = static_nullary;
             }
@@ -657,37 +657,28 @@ private:
 
                 generate(rctx, enumerate_all);
             }
-        };
-
-        for (const auto rule_index : active_rules)
-            process_rule(rule_index);
+        }
     }
 
     /// Sequential phase: reduce worker annotations and bucket their already-canonical heads by cost.
-    bool
+    void
     reduce_worker_results(StratumExecutionContext<AP, TP, CP>& ctx, CostBuckets& cost_buckets, PendingPredicateAchieverFamily<LiftedTag>& pending_achievers)
     {
         auto& program_out = ctx.out().program();
         auto& annotation_policy = program_out.annotation_policy();
         const auto facts = FactSets { m_ctx->in().facts().fact_sets, program_out.facts().fact_sets };
-        auto annotation_improved = false;
 
         for (const auto rule_index : ctx.out().scheduler().rules().active_rules())
         {
-            const auto i = rule_index.value;
-            const auto& ws_rule = program_out.engine().rules[i];
-
-            {
-                reduce_predicate_head_updates(ws_rule->worker.iteration.head_updates,
-                                              annotation_policy,
-                                              facts,
-                                              program_out.delta_annotations(),
-                                              program_out.annotations(),
-                                              cost_buckets,
-                                              pending_achievers);
-            }
+            const auto& ws_rule = program_out.engine().rules[rule_index.value];
+            reduce_predicate_head_updates(ws_rule->worker.iteration.head_updates,
+                                          annotation_policy,
+                                          facts,
+                                          program_out.delta_annotations(),
+                                          program_out.annotations(),
+                                          cost_buckets,
+                                          pending_achievers);
         }
-        return annotation_improved;
     }
 
     StratumExecutionContext<AP, TP, CP>& stratum()

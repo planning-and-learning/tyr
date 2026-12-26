@@ -36,7 +36,7 @@ std::optional<urd::Sequence<urd::index<Object>>>
 extract_rigid_values(InvariantView inv, AtomView<LiftedTag, FluentTag> part, AtomView<GroundTag, FluentTag> atom)
 {
     const auto terms = part.terms();
-    const auto objects = atom.row().template resolve<::tyr::formalism::Object>();
+    const auto objects = atom.objects();
     if (terms.size() != objects.size())
         return std::nullopt;
 
@@ -112,8 +112,8 @@ struct GroupKey : urd::compared_by_identity<GroupKey>
 
 bool structural_less(AtomView<GroundTag, FluentTag> lhs, AtomView<GroundTag, FluentTag> rhs)
 {
-    const auto lhs_key = std::tuple(lhs.predicate(), lhs.row().template resolve<::tyr::formalism::Object>());
-    const auto rhs_key = std::tuple(rhs.predicate(), rhs.row().template resolve<::tyr::formalism::Object>());
+    const auto lhs_key = std::tuple(lhs.predicate(), lhs.objects());
+    const auto rhs_key = std::tuple(rhs.predicate(), rhs.objects());
 
     return urd::Less<std::remove_cvref_t<decltype(lhs_key)>> {}(lhs_key, rhs_key);
 }
@@ -389,12 +389,12 @@ urd::Sequence<AtomViewList<GroundTag, FluentTag>> choose_mutex_groups(const Plan
     auto groups = urd::Sequence<MutexGroup> {};
     if (!invariant_order.has_value())
     {
-        groups = compute_mutex_groups(initial_atoms, fluent_atoms, synthesize_invariants(planning_domain.domain(), repository));
+        groups = compute_mutex_groups(initial_atoms, fluent_atoms, synthesize_invariants(planning_domain, repository));
     }
     else
     {
         if (!invariant_order->empty())
-            validate_invariant_order(*invariant_order, synthesize_invariants(planning_domain.domain(), repository), *planning_domain.repository());
+            validate_invariant_order(*invariant_order, synthesize_invariants(planning_domain, repository), *planning_domain.repository());
         groups = compute_mutex_groups_in_order(initial_atoms, fluent_atoms, *invariant_order);
     }
 

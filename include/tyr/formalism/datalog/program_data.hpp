@@ -21,7 +21,7 @@ namespace urd
 {
 
 template<::tyr::TaskKind T>
-struct data<::tyr::formalism::Program<T>>
+struct data<::tyr::formalism::Program<T>> : urd::move_only
 {
     urd::key<::tyr::formalism::Program<T>> index;
     urd::Sequence<urd::index<::tyr::formalism::Predicate<::tyr::formalism::StaticTag>>, urd::flat> static_predicates;
@@ -69,12 +69,6 @@ struct data<::tyr::formalism::Program<T>>
         rules(std::move(rules_))
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"static_predicates", &data::static_predicates, urd::sorted, urd::unique>,
                                urd::field<"fluent_predicates", &data::fluent_predicates, urd::sorted, urd::unique>,

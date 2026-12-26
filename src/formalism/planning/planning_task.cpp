@@ -39,14 +39,14 @@ PlanningTask<T>::PlanningTask(TaskView<T> task,
                               std::shared_ptr<const Repository> repository,
                               PlanningDomain domain,
                               std::optional<std::filesystem::path> path) :
+    TaskView<T>(task),
     m_repository(std::move(repository)),
-    m_task(task),
     m_fdr_context(std::move(fdr_context)),
     m_domain(std::move(domain)),
     m_path(std::move(path)),
-    m_variable_domains(make_variable_domains(m_task, *m_repository))
+    m_variable_domains(make_variable_domains(task, *m_repository))
 {
-    if (&m_task.context() != m_repository.get())
+    if (&this->context() != m_repository.get())
         throw std::invalid_argument("Task context does not match the given Repository.");
 }
 

@@ -350,12 +350,15 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
     // closed under the axioms only.
     auto kept = urd::Sequence<StateIndex> {};
     for (const auto& labeled : deterministic_environment.successors(c.initial_node))
-        kept.push_back(labeled.node().state().unpack().pack().index());
+        kept.push_back(labeled.node().state().index());
     EXPECT_EQ(kept, all);
     const auto built = deterministic_environment.successors(c.initial_node, false);
     EXPECT_EQ(built.size(), all.size());
     for (const auto& labeled : built)
-        EXPECT_TRUE(labeled.node().state().unpack().pack().index().is_none());
+    {
+        EXPECT_THROW(static_cast<void>(labeled.node().state().index()), std::invalid_argument);
+        EXPECT_THROW(static_cast<void>(labeled.node().state().pack()), std::invalid_argument);
+    }
 
     // accept prunes by label, before a successor is generated.
     auto options = planning::SuccessorOptions<Kind> {};
@@ -426,7 +429,7 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
         for (const auto& successor : c.template environment<E>().successors(c.initial_node))
         {
             EXPECT_EQ(successor.outcomes().size(), 1);
-            states.push_back(successor.outcomes()[0].node().state().unpack().pack().index());
+            states.push_back(successor.outcomes()[0].node().state().index());
         }
         return states;
     };
@@ -457,7 +460,7 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
         const auto successors = d.template environment<tyr::GeneralTag>().successors(node);
         EXPECT_TRUE(successors.nondeterministic.empty() && successors.probabilistic.empty() && successors.general.empty());
         for (const auto& successor : successors.deterministic)
-            drawn.push_back(successor.node().state().unpack().pack().index());
+            drawn.push_back(successor.node().state().index());
         EXPECT_EQ(drawn, all);
     }
 }

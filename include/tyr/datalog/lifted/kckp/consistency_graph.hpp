@@ -186,6 +186,21 @@ public:
     [[nodiscard]] const details::MutableLiterals& hyperedge_literals() const noexcept;
 
 private:
+    [[nodiscard]] details::Vertex vertex_of(ygg::uint_t p, urd::data<vefr::kckp::Vertex> v) const;
+
+    /// Adds the vertices that became consistent to both graphs.
+    void update_vertices(const AssignmentSets& assignment_sets, vefr::kckp::DeltaGraph& delta_graph, vefr::kckp::FullGraph& full_graph) const;
+
+    /// One per AdjacencyKind: marks the vertices of parts pi and pj with a new edge between the parts in the delta graph.
+    static void update_implicit_edges(ygg::uint_t pi, ygg::uint_t pj, vefr::kckp::DeltaGraph& delta_graph, const vefr::kckp::FullGraph& full_graph);
+    void update_static_edges(ygg::uint_t pi, ygg::uint_t pj, vefr::kckp::DeltaGraph& delta_graph, const vefr::kckp::FullGraph& full_graph) const;
+    /// Also adds the edges that became consistent to both graphs.
+    void update_runtime_edges(ygg::uint_t pi,
+                              ygg::uint_t pj,
+                              const AssignmentSets& assignment_sets,
+                              vefr::kckp::DeltaGraph& delta_graph,
+                              vefr::kckp::FullGraph& full_graph) const;
+
     formalism::RuleBodyView<LiftedTag> m_unary_overapproximation_condition;
     formalism::RuleBodyView<LiftedTag> m_binary_overapproximation_condition;
 

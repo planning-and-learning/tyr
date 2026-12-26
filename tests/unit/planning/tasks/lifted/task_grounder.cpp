@@ -97,7 +97,7 @@ TEST(TyrTests, TaskGrounderGroundsNestedChoices)
     using OneOf = tyr::formalism::OneOfEffectView<tyr::LiftedTag, tyr::GeneralTag>;
     using GroundOneOf = tyr::formalism::OneOfEffectView<tyr::GroundTag, tyr::GeneralTag>;
     using GroundProbabilistic = tyr::formalism::ProbabilisticEffectView<tyr::GroundTag, tyr::GeneralTag>;
-    const auto actions = actions_of<tyr::LiftedTag, tyr::GeneralTag>(lifted->domain().domain().actions());
+    const auto actions = actions_of<tyr::LiftedTag, tyr::GeneralTag>(lifted->formalism_domain().actions());
     ASSERT_EQ(actions.size(), 1);
     const auto action = actions[0];
     ASSERT_EQ(action.choices().size(), 1);

@@ -63,9 +63,9 @@ static_assert(requires(const ActionView& view) {
 TEST(TyrFormalismPlanningAction, PreservesOriginalArityAfterNormalization)
 {
     const auto parser = tyr::formalism::Parser(task_fixture("witness/domain.pddl"));
-    const auto domain = parser.domain();
+    const auto domain = parser.formalism_domain();
     auto num_actions = 0;
-    tyr::formalism::for_each_action(domain.domain(),
+    tyr::formalism::for_each_action(domain,
                                     [&](auto action)
                                     {
                                         ++num_actions;
@@ -73,7 +73,7 @@ TEST(TyrFormalismPlanningAction, PreservesOriginalArityAfterNormalization)
                                         EXPECT_EQ(action.arity(), 2);
                                     });
     ASSERT_EQ(num_actions, 1);
-    EXPECT_EQ(domain.domain().actions().front().arity(), 2);
+    EXPECT_EQ(domain.actions().front().arity(), 2);
 }
 
 TEST(TyrFormalismPlanningAction, FormatsBinding)
@@ -114,8 +114,8 @@ TEST(TyrFormalismPlanningAction, FormatsBinding)
 TEST(TyrFormalismPlanningCopy, CopiesActionClosureAndBindingObjects)
 {
     const auto parser = tyr::formalism::Parser(task_fixture("transfer/domain.pddl"));
-    const auto domain = parser.domain();
-    const auto source_action = domain.domain().actions().front();
+    const auto domain = parser.formalism_domain();
+    const auto source_action = domain.actions().front();
     auto source = tyr::formalism::Repository(&source_action.context());
     auto destination = tyr::formalism::Repository();
     auto object_data = urd::data<tyr::formalism::Object>(std::string("truck"));
@@ -173,7 +173,7 @@ static_assert(requires(const GroundActionView& view) {
     view.index();
     view.action();
     view.row();
-    view.row().template resolve<tyr::formalism::Object>();
+    view.row().objects();
     view.row().relation().index();
     view.condition();
     view.effects();

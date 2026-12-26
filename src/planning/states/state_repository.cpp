@@ -328,7 +328,7 @@ std::optional<SuccessorHint<Kind>> parent_hint(const StateBuilder<Kind>& state, 
     if (!state.parent.has_value())
         return std::nullopt;
     const auto& parent = *state.parent;
-    const auto index = parent.pack().index();
+    const auto index = urd::record(parent).index;
     if (index.is_none() || !parent.context().shares_storage_with(repository))
         return std::nullopt;
     return SuccessorHint<Kind> { &*repository[index], &urd::record(parent), &state.delta };

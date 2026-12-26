@@ -17,7 +17,7 @@
 namespace urd
 {
 template<typename Tag>
-struct data<::tyr::planning::match_tree::AtomSelectorNode<Tag>>
+struct data<::tyr::planning::match_tree::AtomSelectorNode<Tag>> : urd::move_only
 {
     urd::key<::tyr::planning::match_tree::AtomSelectorNode<Tag>> index;
     urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>> atom;
@@ -38,12 +38,6 @@ struct data<::tyr::planning::match_tree::AtomSelectorNode<Tag>>
         dontcare_child(std::move(dontcare_child_))
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"atom", &data::atom>,
                                urd::field<"true_child", &data::true_child>,

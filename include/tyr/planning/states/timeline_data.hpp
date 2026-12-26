@@ -33,7 +33,7 @@ namespace urd
 /// the stepper ordered it: two states with equal facts and numeric values are the same state iff their timelines
 /// are. A classical state's holds nothing (its network the origin alone).
 template<>
-struct data<::tyr::planning::Timeline>
+struct data<::tyr::planning::Timeline> : urd::move_only
 {
     urd::key<::tyr::planning::Timeline> index;
     urd::Sequence<urd::key<::tyr::planning::OpenAction>, urd::flat> open;
@@ -54,12 +54,6 @@ struct data<::tyr::planning::Timeline>
         network(std::move(network_))
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"open", &data::open>,
                                urd::field<"frontier", &data::frontier>,

@@ -58,10 +58,10 @@ def print_task(formalism_task: TaskLifted) -> None:
     # The separation from above induces a parallel separation for atom, literal, ground atom, and ground literal.
     print("\nStatic initial ground atoms:")
     for ground_atom in formalism_task.static_atoms():
-        print(ground_atom.predicate(), ground_atom.row().resolve_objects())
+        print(ground_atom.predicate(), ground_atom.objects())
     print("\nFluent initial ground atoms:")
     for ground_atom in formalism_task.fluent_atoms():
-        print(ground_atom.predicate(), ground_atom.row().resolve_objects())
+        print(ground_atom.predicate(), ground_atom.objects())
 
     # The task may contain task-specific derived predicates, e.g., miconic-fulladl,
     # resulting from the translation of complicated goal, i.e., non-conjunctions of literals.
@@ -89,22 +89,20 @@ def main() -> None:
 
     # 1. Domain: a domain can be shared among arbitrarily many downstream tasks.
 
-    planning_domain = parser.domain()
-    formalism_domain = planning_domain.domain()
+    domain = parser.formalism_domain()
 
-    print_domain(formalism_domain)
+    print_domain(domain)
 
     # 2. Task: a task is expected to be defined over the previously parsed domain.
 
-    planning_task = parser.parse_task(str(problem_filepath), parser_options)
-    formalism_task = planning_task.task()
+    task = parser.parse_task(str(problem_filepath), parser_options)
 
     # Ensure that the task is defined over the given input domain
-    if formalism_task.domain() != formalism_domain:
+    if task.domain() != domain:
         msg = "the task is not defined over the parsed domain"
         raise ValueError(msg)
 
-    print_task(formalism_task)
+    print_task(task)
 
 
 if __name__ == "__main__":

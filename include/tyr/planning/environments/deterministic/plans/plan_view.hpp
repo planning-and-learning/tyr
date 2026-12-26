@@ -17,10 +17,11 @@
 #include <urd/elements/data.hpp>
 #include <urd/elements/flat_containers.hpp>
 #include <urd/elements/view.hpp>
+#include <urd/format.hpp>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formatting/without_format_spec.hpp>
 
-/// A plan: its start node and the successors that follow it; its length, the node it ends in, the metric's value there
+/// A plan: its start node and the successors that follow it, whose sequence it is; the node it ends in, the metric's value there
 /// (at its schedule for a temporal plan), its total-cost, and its cost (the metric
 /// under minimize, negated under maximize).
 template<::tyr::TaskKind Kind, typename V>
@@ -30,7 +31,13 @@ struct urd::view_mixin<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>, V>
 
     [[nodiscard]] auto successors() const noexcept { return member<&record_of<V>::successors>(*this); }
 
-    [[nodiscard]] std::size_t length() const noexcept { return std::ranges::size(successors()); }
+    [[nodiscard]] auto begin() const noexcept { return std::ranges::begin(successors()); }
+
+    [[nodiscard]] auto end() const noexcept { return std::ranges::end(successors()); }
+
+    [[nodiscard]] std::size_t size() const noexcept { return std::ranges::size(successors()); }
+
+    [[nodiscard]] auto operator[](std::size_t position) const noexcept { return successors()[position]; }
 
     /// Of a temporal plan, its schedule (schedule_plan): each step's happening's time, and each step's duration (a
     /// start's: its action's duration; NaN for the others). Empty for a plan of a task without durative actions.
@@ -38,14 +45,10 @@ struct urd::view_mixin<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>, V>
 
     [[nodiscard]] auto durations() const noexcept { return member<&record_of<V>::durations>(*this); }
 
-    [[nodiscard]] bool empty() const noexcept { return length() == 0; }
+    [[nodiscard]] bool empty() const noexcept { return size() == 0; }
 
     /// The node it ends in: its last successor's, or its start node.
-    [[nodiscard]] auto goal_node() const noexcept
-    {
-        const auto steps = successors();
-        return std::ranges::empty(steps) ? start_node() : (*std::ranges::prev(std::ranges::end(steps))).node();
-    }
+    [[nodiscard]] auto goal_node() const noexcept { return empty() ? start_node() : (*this)[size() - 1].node(); }
 
     /// The metric's value at the node it ends in (its start node's where it has no step); of a scheduled temporal plan,
     /// at its schedule (schedule_plan: its total-time the schedule's makespan).
@@ -62,8 +65,7 @@ struct urd::view_mixin<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>, V>
 
     static constexpr auto functions() noexcept
     {
-        return urd::Functions<urd::function<"length", &view_mixin::length>,
-                              urd::function<"empty", &view_mixin::empty>,
+        return urd::Functions<urd::function<"empty", &view_mixin::empty>,
                               urd::function<"goal_node", &view_mixin::goal_node>,
                               urd::function<"times", &view_mixin::times>,
                               urd::function<"durations", &view_mixin::durations>,

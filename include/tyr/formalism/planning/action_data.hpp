@@ -24,7 +24,7 @@ namespace urd
 
 /// A deterministic action: its name, parameters, precondition and conditional effects (no choices of nature).
 template<>
-struct data<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>
+struct data<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>> : urd::move_only
 {
     urd::key<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>> index;
     urd::flat_string name;
@@ -52,12 +52,6 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>
     {
     }
 
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) noexcept = default;
-    data& operator=(data&& other) noexcept = default;
-    ~data() = default;
-
     using fields = urd::Fields<urd::field<"name", &data::name>,
                                urd::field<"original_name", &data::original_name>,
                                urd::field<"original_arity", &data::original_arity>,
@@ -74,7 +68,7 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, ::tyr::DeterministicTag>>
 /// An action whose effects need environment E: its name, parameters, precondition, conditional effects and the choices of
 /// nature of E (none for a deterministic one).
 template<::tyr::NatureEnvironment E>
-struct data<::tyr::formalism::Action<::tyr::LiftedTag, E>>
+struct data<::tyr::formalism::Action<::tyr::LiftedTag, E>> : urd::move_only
 {
     urd::key<::tyr::formalism::Action<::tyr::LiftedTag, E>> index;
     urd::flat_string name;
@@ -105,12 +99,6 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, E>>
     {
     }
 
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) noexcept = default;
-    data& operator=(data&& other) noexcept = default;
-    ~data() = default;
-
     using fields = urd::Fields<urd::field<"name", &data::name>,
                                urd::field<"original_name", &data::original_name>,
                                urd::field<"original_arity", &data::original_arity>,
@@ -128,7 +116,7 @@ struct data<::tyr::formalism::Action<::tyr::LiftedTag, E>>
 /// A ground action whose effects need environment E: its binding (row), condition, effects and choices, one per binding of
 /// each lifted choice's variables. Its effects are part of it: the row binds only the variables that are not an effect's.
 template<>
-struct data<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>
+struct data<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>> : urd::move_only
 {
     urd::key<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>> index;
     urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>> row;
@@ -147,12 +135,6 @@ struct data<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>
     {
     }
 
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) noexcept = default;
-    data& operator=(data&& other) noexcept = default;
-    ~data() = default;
-
     using fields =
         urd::Fields<urd::field<"row", &data::row>, urd::field<"condition", &data::condition>, urd::field<"effects", &data::effects, urd::sorted, urd::unique>>;
 
@@ -163,7 +145,7 @@ struct data<::tyr::formalism::Action<::tyr::GroundTag, ::tyr::DeterministicTag>>
 /// A ground action whose effects need environment E: its binding (row), condition, effects and choices, one per binding of
 /// each lifted choice's variables. Its effects are part of it: the row binds only the variables that are not an effect's.
 template<::tyr::NatureEnvironment E>
-struct data<::tyr::formalism::Action<::tyr::GroundTag, E>>
+struct data<::tyr::formalism::Action<::tyr::GroundTag, E>> : urd::move_only
 {
     urd::key<::tyr::formalism::Action<::tyr::GroundTag, E>> index;
     urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>, ygg::Row<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>> row;
@@ -184,12 +166,6 @@ struct data<::tyr::formalism::Action<::tyr::GroundTag, E>>
         choices(std::move(choices_))
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) noexcept = default;
-    data& operator=(data&& other) noexcept = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"row", &data::row>,
                                urd::field<"condition", &data::condition>,

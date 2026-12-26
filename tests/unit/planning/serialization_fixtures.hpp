@@ -139,22 +139,20 @@ void check_runtime_serialization()
     auto task_dictionaries = ygg::serialization::Dictionaries {};
     task_dictionaries.template register_table<tyr::formalism::TaskView<Kind>>("tasks", "t", urd::Sequence<std::string> { "name" });
     task_dictionaries.template register_table<tyr::formalism::DomainView>("domains", "d", urd::Sequence<std::string> {});
-    EXPECT_EQ(task_dictionaries.serialize(formalism_task.task()).as_string(), "t0");
-    EXPECT_EQ(task_dictionaries.serialize(formalism_task.domain().domain()).as_string(), "d0");
+    EXPECT_EQ(task_dictionaries.serialize(task->task()).as_string(), "t0");
+    EXPECT_EQ(task_dictionaries.serialize(task->task().domain()).as_string(), "d0");
     EXPECT_EQ(task_dictionaries.template table<tyr::formalism::TaskView<Kind>>()[0].as_object().at("name").as_string(), "serialization-1");
     EXPECT_EQ(task_dictionaries.template table<tyr::formalism::DomainView>(), (boost::json::array { boost::json::object {} }));
 
-    const auto check_rejected_owner = [](const auto& owner)
-    {
-        auto owner_dictionaries = ygg::serialization::Dictionaries {};
-        owner_dictionaries.template register_table<tyr::formalism::TaskView<Kind>>("tasks", "t", urd::Sequence<std::string> { "name" });
-        owner_dictionaries.template register_table<tyr::formalism::DomainView>("domains", "d", urd::Sequence<std::string> {});
-        EXPECT_THROW(owner_dictionaries.serialize(owner), std::invalid_argument);
-        EXPECT_THROW(owner_dictionaries.tables(), std::logic_error);
-    };
-    check_rejected_owner(formalism_task.domain());
-    check_rejected_owner(formalism_task);
-    check_rejected_owner(*task);
+    // A parsed task or domain is serialized as its content; a planning task is more than its content.
+    auto owner_dictionaries = ygg::serialization::Dictionaries {};
+    owner_dictionaries.template register_table<tyr::formalism::TaskView<Kind>>("tasks", "t", urd::Sequence<std::string> { "name" });
+    owner_dictionaries.template register_table<tyr::formalism::DomainView>("domains", "d", urd::Sequence<std::string> {});
+    EXPECT_EQ(owner_dictionaries.serialize(formalism_task).as_string(), "t0");
+    EXPECT_EQ(owner_dictionaries.serialize(formalism_task.formalism_domain()).as_string(), "d0");
+    EXPECT_EQ(owner_dictionaries.tables(), task_dictionaries.tables());
+    EXPECT_THROW(owner_dictionaries.serialize(*task), std::invalid_argument);
+    EXPECT_THROW(owner_dictionaries.tables(), std::logic_error);
 }
 
 }  // namespace tyr::tests

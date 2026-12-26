@@ -71,7 +71,7 @@ static_assert(requires(const GroundAxiomView& view) {
     view.index();
     view.axiom();
     view.row();
-    view.row().template resolve<tyr::formalism::Object>();
+    view.row().objects();
     view.row().relation().index();
     view.body();
     view.head();

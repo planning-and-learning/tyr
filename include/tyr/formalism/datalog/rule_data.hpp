@@ -21,7 +21,7 @@
 namespace urd
 {
 template<>
-struct data<::tyr::formalism::Rule<::tyr::LiftedTag>>
+struct data<::tyr::formalism::Rule<::tyr::LiftedTag>> : urd::move_only
 {
     urd::key<::tyr::formalism::Rule<::tyr::LiftedTag>> index;
     urd::Sequence<urd::index<::tyr::formalism::Variable>, urd::flat> variables;
@@ -46,12 +46,6 @@ struct data<::tyr::formalism::Rule<::tyr::LiftedTag>>
     {
     }
 
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
-
     using fields = urd::Fields<urd::field<"variables", &data::variables>,
                                urd::field<"body", &data::body>,
                                urd::field<"fluent_heads", &data::fluent_heads, urd::sorted, urd::unique>,
@@ -62,7 +56,7 @@ struct data<::tyr::formalism::Rule<::tyr::LiftedTag>>
 };
 
 template<>
-struct data<::tyr::formalism::Rule<::tyr::GroundTag>>
+struct data<::tyr::formalism::Rule<::tyr::GroundTag>> : urd::move_only
 {
     urd::key<::tyr::formalism::Rule<::tyr::GroundTag>> index;
     urd::index<::tyr::formalism::RuleBody<::tyr::GroundTag>> body;
@@ -83,12 +77,6 @@ struct data<::tyr::formalism::Rule<::tyr::GroundTag>>
         cost(cost_)
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"body", &data::body>,
                                urd::field<"fluent_heads", &data::fluent_heads, urd::sorted, urd::unique>,

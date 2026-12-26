@@ -20,7 +20,7 @@ namespace urd
 {
 
 template<::tyr::formalism::FactKind T>
-struct data<::tyr::formalism::FDRVariable<T>>
+struct data<::tyr::formalism::FDRVariable<T>> : urd::move_only
 {
     urd::key<::tyr::formalism::FDRVariable<T>> index;
     urd::Sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, T>>, urd::flat> atoms;
@@ -28,12 +28,6 @@ struct data<::tyr::formalism::FDRVariable<T>>
     data() = default;
 
     data(urd::Sequence<urd::index<::tyr::formalism::Atom<::tyr::GroundTag, T>>, urd::flat> atoms_) : index(), atoms(std::move(atoms_)) {}
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"atoms", &data::atoms>>;
 

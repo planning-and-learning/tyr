@@ -17,7 +17,7 @@
 namespace urd
 {
 template<typename Tag>
-struct data<::tyr::planning::match_tree::NegativeFactSelectorNode<Tag>>
+struct data<::tyr::planning::match_tree::NegativeFactSelectorNode<Tag>> : urd::move_only
 {
     urd::key<::tyr::planning::match_tree::NegativeFactSelectorNode<Tag>> index;
     urd::index<::tyr::formalism::FDRVariable<::tyr::formalism::FluentTag>> variable;
@@ -38,12 +38,6 @@ struct data<::tyr::planning::match_tree::NegativeFactSelectorNode<Tag>>
         dontcare_child(std::move(dontcare_child_))
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"variable", &data::variable>,
                                urd::field<"value", &data::value>,

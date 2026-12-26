@@ -130,8 +130,8 @@ class PlanStatistics(TypedDict):
 
 
 class PlanLike(Protocol):
+    def __len__(self) -> int: ...
     def cost(self) -> float: ...
-    def length(self) -> int: ...
 
 
 class SearchResultLike(Protocol):
@@ -257,7 +257,7 @@ def counters_of(statistics: Statistics) -> ConfigStatistics:
 def plan_of(plan: PlanLike) -> PlanStatistics:
     return PlanStatistics(
         cost=as_json_number(float(plan.cost())),
-        length=plan.length(),
+        length=len(plan),
         actions=[line for line in str(plan).splitlines() if line],
     )
 
@@ -302,11 +302,11 @@ def run_search_config(algorithm: Algorithm, run: ConfigRun) -> ConfigResult | st
         config: ConfigResult = {"status": SEARCH_STATUS_NAMES[result.status]}
         if plan is not None and algorithm == "astar_eager" and run.heuristic_name in ADMISSIBLE_HEURISTICS:
             if run.cost_suffix == "unit":
-                config["plan_length"] = plan.length()
+                config["plan_length"] = len(plan)
             else:
                 config["plan_cost"] = as_json_number(float(plan.cost()))
         if plan is not None and algorithm == "brfs":
-            config["plan_length"] = plan.length()
+            config["plan_length"] = len(plan)
         return config
 
     config = dict(counters_of(result.statistics))

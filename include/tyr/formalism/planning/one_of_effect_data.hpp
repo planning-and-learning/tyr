@@ -22,7 +22,7 @@ namespace urd
 /// A oneof under its forall variables and when condition: when it fires, for each binding of its variables, nature picks
 /// one of its outcomes.
 template<::tyr::formalism::OneOfEnvironment E>
-struct data<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>>
+struct data<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>> : urd::move_only
 {
     urd::key<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>> index;
     urd::Sequence<urd::index<::tyr::formalism::Variable>, urd::flat> variables;
@@ -41,12 +41,6 @@ struct data<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>>
     {
     }
 
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) noexcept = default;
-    data& operator=(data&& other) noexcept = default;
-    ~data() = default;
-
     using fields = urd::Fields<urd::field<"variables", &data::variables>, urd::field<"condition", &data::condition>, urd::field<"outcomes", &data::outcomes>>;
 
     [[nodiscard]] urd::key<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>> key() const noexcept
@@ -55,7 +49,7 @@ struct data<::tyr::formalism::OneOfEffect<::tyr::LiftedTag, E>>
 
 /// A ground oneof: its condition and outcomes for one binding of its variables.
 template<::tyr::formalism::OneOfEnvironment E>
-struct data<::tyr::formalism::OneOfEffect<::tyr::GroundTag, E>>
+struct data<::tyr::formalism::OneOfEffect<::tyr::GroundTag, E>> : urd::move_only
 {
     urd::key<::tyr::formalism::OneOfEffect<::tyr::GroundTag, E>> index;
     urd::index<::tyr::formalism::ConjunctiveCondition<::tyr::GroundTag>> condition;
@@ -70,12 +64,6 @@ struct data<::tyr::formalism::OneOfEffect<::tyr::GroundTag, E>>
         outcomes(std::move(outcomes_))
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) noexcept = default;
-    data& operator=(data&& other) noexcept = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"condition", &data::condition>, urd::field<"outcomes", &data::outcomes>>;
 

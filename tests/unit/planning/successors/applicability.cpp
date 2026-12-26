@@ -75,7 +75,7 @@ void expect_effect_validity_successors(const tyr::planning::TaskPtr<Kind>& task)
     const auto count_action_bindings = [&]
     {
         auto result = size_t { 0 };
-        for (const auto action : task->domain().domain().actions())
+        for (const auto action : task->formalism_domain().actions())
             result += task->repository()->template size<ygg::Row<tyr::formalism::ActionVariant<tyr::LiftedTag>>>(action.index());
         return result;
     };
@@ -126,8 +126,7 @@ bool has_marked_object(const State& state, std::string_view object_name)
                                [&](const auto& fact)
                                {
                                    const auto atom = fact.atom();
-                                   return atom && atom->predicate().name().str() == "marked"
-                                          && atom->row().template resolve<tyr::formalism::Object>()[0].name().str() == object_name;
+                                   return atom && atom->predicate().name().str() == "marked" && atom->objects()[0].name().str() == object_name;
                                });
 }
 
@@ -311,7 +310,7 @@ TEST(TyrPlanningApplicabilityTest, StaticApplicabilityUsesCopiedAtomIndices)
 {
     const auto source = tyr::planning::Task<LiftedTag>::create(
         tyr::formalism::Parser(task_fixture("static-copy/domain.pddl")).parse_task(task_fixture("static-copy/static-copy-problem.pddl")));
-    auto destination = std::make_shared<tyr::formalism::Repository>(source->domain().repository().get());
+    auto destination = std::make_shared<tyr::formalism::Repository>(source->formalism_domain().repository().get());
     auto builder = tyr::formalism::Builder {};
     ASSERT_EQ(source->task().atoms(formalism::StaticTag {}).size(), 1);
     ASSERT_EQ(source->task().goal().literals(formalism::StaticTag {}).size(), 1);

@@ -52,7 +52,7 @@ TEST(TyrTests, ParserTranslatesDurativeActions)
     const auto domain = benchmark("temporal", "ipc2002-depots-time-simple-automatic");
     auto parser = tyr::formalism::Parser(domain / "domain.pddl");
     EXPECT_NO_THROW(static_cast<void>(parser.parse_task(domain / "test-1.pddl")));
-    const auto domain_view = parser.domain().domain();
+    const auto domain_view = parser.formalism_domain();
     // Every action is a durative action: no instantaneous one, each listed among the actions as an ActionVariant.
     auto num_actions = 0;
     tyr::formalism::for_each_action(domain_view, [&](auto /*action*/) { ++num_actions; });
@@ -79,7 +79,7 @@ TEST(TyrTests, ParserTranslatesDurationInEffects)
     auto parser = tyr::formalism::Parser(domain / "domain.pddl");
     EXPECT_NO_THROW(static_cast<void>(parser.parse_task(domain / "test-1.pddl")));
     auto end_numeric_effects = std::size_t { 0 };
-    tyr::formalism::for_each_durative_action(parser.domain().domain(),
+    tyr::formalism::for_each_durative_action(parser.formalism_domain(),
                                              [&](auto durative_action)
                                              {
                                                  for (const auto effect : durative_action.end().effects())
@@ -95,7 +95,7 @@ TEST(TyrTests, ParserTranslatesTimedWhens)
     const auto fixture = std::filesystem::path(ROOT_DIR) / "tests/support/data/planning/tasks/durations";
     auto parser = tyr::formalism::Parser(fixture / "domain_timed_when.pddl");
     auto timed = std::size_t { 0 };
-    tyr::formalism::for_each_durative_action(parser.domain().domain(), [&](auto part) { timed += part.timed_effects().size(); });
+    tyr::formalism::for_each_durative_action(parser.formalism_domain(), [&](auto part) { timed += part.timed_effects().size(); });
     EXPECT_EQ(timed, 1);
 }
 
@@ -107,7 +107,7 @@ TEST(TyrTests, ParserTranslatesStrictDurationBounds)
     const auto bounds = [](const tyr::formalism::Parser& parser)
     {
         auto result = std::array<std::size_t, 4> {};
-        tyr::formalism::for_each_durative_action(parser.domain().domain(),
+        tyr::formalism::for_each_durative_action(parser.formalism_domain(),
                                                  [&](auto durative_action)
                                                  {
                                                      const auto start_bounds = durative_action.start_bounds();
@@ -121,7 +121,7 @@ TEST(TyrTests, ParserTranslatesStrictDurationBounds)
     EXPECT_EQ(bounds(tyr::formalism::Parser(fixture / "domain_greater.pddl")), (std::array<std::size_t, 4> { 0, 1, 0, 0 }));
     EXPECT_EQ(bounds(tyr::formalism::Parser(fixture / "domain_less.pddl")), (std::array<std::size_t, 4> { 1, 0, 0, 1 }));
     const auto not_equal = tyr::formalism::Parser(fixture / "domain_not_equal.pddl");
-    EXPECT_EQ(not_equal.domain().domain().actions().size(), 2);
+    EXPECT_EQ(not_equal.formalism_domain().actions().size(), 2);
     EXPECT_EQ(bounds(not_equal), (std::array<std::size_t, 4> { 2, 1, 2, 1 }));
 }
 
@@ -133,9 +133,9 @@ TEST(TyrTests, ParserReadsInitialValuesGivenByExpressions)
     auto parser = tyr::formalism::Parser(fixture / "domain.pddl");
     const auto task = parser.parse_task(fixture / "initial-values-1.pddl");
     auto values = urd::Sequence<std::pair<std::string, double>>();
-    for (const auto value : task.task().fterm_values(tyr::formalism::FluentTag {}))
+    for (const auto value : task.fterm_values(tyr::formalism::FluentTag {}))
         values.emplace_back(value.fterm().function().name().str(), value.value());
-    for (const auto value : task.task().fterm_values(tyr::formalism::StaticTag {}))
+    for (const auto value : task.fterm_values(tyr::formalism::StaticTag {}))
         values.emplace_back(value.fterm().function().name().str(), value.value());
     std::ranges::sort(values);
     EXPECT_EQ(values, (urd::Sequence<std::pair<std::string, double>> { { "capacity", 4 }, { "fuel", 10 } }));
@@ -151,7 +151,7 @@ struct Choices
 Choices choices_of(const tyr::formalism::Parser& parser)
 {
     auto result = Choices();
-    tyr::formalism::for_each_action(parser.domain().domain(),
+    tyr::formalism::for_each_action(parser.formalism_domain(),
                                     [&]<typename A>(A action)
                                     {
                                         if constexpr (tyr::formalism::has_nature_choices<urd::view_kind_t<A>>)
@@ -214,15 +214,15 @@ TEST(TyrTests, ParserTranslatesInitialOutcomesAndGoalRewards)
     auto initial = tyr::formalism::Parser(fixture / "domain_initial.pddl");
     const auto task = initial.parse_task(fixture / "initial-1.pddl");
     auto sums = urd::Sequence<double>(2, 0.0);
-    for (const auto outcome : task.task().initial_outcomes())
+    for (const auto outcome : task.initial_outcomes())
         sums.at(outcome.choice()) += outcome.probability();
     EXPECT_NEAR(sums[0], 1.0, 1e-9);
     EXPECT_NEAR(sums[1], 1.0, 1e-9);
-    EXPECT_EQ(task.task().initial_outcomes().size(), 5);
+    EXPECT_EQ(task.initial_outcomes().size(), 5);
     auto rewards = tyr::formalism::Parser(fixture / "domain_rewards.pddl");
     const auto rewarded = rewards.parse_task(fixture / "rewards-1.pddl");
-    ASSERT_TRUE(rewarded.task().goal_reward().has_value());
-    EXPECT_EQ(rewarded.task().goal_reward().value(), 500);
+    ASSERT_TRUE(rewarded.goal_reward().has_value());
+    EXPECT_EQ(rewarded.goal_reward().value(), 500);
 }
 }  // namespace
 }  // namespace tyr::tests::planning_parser

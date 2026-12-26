@@ -3,6 +3,7 @@
 
 #include "tyr/datalog/lifted/kckp/consistency_graph.hpp"
 
+#include "../../../formalism/append_condition.hpp"
 #include "tyr/datalog/declarations.hpp"
 #include "tyr/datalog/lifted/kckp/assignment_sets.hpp"
 #include "tyr/formalism/arithmetic_operator_utils.hpp"
@@ -32,10 +33,12 @@
 #include "tyr/formalism/variable_view.hpp"
 
 #include <algorithm>
-#include <boost/mp11.hpp>
 #include <cassert>
+#include <concepts>
 #include <cstdint>
+#include <iterator>
 #include <limits>
+#include <numeric>
 #include <optional>
 #include <type_traits>
 #include <urd/graphs.hpp>
@@ -225,111 +228,60 @@ inline ygg::ClosedInterval<ygg::float_t> consistent_interval(const FunctionTerms
     return bounds;
 }
 
+/// The intervals the assignments a vertex or an edge reads allow the expressions of one numeric constraint.
 template<typename GraphStructure>
-ygg::ClosedInterval<ygg::float_t> consistent_interval(formalism::UnaryOperatorView<LiftedTag, formalism::ArithmeticOperatorKind> element,
-                                                      const GraphStructure& structure,
-                                                      const ConstraintTerms& constraint_info,
-                                                      const AssignmentSets& assignment_sets);
-
-template<typename GraphStructure>
-ygg::ClosedInterval<ygg::float_t> consistent_interval(formalism::BinaryOperatorView<LiftedTag, formalism::ArithmeticOperatorKind> element,
-                                                      const GraphStructure& structure,
-                                                      const ConstraintTerms& constraint_info,
-                                                      const AssignmentSets& assignment_sets);
-
-template<typename GraphStructure>
-ygg::ClosedInterval<ygg::float_t> consistent_interval(formalism::MultiOperatorView<LiftedTag, formalism::ArithmeticOperatorKind> element,
-                                                      const GraphStructure& structure,
-                                                      const ConstraintTerms& constraint_info,
-                                                      const AssignmentSets& assignment_sets);
-
-template<typename GraphStructure>
-ygg::ClosedInterval<ygg::float_t> consistent_interval(formalism::FunctionExpressionView<LiftedTag> element,
-                                                      const GraphStructure& structure,
-                                                      const ConstraintTerms& constraint_info,
-                                                      const AssignmentSets& assignment_sets);
-
-template<typename GraphStructure>
-bool consistent_numeric_constraint(formalism::BooleanOperatorView<LiftedTag> element,
-                                   const GraphStructure& structure,
-                                   const ConstraintTerms& constraint_info,
-                                   const AssignmentSets& assignment_sets);
-
-template<typename GraphStructure>
-inline ygg::ClosedInterval<ygg::float_t> consistent_interval(formalism::UnaryOperatorView<LiftedTag, formalism::ArithmeticOperatorKind> element,
-                                                             const GraphStructure& structure,
-                                                             const ConstraintTerms& constraint_info,
-                                                             const AssignmentSets& assignment_sets)
-{ return apply(element.operation(), consistent_interval(element.operand(), structure, constraint_info, assignment_sets)); }
-
-template<typename GraphStructure>
-inline ygg::ClosedInterval<ygg::float_t> consistent_interval(formalism::BinaryOperatorView<LiftedTag, formalism::ArithmeticOperatorKind> element,
-                                                             const GraphStructure& structure,
-                                                             const ConstraintTerms& constraint_info,
-                                                             const AssignmentSets& assignment_sets)
+class ConstraintEvaluator
 {
-    return apply(element.operation(),
-                 consistent_interval(element.left_operand(), structure, constraint_info, assignment_sets),
-                 consistent_interval(element.right_operand(), structure, constraint_info, assignment_sets));
-}
+public:
+    ConstraintEvaluator(const GraphStructure& structure, const ConstraintTerms& terms, const AssignmentSets& assignment_sets) noexcept :
+        m_structure(&structure),
+        m_terms(&terms),
+        m_assignment_sets(&assignment_sets)
+    {
+    }
 
-template<typename GraphStructure>
-inline ygg::ClosedInterval<ygg::float_t> consistent_interval(formalism::MultiOperatorView<LiftedTag, formalism::ArithmeticOperatorKind> element,
-                                                             const GraphStructure& structure,
-                                                             const ConstraintTerms& constraint_info,
-                                                             const AssignmentSets& assignment_sets)
-{
-    const auto child_fexprs = element.operands();
+    bool is_satisfiable(formalism::BooleanOperatorView<LiftedTag> element) const
+    { return apply_existential(element.operation(), interval(element.left_operand()), interval(element.right_operand())); }
 
-    return std::accumulate(std::next(child_fexprs.begin()),  // Start from the second expression
-                           child_fexprs.end(),
-                           consistent_interval(child_fexprs.front(), structure, constraint_info, assignment_sets),
-                           [&](const auto& value, const auto& child_expr)
-                           { return apply(element.operation(), value, consistent_interval(child_expr, structure, constraint_info, assignment_sets)); });
-}
+private:
+    using Interval = ygg::ClosedInterval<ygg::float_t>;
 
-template<typename GraphStructure>
-inline ygg::ClosedInterval<ygg::float_t> consistent_interval(ygg::float_t value, const GraphStructure&, const ConstraintTerms&, const AssignmentSets&)
-{ return ygg::ClosedInterval<ygg::float_t>(value, value); }
+    Interval interval(formalism::FunctionExpressionView<LiftedTag> element) const
+    {
+        return visit([&](const auto& arg) { return interval(arg); }, element);
+    }
 
-/// ?duration: any value (the relaxation does not bound a duration).
-template<typename GraphStructure>
-inline ygg::ClosedInterval<ygg::float_t> consistent_interval(formalism::Duration, const GraphStructure&, const ConstraintTerms&, const AssignmentSets&)
-{ return ygg::ClosedInterval<ygg::float_t>(-std::numeric_limits<ygg::float_t>::infinity(), std::numeric_limits<ygg::float_t>::infinity()); }
+    Interval interval(formalism::UnaryOperatorView<LiftedTag, formalism::ArithmeticOperatorKind> element) const
+    { return apply(element.operation(), interval(element.operand())); }
 
-template<typename GraphStructure>
-inline ygg::ClosedInterval<ygg::float_t> consistent_interval(formalism::FunctionTermView<LiftedTag, formalism::StaticTag> element,
-                                                             const GraphStructure& structure,
-                                                             const ConstraintTerms& constraint_info,
-                                                             const AssignmentSets& assignment_sets)
-{ return consistent_interval(constraint_info.static_terms, element.index(), structure, assignment_sets.get(formalism::StaticTag {}).function); }
+    Interval interval(formalism::BinaryOperatorView<LiftedTag, formalism::ArithmeticOperatorKind> element) const
+    { return apply(element.operation(), interval(element.left_operand()), interval(element.right_operand())); }
 
-template<typename GraphStructure>
-inline ygg::ClosedInterval<ygg::float_t> consistent_interval(formalism::FunctionTermView<LiftedTag, formalism::FluentTag> element,
-                                                             const GraphStructure& structure,
-                                                             const ConstraintTerms& constraint_info,
-                                                             const AssignmentSets& assignment_sets)
-{ return consistent_interval(constraint_info.fluent_terms, element.index(), structure, assignment_sets.get(formalism::FluentTag {}).function); }
+    Interval interval(formalism::MultiOperatorView<LiftedTag, formalism::ArithmeticOperatorKind> element) const
+    {
+        const auto operands = element.operands();
+        return std::accumulate(std::next(operands.begin()),
+                               operands.end(),
+                               interval(operands.front()),
+                               [&](const auto& value, const auto& operand) { return apply(element.operation(), value, interval(operand)); });
+    }
 
-template<typename GraphStructure>
-inline ygg::ClosedInterval<ygg::float_t> consistent_interval(formalism::FunctionExpressionView<LiftedTag> element,
-                                                             const GraphStructure& structure,
-                                                             const ConstraintTerms& constraint_info,
-                                                             const AssignmentSets& assignment_sets)
-{
-    return visit([&](const auto& arg) { return consistent_interval(arg, structure, constraint_info, assignment_sets); }, element);
-}
+    Interval interval(ygg::float_t value) const { return Interval(value, value); }
 
-template<typename GraphStructure>
-inline bool consistent_numeric_constraint(formalism::BooleanOperatorView<LiftedTag> element,
-                                          const GraphStructure& structure,
-                                          const ConstraintTerms& constraint_info,
-                                          const AssignmentSets& assignment_sets)
-{
-    return apply_existential(element.operation(),
-                             consistent_interval(element.left_operand(), structure, constraint_info, assignment_sets),
-                             consistent_interval(element.right_operand(), structure, constraint_info, assignment_sets));
-}
+    /// ?duration: any value (the relaxation does not bound a duration).
+    Interval interval(formalism::Duration /*duration*/) const
+    { return Interval(-std::numeric_limits<ygg::float_t>::infinity(), std::numeric_limits<ygg::float_t>::infinity()); }
+
+    Interval interval(formalism::FunctionTermView<LiftedTag, formalism::StaticTag> element) const
+    { return consistent_interval(m_terms->static_terms, element.index(), *m_structure, m_assignment_sets->get(formalism::StaticTag {}).function); }
+
+    Interval interval(formalism::FunctionTermView<LiftedTag, formalism::FluentTag> element) const
+    { return consistent_interval(m_terms->fluent_terms, element.index(), *m_structure, m_assignment_sets->get(formalism::FluentTag {}).function); }
+
+    const GraphStructure* m_structure;
+    const ConstraintTerms* m_terms;
+    const AssignmentSets* m_assignment_sets;
+};
 
 /// Whether a vertex's or an edge's assignments satisfy every numeric constraint (nullary ones are tested separately).
 template<typename GraphStructure>
@@ -341,7 +293,7 @@ inline bool consistent_numeric_constraints(const GraphStructure& structure,
     assert(numeric_constraints.size() == constraint_terms.size());
 
     for (ygg::uint_t i = 0; i < numeric_constraints.size(); ++i)
-        if (!consistent_numeric_constraint(numeric_constraints[i], structure, constraint_terms[i], assignment_sets))
+        if (!ConstraintEvaluator(structure, constraint_terms[i], assignment_sets).is_satisfiable(numeric_constraints[i]))
             return false;
 
     return true;
@@ -456,14 +408,7 @@ static auto classify_adjacency(const vefr::kckp::Graph& graph, const formalism::
             if (!dependencies.has_dependency(pi, pj))
                 continue;
 
-            auto has_runtime_dependency = dependencies.has_numeric_dependency(pi, pj);
-            boost::mp11::mp_for_each<MutableTags>(
-                [&]<typename F>(F)
-                {
-                    has_runtime_dependency = has_runtime_dependency || dependencies.has_literal_dependency<F, formalism::PositiveTag>(pi, pj)
-                                             || dependencies.has_literal_dependency<F, formalism::NegativeTag>(pi, pj);
-                });
-            result[pi][pj] = has_runtime_dependency ? vefr::kckp::AdjacencyKind::RUNTIME : vefr::kckp::AdjacencyKind::STATIC_ONLY;
+            result[pi][pj] = dependencies.has_mutable_dependency(pi, pj) ? vefr::kckp::AdjacencyKind::RUNTIME : vefr::kckp::AdjacencyKind::STATIC_ONLY;
         }
 
     return result;
@@ -491,142 +436,120 @@ void StaticConsistencyGraph::initialize_dynamic_consistency_graphs(const Assignm
                                                                    vefr::kckp::DeltaGraph& delta_graph,
                                                                    vefr::kckp::FullGraph& full_graph) const
 {
-    const auto& graph = m_compatibility_graph;
-    const auto num_partitions = graph.num_parts();
-    const auto vertex_of = [&](ygg::uint_t p, urd::data<vefr::kckp::Vertex> v)
-    { return details::Vertex(formalism::ParameterPosition(p), urd::index<formalism::Object>(graph.label(v))); };
+    update_vertices(assignment_sets, delta_graph, full_graph);
 
-    /// 1. Copy old full into delta, then add new vertices and edges into delta, before finally subtracting full from delta.
-
-    /// 2. Monotonically update full consistent vertices partition
-
-    {
-        const auto unary_overapproximation_constraints = m_unary_overapproximation_condition.numeric_constraints();
-
-        for (ygg::uint_t p = 0; p < num_partitions; ++p)
+    const auto num_partitions = m_compatibility_graph.num_parts();
+    for (ygg::uint_t pi = 0; pi < num_partitions; ++pi)
+        for (ygg::uint_t pj = pi + 1; pj < num_partitions; ++pj)
         {
-            auto& full_affected_partition = full_graph.affected_partitions[p];
-            auto& delta_affected_partition = delta_graph.affected_partitions[p];
-            auto& delta_delta_partition = delta_graph.delta_partitions[p];
+            if (m_partitioned_adjacency_layout.is_implicit(pi, pj))
+                update_implicit_edges(pi, pj, delta_graph, full_graph);
+            else if (m_partitioned_adjacency_layout.is_static_only(pi, pj))
+                update_static_edges(pi, pj, delta_graph, full_graph);
+            else
+                update_runtime_edges(pi, pj, assignment_sets, delta_graph, full_graph);
+        }
+}
 
-            // Implicit case doesnt exist for vertices, so we dont need to check for that here.
+details::Vertex StaticConsistencyGraph::vertex_of(ygg::uint_t p, urd::data<vefr::kckp::Vertex> v) const
+{ return details::Vertex(formalism::ParameterPosition(p), urd::index<formalism::Object>(m_compatibility_graph.label(v))); }
 
-            const auto& unary_dependencies = m_unary_overapproximation_vdg.unary();
-            auto has_runtime_dependency = unary_dependencies.has_numeric_dependency(p);
-            boost::mp11::mp_for_each<MutableTags>(
-                [&]<typename F>(F)
-                {
-                    has_runtime_dependency = has_runtime_dependency || unary_dependencies.has_literal_dependency<F, formalism::PositiveTag>(p)
-                                             || unary_dependencies.has_literal_dependency<F, formalism::NegativeTag>(p);
-                });
+void StaticConsistencyGraph::update_vertices(const AssignmentSets& assignment_sets,
+                                             vefr::kckp::DeltaGraph& delta_graph,
+                                             vefr::kckp::FullGraph& full_graph) const
+{
+    const auto& graph = m_compatibility_graph;
+    const auto constraints = m_unary_overapproximation_condition.numeric_constraints();
 
-            // Static-only case.
-            if (!has_runtime_dependency)
-            {
-                delta_affected_partition = graph.all(p);
-                delta_affected_partition -= full_affected_partition;
-                delta_delta_partition = delta_affected_partition;
-                full_affected_partition = graph.all(p);
+    for (ygg::uint_t p = 0; p < graph.num_parts(); ++p)
+    {
+        auto& full_affected_partition = full_graph.affected_partitions[p];
+        auto& delta_affected_partition = delta_graph.affected_partitions[p];
+        auto& delta_delta_partition = delta_graph.delta_partitions[p];
+
+        if (!m_unary_overapproximation_vdg.unary().has_mutable_dependency(p))
+        {
+            delta_affected_partition = graph.all(p);
+            delta_affected_partition -= full_affected_partition;
+            delta_delta_partition = delta_affected_partition;
+            full_affected_partition = graph.all(p);
+            continue;
+        }
+
+        for (const auto v : graph.part(p))
+        {
+            if (full_affected_partition.contains(v))
                 continue;
-            }
 
-            // Runtime-filtered case.
-            for (const auto v : graph.part(p))
+            const auto vertex = vertex_of(p, v);
+            if (details::consistent_literals(vertex, m_unary_overapproximation_literals, assignment_sets)
+                && details::consistent_numeric_constraints(vertex, constraints, m_unary_overapproximation_constraints, assignment_sets))
             {
-                if (full_affected_partition.contains(v))
-                    continue;
-
-                const auto vertex = vertex_of(p, v);
-                if (details::consistent_literals(vertex, m_unary_overapproximation_literals, assignment_sets)
-                    && details::consistent_numeric_constraints(vertex,
-                                                               unary_overapproximation_constraints,
-                                                               m_unary_overapproximation_constraints,
-                                                               assignment_sets))
-                {
-                    /// Process delta consistent vertex.
-                    full_affected_partition.insert(v);
-                    delta_affected_partition.insert(v);
-                    delta_delta_partition.insert(v);
-                }
+                full_affected_partition.insert(v);
+                delta_affected_partition.insert(v);
+                delta_delta_partition.insert(v);
             }
         }
     }
+}
 
-    /// 3. Monotonically update full explicitly consistent edges
+void StaticConsistencyGraph::update_implicit_edges(ygg::uint_t pi, ygg::uint_t pj, vefr::kckp::DeltaGraph& delta_graph, const vefr::kckp::FullGraph& full_graph)
+{
+    if (!delta_graph.delta_partitions[pi].empty())
+        delta_graph.affected_partitions[pj] |= full_graph.affected_partitions[pj];
 
+    if (!delta_graph.delta_partitions[pj].empty())
+        delta_graph.affected_partitions[pi] |= full_graph.affected_partitions[pi];
+}
+
+void StaticConsistencyGraph::update_static_edges(ygg::uint_t pi,
+                                                 ygg::uint_t pj,
+                                                 vefr::kckp::DeltaGraph& delta_graph,
+                                                 const vefr::kckp::FullGraph& full_graph) const
+{
+    const auto& delta_i = delta_graph.delta_partitions[pi];
+    const auto& delta_j = delta_graph.delta_partitions[pj];
+    const auto target_changed = !delta_j.empty();
+    if (!target_changed && delta_i.empty())
+        return;
+
+    auto& new_edges = delta_graph.scratch[pj];
+    for (const auto vi : target_changed ? full_graph.affected_partitions[pi] : delta_i)
     {
-        const auto binary_overapproximation_constraints = m_binary_overapproximation_condition.numeric_constraints();
+        urd::intersect_neighbours(m_compatibility_graph.rows(), vi, pj, delta_i.contains(vi) ? full_graph.affected_partitions[pj] : delta_j, new_edges);
+        if (new_edges.empty())
+            continue;
+        delta_graph.affected_partitions[pj] |= new_edges;
+        delta_graph.affected_partitions[pi].insert(vi);
+    }
+}
 
-        for (ygg::uint_t pi = 0; pi < num_partitions; ++pi)
+void StaticConsistencyGraph::update_runtime_edges(ygg::uint_t pi,
+                                                  ygg::uint_t pj,
+                                                  const AssignmentSets& assignment_sets,
+                                                  vefr::kckp::DeltaGraph& delta_graph,
+                                                  vefr::kckp::FullGraph& full_graph) const
+{
+    const auto constraints = m_binary_overapproximation_condition.numeric_constraints();
+    auto& new_edges = delta_graph.scratch[pj];
+
+    for (const auto vi : full_graph.affected_partitions[pi])
+    {
+        // The static neighbours of vi among the consistent vertices, without the edges found before.
+        urd::intersect_neighbours(m_compatibility_graph.rows(), vi, pj, full_graph.affected_partitions[pj], new_edges);
+        new_edges -= full_graph.matrix.runtime_neighbours(vi, pj);
+
+        const auto vertex_i = vertex_of(pi, vi);
+        for (const auto vj : new_edges)
         {
-            const auto& full_affected_partition_i = full_graph.affected_partitions[pi];
-            auto& delta_affected_partition_i = delta_graph.affected_partitions[pi];
-            const auto& delta_delta_partition_i = delta_graph.delta_partitions[pi];
-
-            for (ygg::uint_t pj = pi + 1; pj < num_partitions; ++pj)
+            const auto edge = details::Edge(vertex_i, vertex_of(pj, vj));
+            if (details::consistent_literals(edge, m_binary_overapproximation_literals, assignment_sets)
+                && details::consistent_numeric_constraints(edge, constraints, m_binary_overapproximation_constraints, assignment_sets))
             {
-                const auto& full_affected_partition_j = full_graph.affected_partitions[pj];
-                auto& delta_affected_partition_j = delta_graph.affected_partitions[pj];
-                const auto& delta_delta_partition_j = delta_graph.delta_partitions[pj];
-                auto& new_edges = delta_graph.scratch[pj];
-
-                if (m_partitioned_adjacency_layout.is_implicit(pi, pj))
-                {
-                    if (!delta_delta_partition_i.empty())
-                        delta_affected_partition_j |= full_affected_partition_j;
-
-                    if (!delta_delta_partition_j.empty())
-                        delta_affected_partition_i |= full_affected_partition_i;
-
-                    continue;
-                }
-
-                if (m_partitioned_adjacency_layout.is_static_only(pi, pj))
-                {
-                    const auto target_changed = !delta_delta_partition_j.empty();
-                    if (!target_changed && delta_delta_partition_i.empty())
-                        continue;
-                    for (const auto vi : target_changed ? full_affected_partition_i : delta_delta_partition_i)
-                    {
-                        urd::intersect_neighbours(graph.rows(),
-                                                  vi,
-                                                  pj,
-                                                  delta_delta_partition_i.contains(vi) ? full_affected_partition_j : delta_delta_partition_j,
-                                                  new_edges);
-                        if (new_edges.empty())
-                            continue;
-                        delta_affected_partition_j |= new_edges;
-                        delta_affected_partition_i.insert(vi);
-                    }
-                    continue;
-                }
-
-                assert(m_partitioned_adjacency_layout.is_runtime(pi, pj));
-
-                for (const auto vi : full_affected_partition_i)  ///< vi is consistent + delta
-                {
-                    // The static neighbours of vi among the consistent vertices, without the edges found before.
-                    urd::intersect_neighbours(graph.rows(), vi, pj, full_affected_partition_j, new_edges);
-                    new_edges -= full_graph.matrix.runtime_neighbours(vi, pj);
-
-                    const auto vertex_i = vertex_of(pi, vi);
-                    for (const auto vj : new_edges)
-                    {
-                        const auto edge = details::Edge(vertex_i, vertex_of(pj, vj));
-                        if (details::consistent_literals(edge, m_binary_overapproximation_literals, assignment_sets)
-                            && details::consistent_numeric_constraints(edge,
-                                                                       binary_overapproximation_constraints,
-                                                                       m_binary_overapproximation_constraints,
-                                                                       assignment_sets))
-                        {
-                            /// Process delta consistent edge.
-                            full_graph.matrix.add_edge(vi, vj);
-                            delta_graph.matrix.add_edge(vi, vj);
-                            delta_affected_partition_i.insert(vi);
-                            delta_affected_partition_j.insert(vj);
-                        }
-                    }
-                }
+                full_graph.matrix.add_edge(vi, vj);
+                delta_graph.matrix.add_edge(vi, vj);
+                delta_graph.affected_partitions[pi].insert(vi);
+                delta_graph.affected_partitions[pj].insert(vj);
             }
         }
     }
@@ -640,36 +563,36 @@ const vefr::kckp::PartitionedAdjacencyLayout& StaticConsistencyGraph::partitione
 
 const details::MutableLiterals& StaticConsistencyGraph::hyperedge_literals() const noexcept { return m_hyperedge_literals; }
 
+/// The condition with those of its literals and numeric constraints the predicates hold for, over the same variables.
+template<typename KeepsLiteral, typename KeepsConstraint>
+static std::pair<formalism::RuleBodyView<LiftedTag>, bool> filter_condition(formalism::RuleBodyView<LiftedTag> condition,
+                                                                            const KeepsLiteral& keeps_literal,
+                                                                            const KeepsConstraint& keeps_constraint,
+                                                                            formalism::Builder& builder,
+                                                                            formalism::Repository& context)
+{
+    auto result = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(builder);
+
+    urd::extend(result->variables, condition.variables());
+    formalism::append_literals(*result, condition, keeps_literal, builder);
+    for (const auto numeric_constraint : condition.numeric_constraints())
+        if (keeps_constraint(numeric_constraint))
+            urd::append(urd::builder_of(result->numeric_constraints, builder).elements, numeric_constraint);
+
+    return context.insert(*result, builder);
+}
+
 std::pair<formalism::RuleBodyView<LiftedTag>, bool> create_overapproximation_conjunctive_condition(size_t k,
                                                                                                    formalism::RuleBodyView<LiftedTag> condition,
                                                                                                    formalism::Builder& builder,
                                                                                                    formalism::Repository& context)
 {
-    auto conj_cond = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(builder);
-
-    urd::extend(conj_cond->variables, condition.variables());
-
-    const auto literal_belongs_to_k_overapproximation = [k](const auto& literal)
-    { return literal.polarity() ? kckp_arity(literal) >= k : kckp_arity(literal) == k; };
-    const auto numeric_constraint_belongs_to_k_overapproximation = [k](const auto& numeric_constraint) { return kckp_arity(numeric_constraint) >= k; };
-
-    for (const auto literal : condition.literals(formalism::StaticTag {}))
-        if (literal_belongs_to_k_overapproximation(literal))
-            urd::append(urd::builder_of(conj_cond->static_literals, builder).elements, urd::record(literal));
-
-    for (const auto literal : condition.literals(formalism::FluentTag {}))
-        if (literal_belongs_to_k_overapproximation(literal))
-            urd::append(urd::builder_of(conj_cond->fluent_literals, builder).elements, urd::record(literal));
-
-    for (const auto literal : condition.literals(formalism::DerivedTag {}))
-        if (literal_belongs_to_k_overapproximation(literal))
-            urd::append(urd::builder_of(conj_cond->derived_literals, builder).elements, urd::record(literal));
-
-    for (const auto numeric_constraint : condition.numeric_constraints())
-        if (numeric_constraint_belongs_to_k_overapproximation(numeric_constraint))
-            urd::append(urd::builder_of(conj_cond->numeric_constraints, builder).elements, numeric_constraint);
-
-    return context.insert(*conj_cond, builder);
+    return filter_condition(
+        condition,
+        [k](const auto& literal) { return literal.polarity() ? kckp_arity(literal) >= k : kckp_arity(literal) == k; },
+        [k](const auto& numeric_constraint) { return kckp_arity(numeric_constraint) >= k; },
+        builder,
+        context);
 }
 
 std::pair<formalism::RuleBodyView<LiftedTag>, bool> create_overapproximation_conflicting_conjunctive_condition(size_t k,
@@ -677,79 +600,46 @@ std::pair<formalism::RuleBodyView<LiftedTag>, bool> create_overapproximation_con
                                                                                                                formalism::Builder& builder,
                                                                                                                formalism::Repository& context)
 {
-    auto conj_cond = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(builder);
-
-    urd::extend(conj_cond->variables, condition.variables());
-
-    // Binary KCKP edges join distinct rule parameters, so a one-parameter literal such as p(x,x) still needs an exact check.
-    const auto requires_exact_literal_check = [k](const auto& literal)
-    { return kckp_arity(literal) > k || (k == 2 && kckp_arity(literal) == 2 && parameter_arity(literal) == 1); };
-    const auto requires_exact_numeric_check = [k](const auto& numeric_constraint)
-    { return kckp_arity(numeric_constraint) > k || (k == 2 && kckp_arity(numeric_constraint) == 2); };
-
-    for (const auto literal : condition.literals(formalism::StaticTag {}))
-        if (requires_exact_literal_check(literal))
-            urd::append(urd::builder_of(conj_cond->static_literals, builder).elements, urd::record(literal));
-
-    for (const auto literal : condition.literals(formalism::FluentTag {}))
-        if (requires_exact_literal_check(literal))
-            urd::append(urd::builder_of(conj_cond->fluent_literals, builder).elements, urd::record(literal));
-
-    for (const auto literal : condition.literals(formalism::DerivedTag {}))
-        if (requires_exact_literal_check(literal))
-            urd::append(urd::builder_of(conj_cond->derived_literals, builder).elements, urd::record(literal));
-
-    for (const auto numeric_constraint : condition.numeric_constraints())
-        if (requires_exact_numeric_check(numeric_constraint))
-            urd::append(urd::builder_of(conj_cond->numeric_constraints, builder).elements, numeric_constraint);
-
-    return context.insert(*conj_cond, builder);
+    return filter_condition(
+        condition,
+        // Binary KCKP edges join distinct rule parameters, so a one-parameter literal such as p(x,x) still needs an exact check.
+        [k](const auto& literal) { return kckp_arity(literal) > k || (k == 2 && kckp_arity(literal) == 2 && parameter_arity(literal) == 1); },
+        [k](const auto& numeric_constraint) { return kckp_arity(numeric_constraint) > k || (k == 2 && kckp_arity(numeric_constraint) == 2); },
+        builder,
+        context);
 }
 
 std::pair<formalism::RuleBodyView<LiftedTag>, bool>
 create_hyperedge_conjunctive_condition(formalism::RuleBodyView<LiftedTag> conflicting_condition, formalism::Builder& builder, formalism::Repository& context)
 {
-    auto conj_cond = formalism::checkout<formalism::ConjunctiveCondition<LiftedTag>>(builder);
-
-    urd::extend(conj_cond->variables, conflicting_condition.variables());
-
-    for (const auto literal : conflicting_condition.literals(formalism::FluentTag {}))
-        if (literal.polarity())
-            urd::append(urd::builder_of(conj_cond->fluent_literals, builder).elements, urd::record(literal));
-
-    for (const auto literal : conflicting_condition.literals(formalism::DerivedTag {}))
-        if (literal.polarity())
-            urd::append(urd::builder_of(conj_cond->derived_literals, builder).elements, urd::record(literal));
-
-    return context.insert(*conj_cond, builder);
+    return filter_condition(
+        conflicting_condition,
+        []<formalism::FactKind F>(formalism::LiteralView<LiftedTag, F> literal) { return !std::same_as<F, formalism::StaticTag> && literal.polarity(); },
+        [](const auto& /*numeric_constraint*/) { return false; },
+        builder,
+        context);
 }
 
 std::pair<formalism::RuleBodyView<GroundTag>, bool>
 create_ground_nullary_conjunctive_condition(formalism::RuleBodyView<LiftedTag> condition, formalism::Builder& builder, formalism::Repository& context)
 {
-    auto conj_cond = formalism::checkout<formalism::RuleBody<GroundTag>>(builder);
+    auto result = formalism::checkout<formalism::RuleBody<GroundTag>>(builder);
+    using ConditionBuilder = std::remove_cvref_t<decltype(*result)>;
 
     auto binding_empty = urd::Sequence<urd::index<formalism::Object>, urd::flat> {};
     auto grounder_context = formalism::GroundingContext { builder, context, binding_empty };
 
-    const auto is_nullary = [](const auto& element) { return parameter_arity(element) == 0; };
-
-    for (const auto literal : condition.literals(formalism::StaticTag {}))
-        if (is_nullary(literal))
-            urd::append(conj_cond->static_literals, ground(literal, grounder_context));
-
-    for (const auto literal : condition.literals(formalism::FluentTag {}))
-        if (is_nullary(literal))
-            urd::append(conj_cond->fluent_literals, ground(literal, grounder_context));
-
-    for (const auto literal : condition.literals(formalism::DerivedTag {}))
-        if (is_nullary(literal))
-            urd::append(conj_cond->derived_literals, ground(literal, grounder_context));
+    formalism::for_each_literal(condition,
+                                [&]<formalism::FactKind F>(formalism::LiteralView<LiftedTag, F> literal)
+                                {
+                                    if (parameter_arity(literal) == 0)
+                                        urd::append((*result).*formalism::rule_body_literals_of<ConditionBuilder, F>, ground(literal, grounder_context));
+                                });
 
     for (const auto numeric_constraint : condition.numeric_constraints())
-        if (is_nullary(numeric_constraint))
-            urd::append(conj_cond->numeric_constraints, ground(numeric_constraint, grounder_context).first);
+        if (parameter_arity(numeric_constraint) == 0)
+            urd::append(result->numeric_constraints, ground(numeric_constraint, grounder_context).first);
 
-    return context.insert(*conj_cond, builder);
+    return context.insert(*result, builder);
 }
 }

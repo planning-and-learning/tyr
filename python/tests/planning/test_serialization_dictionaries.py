@@ -65,7 +65,7 @@ def test_default_fields_need_no_live_entity() -> None:
 def test_field_enum_selection_validates_the_native_type_before_registration() -> None:
     parser = formalism.Parser(DOMAIN, ParserOptions())
     task = parser.parse_task(PROBLEM, ParserOptions())
-    (atom,) = task.task().static_atoms()
+    (atom,) = task.static_atoms()
     dictionaries = Dictionaries()
     with pytest.raises(TypeError):
         dictionaries.register_table(formalism.RowPredicateStatic, "bindings", "b", fields="relation")
@@ -205,7 +205,7 @@ def test_registration_errors_and_explicit_native_text() -> None:
 def test_unregistered_entities_name_the_missing_type_and_invalidate_registry(nested: bool) -> None:
     parser = formalism.Parser(DOMAIN, ParserOptions())
     task = parser.parse_task(PROBLEM, ParserOptions())
-    term = next(iter(task.task().static_fterm_values())).fterm()
+    term = next(iter(task.static_fterm_values())).fterm()
     dictionaries = Dictionaries()
     if nested:
         dictionaries.register_table(formalism.FunctionTermGroundStatic, "terms", "t")
@@ -229,7 +229,7 @@ def test_task_field_selection_limits_collected_descendants(fields: list[str]) ->
     dictionaries.register_table(formalism.PredicateStatic, "predicates", "p")
     dictionaries.register_table(formalism.AtomGroundFluent, "fluent_atoms", "f")
 
-    assert dictionaries.serialize(task.task()) == "t0"
+    assert dictionaries.serialize(task) == "t0"
     (row,) = _rows(dictionaries.table(formalism.TaskLifted))
     if fields == []:
         assert row == {}
@@ -244,12 +244,33 @@ def test_task_field_selection_limits_collected_descendants(fields: list[str]) ->
         assert dictionaries.table(formalism.AtomGroundFluent) == []
 
 
+def test_unknown_field_is_rejected() -> None:
+    dictionaries = Dictionaries()
+    with pytest.raises(ValueError, match=r"^Unknown field 'nmae'; the type has: name, "):
+        dictionaries.register_table(formalism.TaskLifted, "tasks", "t", fields=["nmae"])
+    dictionaries.register_table(formalism.TaskLifted, "tasks", "t", fields=["name"])
+
+
+def test_parsed_task_and_domain_are_serialized_as_their_content() -> None:
+    task = formalism.Parser(DOMAIN, ParserOptions()).parse_task(PROBLEM, ParserOptions())
+    dictionaries = Dictionaries()
+    dictionaries.register_table(formalism.TaskLifted, "tasks", "t", fields=[formalism.TaskLifted.Fields.name])
+    dictionaries.register_table(type(task.domain()), "domains", "d", fields=["name"])
+
+    planning_task = lifted.Task(task)
+    assert dictionaries.serialize([task, planning_task.task()]) == ["t0", "t0"]
+    assert dictionaries.serialize([task.formalism_domain(), task.domain()]) == ["d0", "d0"]
+    assert dictionaries.table(formalism.TaskLifted) == [{"name": "serialization-1"}]
+    with pytest.raises(ValueError, match=r"^Unregistered serialization type: .*planning::Task"):
+        Dictionaries().serialize(planning_task)
+
+
 @pytest.mark.parametrize("fields", [None, ["name"]])
 def test_projected_binding_collects_only_selected_output_fields(fields: list[str] | None) -> None:
     parser = formalism.Parser(str(TASKS / "bindings/domain.pddl"), ParserOptions())
     task = parser.parse_task(str(TASKS / "bindings/binding-1.pddl"), ParserOptions())
-    (action,) = parser.domain().domain().actions()
-    (item,) = task.task().objects()
+    (action,) = parser.formalism_domain().actions()
+    (item,) = task.objects()
     binding = task.repository().insert(formalism.RowActionVariantLiftedData(action.index(), [item.index().value]))[0]
     calls: list[formalism.RowActionVariantLifted] = []
     payload: dict[str, object] = {
@@ -258,7 +279,7 @@ def test_projected_binding_collects_only_selected_output_fields(fields: list[str
     }
 
     # A row holds its objects' indices: the projection hands out the task's objects of them, serialized as references.
-    objects = {obj.index().value: obj for obj in task.task().objects()}
+    objects = {obj.index().value: obj for obj in task.objects()}
 
     def project(value: formalism.RowActionVariantLifted) -> dict[str, object]:
         calls.append(value)
@@ -392,7 +413,7 @@ def test_serialize_time_per_call_does_not_grow_with_the_tables() -> None:
     )
     parser = formalism.Parser(domain, None, ParserOptions())
     task = parser.parse_task(problem, None, ParserOptions())
-    atoms = list(task.task().static_atoms())
+    atoms = list(task.static_atoms())
     assert len(atoms) >= count * (count - 1)
     holder = _Holder(Dictionaries())
     dictionaries = holder.dictionaries
@@ -401,7 +422,7 @@ def test_serialize_time_per_call_does_not_grow_with_the_tables() -> None:
     this = weakref.proxy(holder)
 
     def project(atom: formalism.AtomGroundStatic) -> dict[str, object]:
-        return {"objects": [this.dictionaries.serialize(item) for item in atom.row().resolve_objects()]}
+        return {"objects": [this.dictionaries.serialize(item) for item in atom.objects()]}
 
     dictionaries.register_table(formalism.AtomGroundStatic, "atoms", "a", project=project)
     dictionaries.register_table(formalism.Object, "objects", "o")

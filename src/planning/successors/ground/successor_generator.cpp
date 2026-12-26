@@ -366,7 +366,7 @@ struct TransitionPolicy<GroundTag, Impl>
     /// A binding's admission (check_action_binding): a ground action of the task.
     template<formalism::ActionRowViewConcept Binding>
     static std::optional<ActionBindingStatus> admit(Impl& impl, Binding binding)
-    { return impl.admit(formalism::action_of(binding), binding.template resolve<formalism::Object>()); }
+    { return impl.admit(formalism::action_of(binding), binding.objects()); }
 };
 
 }  // namespace tyr::planning

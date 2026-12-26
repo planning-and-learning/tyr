@@ -24,7 +24,7 @@ namespace urd
 /// the initial state: fluent literals (added or deleted) and fluent function term values. An effect whose outcomes'
 /// probabilities sum below 1 has an outcome setting nothing for the rest.
 template<>
-struct data<::tyr::formalism::InitialOutcome>
+struct data<::tyr::formalism::InitialOutcome> : urd::move_only
 {
     urd::key<::tyr::formalism::InitialOutcome> index;
     ygg::uint_t choice = 0;
@@ -45,12 +45,6 @@ struct data<::tyr::formalism::InitialOutcome>
         fterm_values(std::move(fterm_values_))
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"choice", &data::choice>,
                                urd::field<"probability", &data::probability>,

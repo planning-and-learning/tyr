@@ -84,7 +84,7 @@ struct AxiomEvaluator<Kind>::Impl
         explicit Definition(TaskPtr<Kind> task_) :
             task(std::move(task_)),
             program(task->task().has_axioms() ? std::make_unique<AxiomEvaluatorProgram<Kind>>(task->formalism_task()) : nullptr),
-            num_task_derived_predicates(formalism::num_task_derived_predicates(task->formalism_task().task()))
+            num_task_derived_predicates(formalism::num_task_derived_predicates(task->formalism_task()))
         {
         }
 

@@ -3,8 +3,6 @@
 
 #include "module.hpp"
 #include "tyr/formalism/planning/formatter.hpp"
-#include "tyr/formalism/planning/planning_domain.hpp"
-#include "tyr/formalism/planning/planning_task.hpp"
 #include "tyr/formalism/repository.hpp"
 
 #include <boost/mp11.hpp>
@@ -19,13 +17,11 @@ void bind_serialization()
     using RowViews = ygg::python::row_views<Repository, RelationRepositoryTypes>;
     // Terms and function expressions are not among them: std::variants (of views and values), serialized where their
     // holders hold them.
+    // Nor are parsed tasks and domains: their classes inherit the hooks of their content.
     // A label's binding being built (a transition's: built where its record is, in this repository).
     using Others =
         boost::mp11::mp_list<urd::borrowed_view<ygg::Row<ActionVariant<LiftedTag>>, Repository, urd::builder<ygg::Row<ActionVariant<LiftedTag>>, Repository>>,
                              FDRFactView<FluentTag>,
-                             PlanningDomain,
-                             PlanningTask<LiftedTag>,
-                             PlanningTask<GroundTag>,
                              BooleanOperatorKind,
                              ArithmeticOperatorKind,
                              NumericEffectOperatorKind,

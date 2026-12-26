@@ -20,7 +20,7 @@ namespace urd
 /// An action of any environment, interned: the Action<LiftedTag, E> it is. What a domain lists and an action
 /// binding binds (ygg::Row<ActionVariant<LiftedTag>>).
 template<>
-struct data<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>
+struct data<::tyr::formalism::ActionVariant<::tyr::LiftedTag>> : urd::move_only
 {
     urd::key<::tyr::formalism::ActionVariant<::tyr::LiftedTag>> index;
     ::tyr::formalism::ActionIndexVariant<::tyr::LiftedTag> variant;
@@ -28,12 +28,6 @@ struct data<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>
     data() = default;
 
     data(::tyr::formalism::ActionIndexVariant<::tyr::LiftedTag> variant_) : index(), variant(std::move(variant_)) {}
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) noexcept = default;
-    data& operator=(data&& other) noexcept = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"variant", &data::variant>>;
 
@@ -43,7 +37,7 @@ struct data<::tyr::formalism::ActionVariant<::tyr::LiftedTag>>
 
 /// A ground action of any environment, interned: the Action<GroundTag, E> it is. What a ground task lists.
 template<>
-struct data<::tyr::formalism::ActionVariant<::tyr::GroundTag>>
+struct data<::tyr::formalism::ActionVariant<::tyr::GroundTag>> : urd::move_only
 {
     urd::key<::tyr::formalism::ActionVariant<::tyr::GroundTag>> index;
     ::tyr::formalism::ActionIndexVariant<::tyr::GroundTag> variant;
@@ -51,12 +45,6 @@ struct data<::tyr::formalism::ActionVariant<::tyr::GroundTag>>
     data() = default;
 
     data(::tyr::formalism::ActionIndexVariant<::tyr::GroundTag> variant_) : index(), variant(std::move(variant_)) {}
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) noexcept = default;
-    data& operator=(data&& other) noexcept = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"variant", &data::variant>>;
 

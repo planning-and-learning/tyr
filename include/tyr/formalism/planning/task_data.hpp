@@ -24,7 +24,7 @@ namespace urd
 {
 
 template<>
-struct data<::tyr::formalism::Task<::tyr::LiftedTag>>
+struct data<::tyr::formalism::Task<::tyr::LiftedTag>> : urd::move_only
 {
     urd::key<::tyr::formalism::Task<::tyr::LiftedTag>> index;
     urd::flat_string name;
@@ -85,12 +85,6 @@ struct data<::tyr::formalism::Task<::tyr::LiftedTag>>
     {
     }
 
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) noexcept = default;
-    data& operator=(data&& other) noexcept = default;
-    ~data() = default;
-
     using fields = urd::Fields<urd::field<"name", &data::name>,
                                urd::field<"requirements", &data::requirements, urd::sorted, urd::unique>,
                                urd::field<"domain", &data::domain>,
@@ -112,7 +106,7 @@ struct data<::tyr::formalism::Task<::tyr::LiftedTag>>
 };
 
 template<>
-struct data<::tyr::formalism::Task<::tyr::GroundTag>>
+struct data<::tyr::formalism::Task<::tyr::GroundTag>> : urd::move_only
 {
     urd::key<::tyr::formalism::Task<::tyr::GroundTag>> index;
     urd::flat_string name;
@@ -190,12 +184,6 @@ struct data<::tyr::formalism::Task<::tyr::GroundTag>>
         ground_axioms(std::move(ground_axioms_))
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) noexcept = default;
-    data& operator=(data&& other) noexcept = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"name", &data::name>,
                                urd::field<"requirements", &data::requirements, urd::sorted, urd::unique>,

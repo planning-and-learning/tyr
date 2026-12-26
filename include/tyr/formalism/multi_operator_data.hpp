@@ -22,7 +22,7 @@ namespace urd
 {
 
 template<::tyr::TaskKind T, ::tyr::formalism::ArithmeticOperatorKindOnly O>
-struct data<::tyr::formalism::MultiOperator<T, O>>
+struct data<::tyr::formalism::MultiOperator<T, O>> : urd::move_only
 {
     urd::key<::tyr::formalism::MultiOperator<T, O>> index;
     O operation = O::Add;
@@ -38,12 +38,6 @@ struct data<::tyr::formalism::MultiOperator<T, O>>
         if (!is_multi(operation))
             throw std::invalid_argument("multi operator must be Add or Mul");
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"operation", &data::operation>, urd::field<"operands", &data::operands, urd::sorted>>;
 

@@ -19,7 +19,7 @@
 namespace urd
 {
 template<typename Tag>
-struct data<::tyr::planning::match_tree::NumericConstraintSelectorNode<Tag>>
+struct data<::tyr::planning::match_tree::NumericConstraintSelectorNode<Tag>> : urd::move_only
 {
     urd::key<::tyr::planning::match_tree::NumericConstraintSelectorNode<Tag>> index;
     urd::index<::tyr::formalism::BinaryOperator<::tyr::GroundTag, ::tyr::formalism::BooleanOperatorKind>> constraint;
@@ -37,12 +37,6 @@ struct data<::tyr::planning::match_tree::NumericConstraintSelectorNode<Tag>>
         dontcare_child(std::move(dontcare_child_))
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::
         Fields<urd::field<"constraint", &data::constraint>, urd::field<"true_child", &data::true_child>, urd::field<"dontcare_child", &data::dontcare_child>>;

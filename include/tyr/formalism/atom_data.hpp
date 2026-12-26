@@ -22,7 +22,7 @@ namespace urd
 {
 
 template<::tyr::formalism::FactKind F>
-struct data<::tyr::formalism::Atom<::tyr::LiftedTag, F>>
+struct data<::tyr::formalism::Atom<::tyr::LiftedTag, F>> : urd::move_only
 {
     urd::key<::tyr::formalism::Atom<::tyr::LiftedTag, F>> index;
     urd::index<::tyr::formalism::Parameters> parameters;
@@ -38,12 +38,6 @@ struct data<::tyr::formalism::Atom<::tyr::LiftedTag, F>>
         terms(std::move(terms_))
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"parameters", &data::parameters>, urd::field<"predicate", &data::predicate>, urd::field<"terms", &data::terms>>;
 

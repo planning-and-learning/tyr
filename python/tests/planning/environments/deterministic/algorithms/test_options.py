@@ -58,8 +58,7 @@ def test_searches_take_a_task_and_defaults() -> None:
     )
     assert result.plan is not None
     assert (
-        repr(result)
-        == f"SearchResult(status=SOLVED, plan_length={result.plan.length()}, plan_cost={result.plan.cost():g})"
+        repr(result) == f"SearchResult(status=SOLVED, plan_length={len(result.plan)}, plan_cost={result.plan.cost():g})"
     )
     assert repr(planning.lifted.deterministic.SearchResult()) == "SearchResult(status=IN_PROGRESS)"
 

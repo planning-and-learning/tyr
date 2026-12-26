@@ -91,8 +91,6 @@ TEST(TyrSerialization, TaskTagsPreserveSerializationFields)
                                             "fluent_facts",
                                             "ground_actions",
                                             "ground_axioms" }));
-    EXPECT_EQ(ygg::serialization::fields<tyr::formalism::PlanningTask<LiftedTag>>(), (urd::Sequence<std::string> { "task", "domain", "path" }));
-    EXPECT_EQ(ygg::serialization::fields<tyr::formalism::PlanningTask<GroundTag>>(), (urd::Sequence<std::string> { "task", "domain", "path" }));
 }
 
 TEST(TyrSerialization, RegisteredDescendantsAreCollectedOnceAndSnapshotsAreIndependent)
@@ -166,8 +164,7 @@ TEST(TyrSerialization, ProjectionReplacesFieldsBeforeCollectingDescendants)
                                                                                              {
                                                                                                  ++calls;
                                                                                                  ar.field("predicate_name", value.relation().name());
-                                                                                                 ar.field("arguments",
-                                                                                                          value.template resolve<tyr::formalism::Object>());
+                                                                                                 ar.field("arguments", value.objects());
                                                                                                  ar.field("text", ygg::to_string(value));
                                                                                              });
     dictionaries.register_table<tyr::formalism::PredicateView<tyr::formalism::FluentTag>>("predicates", "p");
@@ -278,7 +275,7 @@ TEST(TyrSerialization, RegistrationRequiresUniqueNamesPrefixesAndPrecedesSeriali
     EXPECT_THROW(dictionaries.register_table<tyr::formalism::PredicateView<tyr::formalism::FluentTag>>("objects", "p"), std::invalid_argument);
     EXPECT_THROW(dictionaries.register_table<tyr::formalism::PredicateView<tyr::formalism::FluentTag>>("predicates", "o"), std::invalid_argument);
     auto repository = tyr::formalism::Repository();
-    dictionaries.serialize(make_atom(repository, "truck").row().template resolve<tyr::formalism::Object>()[0]);
+    dictionaries.serialize(make_atom(repository, "truck").objects()[0]);
     EXPECT_THROW(dictionaries.register_table<tyr::formalism::PredicateView<tyr::formalism::FluentTag>>("predicates", "p"), std::logic_error);
 }
 

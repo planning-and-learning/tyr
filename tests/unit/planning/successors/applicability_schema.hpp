@@ -71,7 +71,7 @@ void expect_schema_queries_match_filtered_successors()
     const auto count_action_bindings = [](const auto& task)
     {
         auto count = size_t { 0 };
-        for (const auto action : task->domain().domain().actions())
+        for (const auto action : task->formalism_domain().actions())
             count += task->repository()->template size<ygg::Row<tyr::formalism::ActionVariant<tyr::LiftedTag>>>(action.index());
         return count;
     };
@@ -308,7 +308,7 @@ void expect_schema_queries_match_filtered_successors()
     { return tyr::tests::same_label(lhs.label(), rhs.label()) && same_node(lhs.node(), rhs.node()); };
     ASSERT_EQ(all_successors.size(), 4);
     auto schemas = tyr::formalism::ActionVariantViewList<LiftedTag> {};
-    for (const auto& action_list : { task->domain().domain().actions(), task->task().domain().actions() })
+    for (const auto& action_list : { task->formalism_domain().actions(), task->task().domain().actions() })
         schemas.insert(schemas.end(), action_list.begin(), action_list.end());
 
     for (auto* generator : { source.get(), worker.get() })
@@ -648,7 +648,7 @@ void expect_schema_queries_match_filtered_successors()
             auto fresh_repository = tyr::planning::StateRepository<Kind>::create(fresh_task);
             auto fresh_generator = tyr::planning::SuccessorGenerator<Kind>::create(fresh_task);
             const auto node = tyr::tests::owned_initial_node(*fresh_repository, *fresh_axioms);
-            const auto fresh_actions = fresh_task->domain().domain().actions();
+            const auto fresh_actions = fresh_task->formalism_domain().actions();
             const auto alias = std::ranges::find_if(fresh_actions, [](auto action) { return action.name().str() == "alias"; });
             ASSERT_NE(alias, fresh_actions.end());
             ASSERT_EQ(count_action_bindings(fresh_task), 0);
@@ -725,7 +725,7 @@ void expect_schema_queries_match_filtered_successors()
     EXPECT_EQ(count_action_bindings(task), outside_count);
 
     auto foreign_task = make_lifted_task();
-    const auto foreign_action = foreign_task->domain().domain().actions()[0];
+    const auto foreign_action = foreign_task->formalism_domain().actions()[0];
     const auto foreign_constants = foreign_task->task().domain().constants();
     const auto foreign_low = std::ranges::find_if(foreign_constants, [](auto object) { return object.name().str() == "low"; });
     ASSERT_NE(foreign_low, foreign_constants.end());

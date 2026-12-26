@@ -26,7 +26,7 @@ namespace urd
 {
 
 template<>
-struct data<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>>
+struct data<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> : urd::move_only
 {
     urd::key<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>> index;
     urd::Sequence<urd::index<::tyr::formalism::Variable>, urd::flat> variables;
@@ -50,12 +50,6 @@ struct data<::tyr::formalism::ConjunctiveCondition<::tyr::LiftedTag>>
         numeric_constraints(numeric_constraints_)
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"variables", &data::variables>,
                                urd::field<"static_literals", &data::static_literals>,

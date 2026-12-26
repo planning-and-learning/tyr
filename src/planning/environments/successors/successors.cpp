@@ -362,7 +362,7 @@ void require_initial_node(const NodeBuilderView<Kind>& node,
     if (!initial)
         return;
     const auto initial_state = repository.initial_state(axiom_evaluator);
-    if (node.state().unpack().pack().index() != initial_state->index)
+    if (node.state().index() != initial_state->index)
         throw std::invalid_argument("successor: the initial transition follows the initial node only.");
 }
 

@@ -3,6 +3,7 @@
 
 #include "loki_to_tyr.hpp"
 
+#include "../append_condition.hpp"
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
 #include "tyr/formalism/boolean_operator_utils.hpp"
@@ -991,18 +992,8 @@ bool LokiToTyrTranslator::translate_lifted(loki::formalism::EffectView element,
         auto condition = checkout<ConjunctiveCondition<LiftedTag>>(builder);
         for (const auto variable : variables)
             condition->variables.emplace_back(variable);
-        for (const auto part_index : parts)
-        {
-            const auto part = context.view(part_index);
-            for (const auto literal : part.literals(StaticTag {}))
-                urd::append(urd::builder_of(condition->static_literals, builder).elements, urd::record(literal));
-            for (const auto literal : part.literals(FluentTag {}))
-                urd::append(urd::builder_of(condition->fluent_literals, builder).elements, urd::record(literal));
-            for (const auto literal : part.literals(DerivedTag {}))
-                urd::append(urd::builder_of(condition->derived_literals, builder).elements, urd::record(literal));
-            for (const auto constraint : part.numeric_constraints())
-                urd::builder_of(condition->numeric_constraints, builder).elements.emplace_back(constraint.index());
-        }
+        for (const auto part : parts)
+            append_condition(*condition, context.view(part), builder);
         return context.insert(*condition, builder).first.index();
     };
 
@@ -1975,10 +1966,10 @@ LokiToTyrTranslator::translate(const loki::formalism::TaskView& element, Plannin
     task->name = element.name();
 
     /* Domain */
-    task->domain = domain.domain();
+    task->domain = domain;
 
     auto task_derived_predicates = urd::Set<std::string, urd::stable_refs> {};
-    for (const auto predicate : domain.domain().predicates(DerivedTag {}))
+    for (const auto predicate : domain.predicates(DerivedTag {}))
         task_derived_predicates.insert(std::string(predicate.name()));
 
     auto insert_task_predicate = [&](const auto& predicate_view_variant)
@@ -2068,9 +2059,9 @@ LokiToTyrTranslator::translate(const loki::formalism::TaskView& element, Plannin
         const auto valued =
             std::ranges::any_of(element.initial_function_values(), [](const auto value) { return value.function().function().name() == "reward"; });
         auto rewards = urd::Sequence<FunctionViewVariant>();
-        for (const auto function : domain.domain().functions(FluentTag {}))
+        for (const auto function : domain.functions(FluentTag {}))
             rewards.emplace_back(function);
-        for (const auto function : domain.domain().functions(StaticTag {}))
+        for (const auto function : domain.functions(StaticTag {}))
             rewards.emplace_back(function);
         if (metric.has_value())
             for_each_leaf(task_context->view(*metric).fexpr(),

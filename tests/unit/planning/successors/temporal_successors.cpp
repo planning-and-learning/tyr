@@ -84,6 +84,7 @@ Label label_of(const Reading& transition)
                                       [&]<typename V>(const V& view) -> Label
                                       {
                                           using T = urd::view_kind_t<V>;
+                                          EXPECT_EQ(transition.binding().has_value(), (requires { view.binding(); }));
                                           if constexpr (std::same_as<T, planning::ActionTransition>)
                                               return urd::visit_view(view.binding(),
                                                                      [](const auto& row) -> Label

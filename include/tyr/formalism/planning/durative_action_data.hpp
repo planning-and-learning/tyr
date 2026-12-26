@@ -26,7 +26,7 @@ namespace urd
 /// it starts, and again when it ends), the condition that holds while it runs (over all), and its timed effects (each
 /// at its end, its condition timed earlier too).
 template<::tyr::TaskKind T, ::tyr::EnvironmentTag E>
-struct data<::tyr::formalism::DurativeAction<T, E>>
+struct data<::tyr::formalism::DurativeAction<T, E>> : urd::move_only
 {
     urd::key<::tyr::formalism::DurativeAction<T, E>> index;
     urd::index<::tyr::formalism::Action<T, E>> start;
@@ -53,12 +53,6 @@ struct data<::tyr::formalism::DurativeAction<T, E>>
         timed_effects(std::move(timed_effects_))
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) noexcept = default;
-    data& operator=(data&& other) noexcept = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"start", &data::start>,
                                urd::field<"end", &data::end>,

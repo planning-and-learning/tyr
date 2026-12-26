@@ -68,7 +68,7 @@ def main() -> None:
     for source in SOURCES:
         for case in json.loads(source.read_text())["cases"]:
             parser = Parser(str(pypddl_datasets.data_root() / case["domain_file"]), ParserOptions())
-            invariants = synthesize_invariants(parser.domain())
+            invariants = synthesize_invariants(parser.formalism_domain())
             orders = {
                 key: [as_fixture(invariant) for invariant in compute_invariant_order_greedy(invariants, options)]
                 for key, options in CRITERIA.items()

@@ -47,6 +47,7 @@
 #include <concepts>
 #include <fmt/base.h>
 #include <ranges>
+#include <stdexcept>
 #include <tuple>
 #include <type_traits>
 #include <urd/elements/child.hpp>
@@ -183,10 +184,15 @@ public:
     [[nodiscard]] auto fluent_fterm_values() const noexcept { return fterm_values(::tyr::formalism::FluentTag {}); }
 
     /// Its packed form, the view of its builder's index, resolved through its repository (StateRepository::view): a
-    /// registered state's; a state being built has none (its index is none).
-    [[nodiscard]] ::tyr::planning::StateView<Kind> pack() const noexcept
+    /// registered state's; std::invalid_argument where it is not registered.
+    [[nodiscard]] ::tyr::planning::StateView<Kind> pack() const
         requires urd::Builder<urd::record_of<V>>
-    { return member<&record_of<V>::index>(*this); }
+    {
+        const ::tyr::planning::StateView<Kind> packed = member<&record_of<V>::index>(*this);
+        if (packed.index().is_none())
+            throw std::invalid_argument("State::pack: the state is not registered (it has no index).");
+        return packed;
+    }
 
     /// The state unpacked: its builder itself, shared without an owner (urd::unpacked: valid while the builder is;
     /// nothing is checked out).
@@ -293,7 +299,20 @@ public:
     /// and a record held outside its repository, each as its repository unpacks it.
     [[nodiscard]] ::tyr::planning::SharedStateBuilderView<Kind> unpack() const { return urd::unpacked(self()); }
 
-    static constexpr auto functions() noexcept { return urd::Functions<urd::function<"unpack", &view_mixin::unpack>> {}; }
+    /// The registered state it reads, by its index, in either form of a child: what identifies it, without unpacking
+    /// it. std::invalid_argument where it is not registered.
+    [[nodiscard]] ::tyr::planning::StateView<Kind> pack() const
+        requires requires(const V& view) { view.index(); }
+    { return ::tyr::planning::StateView<Kind>(self().index(), &self().context()); }
+
+    static constexpr auto functions() noexcept
+    {
+        constexpr auto read = urd::Functions<urd::function<"unpack", &view_mixin::unpack>> {};
+        if constexpr (requires(const V& view) { view.index(); })
+            return urd::Functions<urd::function<"pack", &view_mixin::pack>> {} + read;
+        else
+            return read;
+    }
 };
 
 namespace tyr::planning

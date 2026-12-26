@@ -94,10 +94,10 @@ Parser::parse_task(const std::string& task_description, std::optional<std::files
     // A predicate only the task's timed initial literals or probabilistic initial effects change is fluent in this task,
     // likewise a function its probabilistic initial effects change: its domain translated again so.
     auto fluent = urd::Set<std::string, urd::sorted>();
-    for (const auto predicate : m_domain.domain().predicates(FluentTag {}))
+    for (const auto predicate : m_domain.predicates(FluentTag {}))
         fluent.insert(predicate.name().str());
     auto fluent_functions = urd::Set<std::string, urd::sorted>();
-    for (const auto function : m_domain.domain().functions(FluentTag {}))
+    for (const auto function : m_domain.functions(FluentTag {}))
         fluent_functions.insert(function.name().str());
     auto changed = urd::Set<std::string, urd::sorted>();
     auto changed_functions = urd::Set<std::string, urd::sorted>();
@@ -150,6 +150,6 @@ Parser::parse_task(const std::string& task_description, std::optional<std::files
     return translator().translate(task, domain, std::move(task_filepath));
 }
 
-PlanningDomain Parser::domain() const { return m_domain; }
+PlanningDomain Parser::formalism_domain() const { return m_domain; }
 
 }

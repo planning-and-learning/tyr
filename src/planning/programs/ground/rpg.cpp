@@ -31,7 +31,7 @@ RPGProgram<GroundTag>::RuleToActionMapping filter_rule_to_action(const RPGProgra
 RPGProgram<GroundTag>::Parts create_parts(const formalism::PlanningTask<GroundTag>& planning_task, CostMode cost_mode)
 {
     auto source_repository = ygg::formalism::layer_over(planning_task.repository());
-    auto source = rpg_rules::create_rpg_program(planning_task.task(), cost_mode, *source_repository);
+    auto source = rpg_rules::create_rpg_program(planning_task, cost_mode, *source_repository);
     const auto source_program = source.program;
     const auto source_static_fact_sets = datalog::TaggedFactSets<formalism::StaticTag>(source_program.predicates(formalism::StaticTag {}),
                                                                                        source_program.functions(formalism::StaticTag {}),

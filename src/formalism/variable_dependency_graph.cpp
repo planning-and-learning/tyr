@@ -70,14 +70,7 @@ VariableDependencyGraph::VariableDependencyGraph(ConjunctiveConditionView<Lifted
     m_unary_dependencies(m_k),
     m_binary_dependencies(m_k)
 {
-    for (const auto literal : condition.literals(StaticTag {}))
-        insert_literal(literal, m_unary_dependencies, m_binary_dependencies);
-
-    for (const auto literal : condition.literals(FluentTag {}))
-        insert_literal(literal, m_unary_dependencies, m_binary_dependencies);
-
-    for (const auto literal : condition.literals(DerivedTag {}))
-        insert_literal(literal, m_unary_dependencies, m_binary_dependencies);
+    for_each_literal(condition, [&](const auto literal) { insert_literal(literal, m_unary_dependencies, m_binary_dependencies); });
 
     for (const auto numeric_constraint : condition.numeric_constraints())
         insert_numeric_constraint(numeric_constraint, m_unary_dependencies, m_binary_dependencies);

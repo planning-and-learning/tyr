@@ -26,7 +26,7 @@ namespace urd
 /// bounds into the anchors (TemporalNetworkRow): a timeline holds it in place (timeline_data.hpp); its builder closes it
 /// (temporal_network_builder.hpp).
 template<>
-struct data<::tyr::planning::TemporalNetwork>
+struct data<::tyr::planning::TemporalNetwork> : urd::move_only
 {
     /// Its timepoints' rows, by position.
     urd::Sequence<urd::key<::tyr::planning::TemporalNetworkRow>, urd::flat> rows;
@@ -34,12 +34,6 @@ struct data<::tyr::planning::TemporalNetwork>
     data() = default;
 
     explicit data(urd::Sequence<urd::key<::tyr::planning::TemporalNetworkRow>, urd::flat> rows_) : rows(std::move(rows_)) {}
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"rows", &data::rows>>;
 };

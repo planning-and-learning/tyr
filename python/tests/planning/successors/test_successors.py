@@ -50,9 +50,9 @@ def relation_of(
     transition: planning.ground.TransitionVariantBuilderView | planning.lifted.TransitionVariantBuilderView,
 ) -> formalism.ActionVariantLifted:
     """The action a transition applies."""
-    action = transition.variant()
-    assert isinstance(action, planning.ground.ActionTransitionBuilderView | planning.lifted.ActionTransitionBuilderView)
-    relation = action.binding().relation()
+    binding = transition.binding()
+    assert binding is not None
+    relation = binding.relation()
     assert isinstance(relation, formalism.ActionVariantLifted)
     return relation
 
@@ -97,7 +97,7 @@ def _check_action_binding_api_ground(task: planning.ground.Task) -> None:
     binding_successor = successors.successor_node(start_node, transition)
 
     assert type(binding) is formalism.RowActionVariantLifted
-    assert binding.relation().arity() == len(list(binding.resolve_objects()))
+    assert binding.relation().arity() == len(list(binding.objects()))
     assert successors.successor_node(start_node, transition) == binding_successor
     assert any(
         label_of(labeled_successor) == str(transition) and node_of(labeled_successor) == binding_successor
@@ -124,7 +124,7 @@ def _check_action_binding_api_lifted(task: planning.lifted.Task) -> None:
 
     # A lifted label owns its binding: a row of its own (the generator's borrowed binding copied).
     assert type(binding) is formalism.RowActionVariantLiftedBuilderView
-    assert binding.relation().arity() == len(list(binding.resolve_objects()))
+    assert binding.relation().arity() == len(list(binding.objects()))
     assert successors.successor_node(start_node, transition) == binding_successor
     assert any(
         label_of(labeled_successor) == str(transition) and node_of(labeled_successor) == binding_successor

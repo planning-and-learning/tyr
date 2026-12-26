@@ -882,7 +882,7 @@ TEST(TyrPlanningSerialized, BrfsWrapperMatchesDirectBrfs)
     ASSERT_TRUE(serialized_result.plan);
 
     EXPECT_FALSE(serialized_result.plan.value().empty());
-    EXPECT_EQ(serialized_result.plan.value().length(), direct_result.plan.value().length());
+    EXPECT_EQ(serialized_result.plan.value().size(), direct_result.plan.value().size());
     EXPECT_EQ(serialized_result.plan.value().cost(), direct_result.plan.value().cost());
     EXPECT_GE(event_handler->statistics().num_subsearches(), 1);
     EXPECT_EQ(event_handler->statistics().search_statistics().size(), event_handler->statistics().num_subsearches());
@@ -953,7 +953,7 @@ TEST(TyrPlanningSerialized, DetectsRepeatedSubgoalState)
     ASSERT_TRUE(result.plan);
     ASSERT_TRUE(result.cycle_range);
     EXPECT_FALSE(result.plan.value().empty());
-    EXPECT_EQ(result.plan.value().length(), 2);
+    EXPECT_EQ(result.plan.value().size(), 2);
     EXPECT_EQ(result.plan.value().cost(), 2);
     EXPECT_EQ(result.cycle_range.value().first, 0);
     EXPECT_EQ(result.cycle_range.value().second, 2);
@@ -1019,7 +1019,7 @@ TEST(TyrPlanningSerialized, DetectsCycleUsingCanonicalSubplanStateIdentity)
     ASSERT_TRUE(result.plan);
     ASSERT_TRUE(result.cycle_range);
     EXPECT_EQ(tyr::tests::built_state(result.plan.value().start_node()).pack(), tyr::tests::built_state(initial_node).pack());
-    EXPECT_EQ(result.plan.value().length(), 2);
+    EXPECT_EQ(result.plan.value().size(), 2);
     EXPECT_EQ(tyr::tests::built_state(result.plan.value().successors()[0].node()).pack(), tyr::tests::built_state(successor.node()).pack());
     EXPECT_EQ(tyr::tests::built_state(result.plan.value().successors()[1].node()).pack(), tyr::tests::built_state(initial_node).pack());
     EXPECT_EQ(result.cycle_range.value(), (std::pair<size_t, size_t> { 0, 2 }));

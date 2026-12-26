@@ -15,7 +15,7 @@ namespace urd
 {
 
 template<::tyr::TaskKind T, ::tyr::formalism::OperatorKind O>
-struct data<::tyr::formalism::BinaryOperator<T, O>>
+struct data<::tyr::formalism::BinaryOperator<T, O>> : urd::move_only
 {
     urd::key<::tyr::formalism::BinaryOperator<T, O>> index;
     O operation {};
@@ -31,12 +31,6 @@ struct data<::tyr::formalism::BinaryOperator<T, O>>
         right_operand(right_operand_)
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::
         Fields<urd::field<"operation", &data::operation>, urd::field<"left_operand", &data::left_operand>, urd::field<"right_operand", &data::right_operand>>;

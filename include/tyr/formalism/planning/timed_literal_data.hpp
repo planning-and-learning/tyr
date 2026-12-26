@@ -23,7 +23,7 @@ namespace urd
 /// The timed initial literals (PDDL 2.2) of one time: the fluent facts (FDR) they make true (`add_facts`) and false
 /// (`del_facts`) then, whatever the plan does. An add of a fact its deletes also name wins, as in PDDL.
 template<>
-struct data<::tyr::formalism::TimedLiteral>
+struct data<::tyr::formalism::TimedLiteral> : urd::move_only
 {
     urd::key<::tyr::formalism::TimedLiteral> index;
     ygg::float_t time = 0;
@@ -41,12 +41,6 @@ struct data<::tyr::formalism::TimedLiteral>
         del_facts(std::move(del_facts_))
     {
     }
-
-    data(const data& other) = delete;
-    data& operator=(const data& other) = delete;
-    data(data&& other) = default;
-    data& operator=(data&& other) = default;
-    ~data() = default;
 
     using fields = urd::Fields<urd::field<"time", &data::time>, urd::field<"add_facts", &data::add_facts>, urd::field<"del_facts", &data::del_facts>>;
 

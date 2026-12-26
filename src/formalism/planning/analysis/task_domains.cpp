@@ -373,6 +373,14 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
                                    });
     }
 
+    const auto for_each_axiom = [&](const auto& visit_axiom)
+    {
+        for (const auto axiom : task.domain().axioms())
+            visit_axiom(axiom);
+        for (const auto axiom : task.axioms())
+            visit_axiom(axiom);
+    };
+
     auto axiom_domain_sets = TmpAxiomDomainMap {};
     axiom_domain_sets.reserve(task.domain().axioms().size() + task.axioms().size());
 
@@ -388,49 +396,28 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
         parameter_domains = to_tmp_variable_domain_list(compatibility.domains);
     };
 
-    for (const auto axiom : task.domain().axioms())
-    {
-        auto parameter_domains = TmpVariableDomainList(axiom.body().variables().size());
-        for (auto& domain : parameter_domains)
-            domain.objects = universe;
+    for_each_axiom(
+        [&](const auto axiom)
+        {
+            auto parameter_domains = TmpVariableDomainList(axiom.body().variables().size());
+            for (auto& domain : parameter_domains)
+                domain.objects = universe;
 
-        auto restrict_policy = RestrictPolicy {
-            &static_predicate_domain_sets, &fluent_predicate_domain_sets, &derived_predicate_domain_sets,
-            &static_function_domain_sets,  &fluent_function_domain_sets,  &parameter_domains,
-        };
+            auto restrict_policy = RestrictPolicy {
+                &static_predicate_domain_sets, &fluent_predicate_domain_sets, &derived_predicate_domain_sets,
+                &static_function_domain_sets,  &fluent_function_domain_sets,  &parameter_domains,
+            };
 
-        for (const auto literal : axiom.body().literals(formalism::StaticTag {}))
-            apply_policy(literal, restrict_policy);
+            for (const auto literal : axiom.body().literals(formalism::StaticTag {}))
+                apply_policy(literal, restrict_policy);
 
-        for (const auto op : axiom.body().numeric_constraints())
-            apply_policy(op, restrict_policy);
+            for (const auto op : axiom.body().numeric_constraints())
+                apply_policy(op, restrict_policy);
 
-        refine_condition_domains(axiom.body(), parameter_domains);
+            refine_condition_domains(axiom.body(), parameter_domains);
 
-        axiom_domain_sets.emplace(axiom.index(), std::move(parameter_domains));
-    }
-
-    for (const auto axiom : task.axioms())
-    {
-        auto parameter_domains = TmpVariableDomainList(axiom.body().variables().size());
-        for (auto& domain : parameter_domains)
-            domain.objects = universe;
-
-        auto restrict_policy = RestrictPolicy {
-            &static_predicate_domain_sets, &fluent_predicate_domain_sets, &derived_predicate_domain_sets,
-            &static_function_domain_sets,  &fluent_function_domain_sets,  &parameter_domains,
-        };
-
-        for (const auto literal : axiom.body().literals(formalism::StaticTag {}))
-            apply_policy(literal, restrict_policy);
-
-        for (const auto op : axiom.body().numeric_constraints())
-            apply_policy(op, restrict_policy);
-
-        refine_condition_domains(axiom.body(), parameter_domains);
-
-        axiom_domain_sets.emplace(axiom.index(), std::move(parameter_domains));
-    }
+            axiom_domain_sets.emplace(axiom.index(), std::move(parameter_domains));
+        });
 
     ///--- Step 4: Lift predicate/function domains given the variable relationships in actions and axioms.
 
@@ -444,14 +431,7 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
             &static_function_domain_sets,  &fluent_function_domain_sets,  &parameter_domains,
         };
 
-        for (const auto literal : formalism::condition_of(action).literals(formalism::StaticTag {}))
-            apply_policy(literal, lift_policy);
-
-        for (const auto literal : formalism::condition_of(action).literals(formalism::FluentTag {}))
-            apply_policy(literal, lift_policy);
-
-        for (const auto literal : formalism::condition_of(action).literals(formalism::DerivedTag {}))
-            apply_policy(literal, lift_policy);
+        formalism::for_each_literal(formalism::condition_of(action), [&](const auto literal) { apply_policy(literal, lift_policy); });
 
         for (const auto op : formalism::condition_of(action).numeric_constraints())
             apply_policy(op, lift_policy);
@@ -487,53 +467,23 @@ TaskVariableDomains compute_variable_domains(formalism::TaskView<LiftedTag> task
         formalism::for_each_effect(action, [&](auto effect, formalism::OutcomePath /*path*/) { visit_effect(effect); });
     }
 
-    for (const auto axiom : task.domain().axioms())
-    {
-        auto& parameter_domains = axiom_domain_sets.at(axiom.index());
+    for_each_axiom(
+        [&](const auto axiom)
+        {
+            auto& parameter_domains = axiom_domain_sets.at(axiom.index());
 
-        auto lift_policy = LiftPolicy {
-            &static_predicate_domain_sets, &fluent_predicate_domain_sets, &derived_predicate_domain_sets,
-            &static_function_domain_sets,  &fluent_function_domain_sets,  &parameter_domains,
-        };
+            auto lift_policy = LiftPolicy {
+                &static_predicate_domain_sets, &fluent_predicate_domain_sets, &derived_predicate_domain_sets,
+                &static_function_domain_sets,  &fluent_function_domain_sets,  &parameter_domains,
+            };
 
-        for (const auto literal : axiom.body().literals(formalism::StaticTag {}))
-            apply_policy(literal, lift_policy);
+            formalism::for_each_literal(axiom.body(), [&](const auto literal) { apply_policy(literal, lift_policy); });
 
-        for (const auto literal : axiom.body().literals(formalism::FluentTag {}))
-            apply_policy(literal, lift_policy);
+            for (const auto op : axiom.body().numeric_constraints())
+                apply_policy(op, lift_policy);
 
-        for (const auto literal : axiom.body().literals(formalism::DerivedTag {}))
-            apply_policy(literal, lift_policy);
-
-        for (const auto op : axiom.body().numeric_constraints())
-            apply_policy(op, lift_policy);
-
-        apply_policy(axiom.head(), lift_policy);
-    }
-
-    for (const auto axiom : task.axioms())
-    {
-        auto& parameter_domains = axiom_domain_sets.at(axiom.index());
-
-        auto lift_policy = LiftPolicy {
-            &static_predicate_domain_sets, &fluent_predicate_domain_sets, &derived_predicate_domain_sets,
-            &static_function_domain_sets,  &fluent_function_domain_sets,  &parameter_domains,
-        };
-
-        for (const auto literal : axiom.body().literals(formalism::StaticTag {}))
-            apply_policy(literal, lift_policy);
-
-        for (const auto literal : axiom.body().literals(formalism::FluentTag {}))
-            apply_policy(literal, lift_policy);
-
-        for (const auto literal : axiom.body().literals(formalism::DerivedTag {}))
-            apply_policy(literal, lift_policy);
-
-        for (const auto op : axiom.body().numeric_constraints())
-            apply_policy(op, lift_policy);
-
-        apply_policy(axiom.head(), lift_policy);
-    }
+            apply_policy(axiom.head(), lift_policy);
+        });
 
     ///--- Step 5: Convert internal sets to public domain wrapper types.
 

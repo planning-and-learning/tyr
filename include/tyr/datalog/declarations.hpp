@@ -44,12 +44,6 @@ struct TaggedFactSets;
 
 class FactSets;
 
-enum class SchedulerIterationTrigger : std::uint8_t
-{
-    AnnotationImproved,
-    FactChanged
-};
-
 /// What a witness names as the rule instance that derived a fact: a ground rule is its own instance, a lifted one is
 /// instantiated by a binding of its variables, its (rule, objects) row.
 template<TaskKind Kind>

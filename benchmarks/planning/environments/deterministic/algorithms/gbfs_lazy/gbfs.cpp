@@ -96,7 +96,7 @@ try
         num_generated_successors = result.statistics.num_generated_successors();
         solved = result.status == tyr::planning::SearchStatus::SOLVED;
         cost = result.plan ? result.plan->cost() : static_cast<ygg::float_t>(0);
-        length = result.plan ? result.plan->length() : static_cast<std::size_t>(0);
+        length = result.plan ? result.plan->size() : static_cast<std::size_t>(0);
 
         benchmark::DoNotOptimize(static_cast<int>(result.status));
         benchmark::DoNotOptimize(initial_h_value);

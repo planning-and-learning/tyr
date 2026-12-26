@@ -89,7 +89,7 @@ FD_VERIFY = "tests.support.generators.formalism.invariants.fd_verify"
 def tyr_worker(domain: str) -> list[Parts]:
     parser = Parser(domain, ParserOptions())
     result: list[Parts] = []
-    for invariant in synthesize_invariants(parser.domain()):
+    for invariant in synthesize_invariants(parser.formalism_domain()):
         parts: Parts = []
         for atom in invariant.atoms():
             args: list[Any] = []

@@ -58,7 +58,7 @@ def counts(domain_file: Path, task_file: Path, config: dict[str, bool]) -> dict[
     options = ParserOptions()
     for key, value in config.items():
         setattr(options, key, value)
-    task = Parser(str(domain_file), options).parse_task(str(task_file), options).task()
+    task = Parser(str(domain_file), options).parse_task(str(task_file), options)
     domain = task.domain()
     return {
         "domain": {

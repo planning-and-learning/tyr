@@ -12,26 +12,29 @@
 #include <fmt/base.h>
 #include <optional>
 #include <stdexcept>
-#include <type_traits>
 #include <utility>
 #include <yggdrasil/formatting/without_format_spec.hpp>
+
+namespace ygg::serialization
+{
+class Dictionaries;
+}
 
 namespace tyr::formalism
 {
 
-class PlanningDomain
+/// A parsed domain: the view of its content, which keeps the repository it is read through alive.
+class PlanningDomain : public DomainView
 {
 public:
     PlanningDomain(DomainView domain, RepositoryPtr repository, std::optional<std::filesystem::path> path = std::nullopt) :
+        DomainView(domain),
         m_repository(std::move(repository)),
-        m_domain(domain),
         m_path(std::move(path))
     {
-        if (&m_domain.context() != m_repository.get())
+        if (&context() != m_repository.get())
             throw std::invalid_argument("Domain context does not match the given Repository.");
     }
-
-    [[nodiscard]] auto domain() const noexcept { return m_domain; }
 
     [[nodiscard]] const auto& repository() const noexcept { return m_repository; }
 
@@ -39,17 +42,11 @@ public:
 
 private:
     RepositoryPtr m_repository;
-    DomainView m_domain;
     std::optional<std::filesystem::path> m_path;
 };
 
-/// A parsed domain is serialized as its domain and the path it was read from (pyyggdrasil.serialization).
-template<class Archive>
-void describe_fields(Archive& ar, std::type_identity<PlanningDomain> /*type*/)
-{
-    ar.field("domain", [](const auto& value) -> decltype(auto) { return (value.domain()); });
-    ar.field("path", [](const auto& value) -> decltype(auto) { return (value.path()); });
-}
+/// A parsed domain is serialized as its content (pyyggdrasil.serialization).
+inline const DomainView& serialize_as(ygg::serialization::Dictionaries& /*dictionaries*/, const PlanningDomain& domain) { return domain; }
 
 }
 

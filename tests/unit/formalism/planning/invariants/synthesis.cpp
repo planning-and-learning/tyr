@@ -184,10 +184,10 @@ void check_suite(const std::filesystem::path& fixture)
 
         auto parser =
             make_test_parser(ygg::common::resolve_path(std::filesystem::path(BENCHMARKS_DIR), ygg::common::as_string(case_object, "domain_file", "case")));
-        const auto domain = parser.domain();
-        const auto actual = tyr::formalism::invariant::synthesize_invariants(domain.domain(), *domain.repository());
+        const auto domain = parser.formalism_domain();
+        const auto actual = tyr::formalism::invariant::synthesize_invariants(domain, *domain.repository());
         // Synthesizing again finds the interned invariants.
-        EXPECT_EQ(tyr::formalism::invariant::synthesize_invariants(domain.domain(), *domain.repository()), actual);
+        EXPECT_EQ(tyr::formalism::invariant::synthesize_invariants(domain, *domain.repository()), actual);
 
         expect_invariant_sets_equal(actual, parse_invariant_texts(case_object, "invariants"));
     }
@@ -213,9 +213,9 @@ void check_orders(const std::filesystem::path& fixture)
 
         auto parser =
             make_test_parser(ygg::common::resolve_path(std::filesystem::path(BENCHMARKS_DIR), ygg::common::as_string(case_object, "domain_file", "case")));
-        const auto domain = parser.domain();
+        const auto domain = parser.formalism_domain();
         auto& repository = *domain.repository();
-        const auto invariants = invariant::synthesize_invariants(domain.domain(), repository);
+        const auto invariants = invariant::synthesize_invariants(domain, repository);
 
         const auto& orders = ygg::common::as_object(case_object, "orders", "case");
         for (const auto& [key, criterion] : criteria)

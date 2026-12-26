@@ -38,7 +38,7 @@ def _replays(environment: lifted.deterministic.Environment, plan: lifted.determi
         if not environment.successor_generator().applicable(successor, environment.state_repository()):
             return False
         reached = environment.state_repository().insert(successor).node()
-        if reached.state().unpack().pack() != step.node().state().unpack().pack():
+        if reached.state().pack() != step.node().state().pack():
             return False
         node = reached
     return True
@@ -64,7 +64,7 @@ def test_a_duration_fixed_at_the_start_is_a_number_in_an_effect() -> None:
     assert result.status == planning.SearchStatus.SOLVED
     assert result.plan is not None
     assert _replays(environment, result.plan)
-    assert len(result.plan.times()) == result.plan.length()
+    assert len(result.plan.times()) == len(result.plan)
     assert max(duration for duration in result.plan.durations() if not math.isnan(duration)) == pytest.approx(3)
 
 
