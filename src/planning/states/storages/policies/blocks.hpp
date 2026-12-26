@@ -57,8 +57,7 @@ inline Block block_of(std::span<const urd::word_t> words, std::size_t i) noexcep
 {
     if (i / 2 >= words.size())
         return 0;
-    return static_cast<Block>(
-        urd::bits::read_int<urd::word_t>(words.subspan(i / 2), bits_per_block * (i % 2), bits_per_block));
+    return static_cast<Block>(urd::bits::read_int<urd::word_t>(words.subspan(i / 2), bits_per_block * (i % 2), bits_per_block));
 }
 
 /// The number of blocks of bits given by their words, up to the last nonzero one.
@@ -78,8 +77,7 @@ void assign_blocks(Bits& bits, std::span<const Block> blocks)
                       [blocks](std::span<urd::word_t> words)
                       {
                           for (std::size_t i = 0; i < blocks.size(); ++i)
-                              urd::bits::write_int<urd::word_t>(
-                                  words.subspan(i / 2), blocks[i], bits_per_block * (i % 2), bits_per_block);
+                              urd::bits::write_int<urd::word_t>(words.subspan(i / 2), blocks[i], bits_per_block * (i % 2), bits_per_block);
                       });
 }
 

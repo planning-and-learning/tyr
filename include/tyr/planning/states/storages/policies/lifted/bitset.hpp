@@ -32,8 +32,7 @@ struct StateStorageContext<LiftedTag, Vectors<Dense, Tags...>, ThreadSafe>
 {
     using BlockVectorSet =
         urd::Pool<urd::Sequence<ygg::uint_t, urd::frozen>, BlocksTag<Tags>..., std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
-    using FloatVectorSet =
-        urd::Pool<urd::Sequence<ygg::float_t, urd::frozen>, Tags..., std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
+    using FloatVectorSet = urd::Pool<urd::Sequence<ygg::float_t, urd::frozen>, Tags..., std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
 
     explicit StateStorageContext(const Task<LiftedTag>&) noexcept {}
 

@@ -62,7 +62,7 @@ StateComponentRepository<FactStorage<GroundTag>, Vectors<Dense, Tags...>, Thread
 
 template<typename... Tags, bool ThreadSafe>
 void StateComponentRepository<FactStorage<GroundTag>, Vectors<Dense, Tags...>, ThreadSafe>::pack(std::span<const ygg::uint_t> values,
-                                                                                          urd::Sequence<ygg::uint_t>& blocks) const
+                                                                                                 urd::Sequence<ygg::uint_t>& blocks) const
 {
     const auto& infos = m_layout->fluent_infos;
 
@@ -98,7 +98,7 @@ auto StateComponentRepository<FactStorage<GroundTag>, Vectors<Dense, Tags...>, T
 
 template<typename... Tags, bool ThreadSafe>
 std::size_t StateComponentRepository<FactStorage<GroundTag>, Vectors<Dense, Tags...>, ThreadSafe>::flips_to_parent(const Unpacked& unpacked,
-                                                                                                             const SuccessorHint<GroundTag>& hint) const
+                                                                                                                   const SuccessorHint<GroundTag>& hint) const
 {
     const auto size = HoldsWholeRows<typename Context::ArraySet> ? std::size_t { m_layout->fluent_num_blocks } :
                                                                    num_packed_blocks(*m_layout, std::span<const ygg::uint_t>(unpacked.values));
@@ -116,7 +116,8 @@ std::size_t StateComponentRepository<FactStorage<GroundTag>, Vectors<Dense, Tags
 
 template<typename... Tags, bool ThreadSafe>
 auto StateComponentRepository<FactStorage<GroundTag>, Vectors<Dense, Tags...>, ThreadSafe>::insert_built(const Unpacked& unpacked,
-                                                                                                  const SuccessorHint<GroundTag>& hint) -> std::pair<Key, bool>
+                                                                                                         const SuccessorHint<GroundTag>& hint)
+    -> std::pair<Key, bool>
 {
     const auto size = flips_to_parent(unpacked, hint);
     const auto [handle, inserted] = insert_flips(*m_array_set, hint.parent->fact_storage.value, size, *m_scratch);
@@ -132,8 +133,7 @@ auto StateComponentRepository<FactStorage<GroundTag>, Vectors<Dense, Tags...>, T
 
 template<typename... Tags, bool ThreadSafe>
 auto StateComponentRepository<FactStorage<GroundTag>, Vectors<Dense, Tags...>, ThreadSafe>::find_built(const Unpacked& unpacked,
-                                                                                                const SuccessorHint<GroundTag>& hint) const
-    -> Key
+                                                                                                       const SuccessorHint<GroundTag>& hint) const -> Key
 {
     const auto size = flips_to_parent(unpacked, hint);
     return Key(find_flips(*m_array_set, hint.parent->fact_storage.value, size, *m_scratch));
@@ -141,8 +141,8 @@ auto StateComponentRepository<FactStorage<GroundTag>, Vectors<Dense, Tags...>, T
 
 template<typename... Tags, bool ThreadSafe>
 void StateComponentRepository<FactStorage<GroundTag>, Vectors<Dense, Tags...>, ThreadSafe>::read(const Handle& packed,
-                                                                                          urd::Sequence<ygg::uint_t>& values,
-                                                                                          urd::Sequence<ygg::uint_t>& blocks) const
+                                                                                                 urd::Sequence<ygg::uint_t>& values,
+                                                                                                 urd::Sequence<ygg::uint_t>& blocks) const
 {
     const auto& infos = m_layout->fluent_infos;
     const auto data = stored_blocks(*m_array_set, packed, m_layout->fluent_num_blocks, blocks);
@@ -175,7 +175,7 @@ StateComponentRepository<AtomStorage<GroundTag>, Vectors<Dense, Tags...>, Thread
 
 template<typename... Tags, bool ThreadSafe>
 void StateComponentRepository<AtomStorage<GroundTag>, Vectors<Dense, Tags...>, ThreadSafe>::pack(std::span<const urd::word_t> words,
-                                                                                          urd::Sequence<ygg::uint_t>& blocks) const
+                                                                                                 urd::Sequence<ygg::uint_t>& blocks) const
 {
     blocks.resize(m_num_blocks);
     for (std::size_t i = 0; i < blocks.size(); ++i)
@@ -209,7 +209,7 @@ auto StateComponentRepository<AtomStorage<GroundTag>, Vectors<Dense, Tags...>, T
 
 template<typename... Tags, bool ThreadSafe>
 std::size_t StateComponentRepository<AtomStorage<GroundTag>, Vectors<Dense, Tags...>, ThreadSafe>::flips_to_parent(const Unpacked& unpacked,
-                                                                                                             const SuccessorHint<GroundTag>& hint) const
+                                                                                                                   const SuccessorHint<GroundTag>& hint) const
 {
     const auto to = unpacked.indices.significant_words();
     const auto size = HoldsWholeRows<typename Context::ArraySet> ? m_num_blocks : num_blocks(to);
@@ -220,7 +220,8 @@ std::size_t StateComponentRepository<AtomStorage<GroundTag>, Vectors<Dense, Tags
 
 template<typename... Tags, bool ThreadSafe>
 auto StateComponentRepository<AtomStorage<GroundTag>, Vectors<Dense, Tags...>, ThreadSafe>::insert_built(const Unpacked& unpacked,
-                                                                                                  const SuccessorHint<GroundTag>& hint) -> std::pair<Key, bool>
+                                                                                                         const SuccessorHint<GroundTag>& hint)
+    -> std::pair<Key, bool>
 {
     const auto size = flips_to_parent(unpacked, hint);
     const auto [handle, inserted] = insert_flips(*m_array_set, hint.parent->atom_storage.value, size, *m_scratch);
@@ -236,8 +237,7 @@ auto StateComponentRepository<AtomStorage<GroundTag>, Vectors<Dense, Tags...>, T
 
 template<typename... Tags, bool ThreadSafe>
 auto StateComponentRepository<AtomStorage<GroundTag>, Vectors<Dense, Tags...>, ThreadSafe>::find_built(const Unpacked& unpacked,
-                                                                                                const SuccessorHint<GroundTag>& hint) const
-    -> Key
+                                                                                                       const SuccessorHint<GroundTag>& hint) const -> Key
 {
     const auto size = flips_to_parent(unpacked, hint);
     return Key(find_flips(*m_array_set, hint.parent->atom_storage.value, size, *m_scratch));
@@ -258,11 +258,9 @@ StateBits StateComponentRepository<AtomStorage<GroundTag>, Vectors<Dense, Tags..
 
 template<typename... Tags, bool ThreadSafe>
 void StateComponentRepository<AtomStorage<GroundTag>, Vectors<Dense, Tags...>, ThreadSafe>::read(const Handle& packed,
-                                                                                          StateBits& bits,
-                                                                                          urd::Sequence<ygg::uint_t>& buffer) const
-{
-    assign_blocks(bits, stored_blocks(*m_array_set, packed, m_num_blocks, buffer));
-}
+                                                                                                 StateBits& bits,
+                                                                                                 urd::Sequence<ygg::uint_t>& buffer) const
+{ assign_blocks(bits, stored_blocks(*m_array_set, packed, m_num_blocks, buffer)); }
 
 template class StateComponentRepository<FactStorage<GroundTag>, StateStoragePolicy<GroundTag>, true>;
 template class StateComponentRepository<AtomStorage<GroundTag>, StateStoragePolicy<GroundTag>, true>;

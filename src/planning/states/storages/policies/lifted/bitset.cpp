@@ -108,9 +108,7 @@ StateBits BitBlocksRepository<S, Context>::unpack(Key key) const
 
 template<typename S, typename Context>
 void BitBlocksRepository<S, Context>::read(const Handle& packed, StateBits& bits, Blocks& blocks) const
-{
-    assign_blocks(bits, stored_blocks(*m_block_vectors, packed, m_block_vectors->row_size(packed), blocks));
-}
+{ assign_blocks(bits, stored_blocks(*m_block_vectors, packed, m_block_vectors->row_size(packed), blocks)); }
 
 template class BitBlocksRepository<FactStorage<LiftedTag>, StateStorageContext<LiftedTag, StateStoragePolicy<LiftedTag>, true>>;
 template class BitBlocksRepository<AtomStorage<LiftedTag>, StateStorageContext<LiftedTag, StateStoragePolicy<LiftedTag>, true>>;

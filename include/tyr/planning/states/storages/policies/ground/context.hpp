@@ -26,7 +26,8 @@ namespace tyr::planning
 template<typename... Tags, bool ThreadSafe>
 struct StateStorageContext<GroundTag, Vectors<Dense, Tags...>, ThreadSafe>
 {
-    using ArraySet = urd::Pool<urd::Sequence<ygg::uint_t, urd::frozen>, BlocksTag<Tags>..., std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
+    using ArraySet =
+        urd::Pool<urd::Sequence<ygg::uint_t, urd::frozen>, BlocksTag<Tags>..., std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
     using FloatVectorSet = urd::Pool<urd::Sequence<ygg::float_t, urd::frozen>, Tags..., std::conditional_t<ThreadSafe, urd::concurrent, urd::single_threaded>>;
 
     explicit StateStorageContext(const Task<GroundTag>& task) : layout(task) {}

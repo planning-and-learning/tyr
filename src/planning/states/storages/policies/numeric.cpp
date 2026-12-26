@@ -18,7 +18,9 @@ namespace tyr::planning
 {
 
 template<TaskKind Kind, typename Tag, bool ThreadSafe>
-StateComponentRepository<NumericStorage<Kind>, Tag, ThreadSafe>::StateComponentRepository(Context& ctx, StorageScratch& scratch) : m_float_vectors(&ctx.float_vectors), m_scratch(&scratch)
+StateComponentRepository<NumericStorage<Kind>, Tag, ThreadSafe>::StateComponentRepository(Context& ctx, StorageScratch& scratch) :
+    m_float_vectors(&ctx.float_vectors),
+    m_scratch(&scratch)
 {
 }
 
@@ -62,8 +64,7 @@ auto StateComponentRepository<NumericStorage<Kind>, Tag, ThreadSafe>::find_built
 { return Key(m_float_vectors->find(unpacked.values)); }
 
 template<TaskKind Kind, typename Tag, bool ThreadSafe>
-auto StateComponentRepository<NumericStorage<Kind>, Tag, ThreadSafe>::find_built(const Unpacked& unpacked, const SuccessorHint<Kind>& hint) const
-    -> Key
+auto StateComponentRepository<NumericStorage<Kind>, Tag, ThreadSafe>::find_built(const Unpacked& unpacked, const SuccessorHint<Kind>& hint) const -> Key
 {
     if (!writes_to_parent(unpacked, hint))
         return find_built(unpacked);
