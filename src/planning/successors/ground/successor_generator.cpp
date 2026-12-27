@@ -57,6 +57,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
+#include <optional>
 #include <stdexcept>
 #include <urd/repr/maps/std_map.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
@@ -220,7 +221,7 @@ struct SuccessorGenerator<GroundTag>::Impl
     { return ground_action_of(binding); }
 
     /// The ground generator keeps no statistics.
-    void print_summary(size_t /*verbosity*/) const {}
+    [[nodiscard]] static std::optional<datalog::ProgramSummary> statistics() { return std::nullopt; }
 
     void absorb_statistics(const Impl& /*worker*/) {}
 

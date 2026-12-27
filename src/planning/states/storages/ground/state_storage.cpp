@@ -6,12 +6,16 @@
 #include "tyr/planning/states/storages/ground/fact_storage_builder.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 
+#include <climits>
 #include <urd/bits.hpp>
 
 namespace tyr::planning
 {
 
-StateLayout<GroundTag>::StateLayout(const Task<GroundTag>& task)
+StateLayout<GroundTag>::StateLayout(const Task<GroundTag>& task) :
+    numeric_num_bits(
+        static_cast<ygg::uint_t>(task.repository()->size<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>() * sizeof(ygg::float_t) * CHAR_BIT)),
+    static_num_bits(static_cast<ygg::uint_t>(task.formalism_task().atoms(formalism::StaticTag {}).size()))
 {
     constexpr auto block_bits = static_cast<ygg::uint_t>(urd::bits::bits_per_block_v<ygg::uint_t>);
 

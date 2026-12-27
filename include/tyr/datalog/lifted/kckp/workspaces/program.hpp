@@ -8,6 +8,7 @@
 #include "tyr/datalog/fact_sets.hpp"
 #include "tyr/datalog/lifted/kckp/assignment_sets.hpp"
 #include "tyr/datalog/lifted/kckp/workspaces/rule.hpp"
+#include "tyr/datalog/statistics/rule.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/datalog/analysis/program_analysis.hpp"
 #include "tyr/formalism/datalog/analysis/variable_domains.hpp"
@@ -19,6 +20,7 @@
 #include <urd/kinds.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <utility>
 
 namespace tyr::datalog
 {
@@ -57,9 +59,9 @@ struct KCKPWorkspace
     void clear();
 };
 
-/// Prints the aggregated statistics of the rules and of their workers, each rule's summed over `copies`, the rule
-/// workspaces of copies of the same program.
-void print_rule_statistics(const urd::Sequence<const RuleWorkspaces*>& copies);
+/// The aggregated statistics of the rules and of their workers, each rule's summed over `copies`, the rule workspaces of
+/// copies of the same program.
+[[nodiscard]] std::pair<AggregatedRuleStatistics, AggregatedRuleWorkerStatistics> aggregate_rule_statistics(const urd::Sequence<const RuleWorkspaces*>& copies);
 
 /// Adds the statistics of `from`, the rule workspaces of a copy of the same program (a parallel search worker's),
 /// rule by rule into `into`.

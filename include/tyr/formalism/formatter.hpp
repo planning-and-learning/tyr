@@ -28,4 +28,12 @@ struct fmt::formatter<ygg::RowView<R, tyr::formalism::Repository>> : ygg::withou
     fmt::format_context::iterator format(const ygg::RowView<R, tyr::formalism::Repository>& value, fmt::format_context& context) const;
 };
 
+/// What a repository and its parents hold, a line per type of record and of row that they hold any of: how many and their
+/// memory.
+template<>
+struct fmt::formatter<tyr::formalism::Repository, char> : ygg::without_format_spec
+{
+    fmt::format_context::iterator format(const tyr::formalism::Repository& value, fmt::format_context& context) const;
+};
+
 #endif

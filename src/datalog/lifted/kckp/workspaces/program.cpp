@@ -5,7 +5,6 @@
 
 #include <cassert>
 #include <fmt/ostream.h>
-#include <iostream>
 #include <yggdrasil/core/config.hpp>
 
 namespace tyr::datalog
@@ -61,7 +60,7 @@ void KCKPWorkspace::clear()
             rule->clear();
 }
 
-void print_rule_statistics(const urd::Sequence<const RuleWorkspaces*>& copies)
+std::pair<AggregatedRuleStatistics, AggregatedRuleWorkerStatistics> aggregate_rule_statistics(const urd::Sequence<const RuleWorkspaces*>& copies)
 {
     assert(!copies.empty());
     auto rule_statistics = urd::Sequence<RuleStatistics> {};
@@ -79,8 +78,7 @@ void print_rule_statistics(const urd::Sequence<const RuleWorkspaces*>& copies)
             rule_worker_statistics.push_back(ws_rule->worker.solve.statistics);
         }
     }
-    fmt::print(std::cout, "{}\n", compute_aggregated_rule_statistics(rule_statistics));
-    fmt::print(std::cout, "{}\n", compute_aggregated_rule_worker_statistics(rule_worker_statistics));
+    return { compute_aggregated_rule_statistics(rule_statistics), compute_aggregated_rule_worker_statistics(rule_worker_statistics) };
 }
 
 void absorb_rule_statistics(RuleWorkspaces& into, const RuleWorkspaces& from)

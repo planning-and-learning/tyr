@@ -13,8 +13,8 @@
 #include "tyr/datalog/statistics/program.hpp"
 #include "tyr/declarations.hpp"
 
-#include <fmt/ostream.h>
-#include <iostream>
+#include <fmt/format.h>
+#include <optional>
 #include <string_view>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
@@ -22,15 +22,14 @@
 namespace tyr::planning
 {
 
-/// Prints the statistics a datalog program workspace kept, under `title`: a ground program keeps none.
+/// What the evaluations of a datalog program in `workspace` kept: a ground program keeps none.
 template<datalog::AnnotationPolicyConcept AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept CP>
-void print_statistics(const datalog::ProgramWorkspace<GroundTag, AP, TP, CP>& /*workspace*/, std::string_view /*title*/)
-{
-}
+std::optional<datalog::ProgramSummary> summarize(const datalog::ProgramWorkspace<GroundTag, AP, TP, CP>& /*workspace*/)
+{ return std::nullopt; }
 
-/// Prints the statistics that `copies`, lifted workspaces of one program, kept, summed, under `title`.
+/// What `copies`, lifted workspaces of one program, kept, summed.
 template<datalog::AnnotationPolicyConcept AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept CP>
-void print_statistics(const urd::Sequence<const datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>*>& copies, std::string_view title)
+std::optional<datalog::ProgramSummary> summarize(const urd::Sequence<const datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>*>& copies)
 {
     auto statistics = datalog::ProgramStatistics {};
     auto rules = urd::Sequence<const datalog::RuleWorkspaces*> {};
@@ -39,18 +38,21 @@ void print_statistics(const urd::Sequence<const datalog::ProgramWorkspace<Lifted
         statistics += workspace->statistics;
         rules.push_back(&workspace->engine.rules);
     }
-    std::cout << "[" << title << "] Summary" << '\n';
-    fmt::print(std::cout, "{}\n", statistics);
-    datalog::print_rule_statistics(rules);
+    const auto [rule_statistics, rule_worker_statistics] = datalog::aggregate_rule_statistics(rules);
+    return datalog::ProgramSummary { statistics, rule_statistics, rule_worker_statistics };
 }
 
 template<datalog::AnnotationPolicyConcept AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept CP>
-void print_statistics(const datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>& workspace, std::string_view title)
+std::optional<datalog::ProgramSummary> summarize(const datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>& workspace)
 {
     auto one = urd::Sequence<const datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>*> {};
     one.push_back(&workspace);
-    print_statistics(one, title);
+    return summarize(one);
 }
+
+/// Writes `summary` under the title of the component that evaluates the program, or that it keeps none.
+inline fmt::format_context::iterator format_summary(const std::optional<datalog::ProgramSummary>& summary, std::string_view title, fmt::format_context& ctx)
+{ return summary ? fmt::format_to(ctx.out(), "[{}] Summary\n{}", title, *summary) : fmt::format_to(ctx.out(), "[{}] No statistics", title); }
 
 /// Adds the statistics of a worker's workspace to `workspace`'s: a ground program keeps none.
 template<datalog::AnnotationPolicyConcept AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept CP>

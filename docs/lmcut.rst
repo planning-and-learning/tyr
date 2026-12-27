@@ -52,9 +52,9 @@ others of the same state, on every fixture task, ground and lifted.
 Where the time goes
 -------------------
 
-``print_summary`` reports how often an LM-cut heuristic and its workers evaluated a state and ran :math:`h^{max}`,
-and the time they spent in each phase of an evaluation (the search executables print it at the default verbosity;
-``experiments/parser_lmcut.py`` reads it):
+Its statistics report how often an LM-cut heuristic and its workers evaluated a state and ran :math:`h^{max}`,
+and the time they spent in each phase of an evaluation (the search executables print them at the default verbosity;
+``experiments/parser_lmcut.py`` reads them):
 
 .. list-table::
    :header-rows: 1

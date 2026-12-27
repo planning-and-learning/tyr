@@ -64,8 +64,8 @@ HeuristicPtr<Kind, V> MaxRPGHeuristic<Kind, V>::make_worker() const
 { return HeuristicPtr<Kind, V>(new MaxRPGHeuristic(std::make_unique<Impl>(*m_impl))); }
 
 template<TaskKind Kind, typename V>
-void MaxRPGHeuristic<Kind, V>::print_summary(size_t verbosity) const
-{ m_impl->print_summary(verbosity); }
+fmt::format_context::iterator MaxRPGHeuristic<Kind, V>::format_statistics(fmt::format_context& ctx) const
+{ return m_impl->format_statistics(ctx); }
 
 template class MaxRPGHeuristic<GroundTag>;
 template class MaxRPGHeuristic<LiftedTag>;

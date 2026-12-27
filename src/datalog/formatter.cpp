@@ -37,6 +37,9 @@ fmt::format_context::iterator fmt::formatter<tyr::datalog::ProgramStatistics>::f
                           frac);
 }
 
+fmt::format_context::iterator fmt::formatter<tyr::datalog::ProgramSummary>::format(const tyr::datalog::ProgramSummary& value, fmt::format_context& ctx) const
+{ return fmt::format_to(ctx.out(), "{}\n{}\n{}", value.program, value.rules, value.rule_workers); }
+
 fmt::format_context::iterator fmt::formatter<tyr::datalog::RuleStatistics>::format(const tyr::datalog::RuleStatistics& value, fmt::format_context& ctx) const
 {
     const auto avg_total_us = value.num_executions > 0 ? static_cast<double>(ygg::to_us(value.total_time)) / static_cast<double>(value.num_executions) : 0.0;

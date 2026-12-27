@@ -4,6 +4,7 @@
 #ifndef TYR_PLANNING_SUCCESSORS_SUCCESSOR_GENERATOR_HPP_
 #define TYR_PLANNING_SUCCESSORS_SUCCESSOR_GENERATOR_HPP_
 
+#include "tyr/datalog/statistics/program.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/declarations.hpp"
@@ -19,6 +20,7 @@
 
 #include <concepts>
 #include <cstdint>
+#include <fmt/base.h>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -31,6 +33,7 @@
 #include <vector>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formalism/row_view.hpp>
+#include <yggdrasil/formatting/without_format_spec.hpp>
 
 namespace tyr::planning
 {
@@ -221,9 +224,9 @@ public:
 
     [[nodiscard]] SuccessorGeneratorPtr<Kind> make_worker() const;
 
-    /// Prints its statistics (the lifted generator's Datalog program; the ground one keeps none).
-    void print_summary(size_t verbosity) const;
-    /// Adds the statistics of `worker`, made by make_worker of this generator, to the ones print_summary prints.
+    /// The statistics of the Datalog program it finds the applicable actions by (a lifted one's; a ground one keeps none).
+    [[nodiscard]] std::optional<datalog::ProgramSummary> statistics() const;
+    /// Adds the statistics of `worker`, made by make_worker of this generator, to its statistics.
     void absorb_statistics(const SuccessorGenerator& worker);
 
     [[nodiscard]] const TaskPtr<Kind>& task() const noexcept;
@@ -275,5 +278,12 @@ private:
 };
 
 }
+
+/// The statistics of its Datalog program.
+template<::tyr::TaskKind Kind>
+struct fmt::formatter<tyr::planning::SuccessorGenerator<Kind>, char> : ygg::without_format_spec
+{
+    fmt::format_context::iterator format(const tyr::planning::SuccessorGenerator<Kind>& value, fmt::format_context& ctx) const;
+};
 
 #endif

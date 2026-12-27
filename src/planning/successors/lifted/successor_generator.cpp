@@ -37,7 +37,6 @@
 #include <algorithm>
 #include <cassert>
 #include <fmt/ostream.h>
-#include <iostream>
 #include <optional>
 #include <span>
 #include <stdexcept>
@@ -270,7 +269,7 @@ struct SuccessorGenerator<LiftedTag>::Impl
         return binding;
     }
 
-    void print_summary(size_t verbosity) const;
+    [[nodiscard]] std::optional<datalog::ProgramSummary> statistics() const;
     void absorb_statistics(const Impl& worker);
 
     [[nodiscard]] const TaskPtr<LiftedTag>& task() const noexcept { return definition->task; }
@@ -406,13 +405,11 @@ bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(Eva
         [&] { return filter.stop && filter.stop(); });
 }
 
-void SuccessorGenerator<LiftedTag>::Impl::print_summary(size_t verbosity) const
+std::optional<datalog::ProgramSummary> SuccessorGenerator<LiftedTag>::Impl::statistics() const
 {
-    if (verbosity < 1)
-        return;
     auto workspaces = urd::Sequence<const datalog::ProgramWorkspace<LiftedTag>*> {};
     evaluator.evaluations.for_each_slot([&](const Evaluation& evaluation) { workspaces.push_back(&evaluation.workspace); });
-    print_statistics(workspaces, "Successor generator");
+    return summarize(workspaces);
 }
 
 // NOLINTNEXTLINE(readability-make-member-function-const): it writes its first workspace's statistics (through a pointer)

@@ -4,12 +4,15 @@
 #ifndef TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SIW_EVENT_HANDLER_HPP_
 #define TYR_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SIW_EVENT_HANDLER_HPP_
 
+#include "tyr/formalism/planning/formatter.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/iw.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/serialized.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/siw/statistics.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
+#include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
 
+#include <fmt/base.h>
 #include <memory>
 
 namespace tyr::planning::siw
@@ -93,9 +96,9 @@ class DefaultEventHandler : public EventHandlerBase<DefaultEventHandler<Kind>, K
 private:
     friend class EventHandlerBase<DefaultEventHandler<Kind>, Kind>;
 
-    void on_start_search_impl() const {}
+    void on_start_search_impl() const { fmt::print("[SIW] Search started.\n"); }
 
-    void on_start_subsearch_impl(ygg::uint_t subsearch_index) const { static_cast<void>(subsearch_index); }
+    void on_start_subsearch_impl(ygg::uint_t subsearch_index) const { fmt::print("[SIW] Start subsearch: {}\n", subsearch_index); }
 
     void on_end_subsearch_impl(ygg::uint_t subsearch_index, SearchStatus status) const
     {
@@ -106,10 +109,11 @@ private:
     void on_end_search_impl(SearchStatus status, const tyr::planning::Statistics& statistics) const
     {
         static_cast<void>(status);
-        static_cast<void>(statistics);
+        fmt::print("[SIW] Search ended.\n{}\n{}\n", statistics, this->statistics());
     }
 
-    void on_solved_impl(const PlanBuilderView<DeterministicTag, Kind>& plan) const { static_cast<void>(plan); }
+    void on_solved_impl(const PlanBuilderView<DeterministicTag, Kind>& plan) const
+    { fmt::print("[SIW] Plan found.\n[SIW] Plan cost: {}\n[SIW] Plan length: {}\n{}\n", plan.cost(), plan.size(), plan); }
 
 public:
     explicit DefaultEventHandler(size_t verbosity = 0) : EventHandlerBase<DefaultEventHandler<Kind>, Kind>(verbosity) {}

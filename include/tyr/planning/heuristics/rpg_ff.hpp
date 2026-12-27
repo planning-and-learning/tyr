@@ -11,6 +11,7 @@
 #include "tyr/planning/heuristics/heuristic.hpp"
 
 #include <cstddef>
+#include <fmt/base.h>
 #include <memory>
 #include <urd/kinds.hpp>
 #include <urd/store.hpp>
@@ -42,7 +43,7 @@ public:
     ygg::float_t evaluate(const V& state) override;
     [[nodiscard]] HeuristicPtr<Kind, V> make_worker() const override;
     [[nodiscard]] const urd::Set<formalism::ActionRowView>* relaxed_plan() const override;
-    void print_summary(size_t verbosity) const override;
+    fmt::format_context::iterator format_statistics(fmt::format_context& ctx) const override;
     void absorb_statistics(const Heuristic<Kind, V>& worker) override;
 
 private:

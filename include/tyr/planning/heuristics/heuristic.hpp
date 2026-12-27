@@ -11,12 +11,14 @@
 #include "tyr/planning/states/state_view_concepts.hpp"
 
 #include <cstddef>
+#include <fmt/format.h>
 #include <urd/kinds.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
 #include <urd/repr/values/std_set.hpp>
 #include <urd/repr/values/unordered_flat_set.hpp>
 #include <urd/store.hpp>
 #include <yggdrasil/core/config.hpp>
+#include <yggdrasil/formatting/without_format_spec.hpp>
 
 namespace tyr::planning
 {
@@ -57,10 +59,11 @@ public:
     /// not nullptr. Searches decide which actions to prefer from it.
     [[nodiscard]] virtual const urd::Set<formalism::ActionRowView>* relaxed_plan() const { return nullptr; }
 
-    virtual void print_summary([[maybe_unused]] size_t verbosity) const {}
+    /// Writes its statistics (its formatter's): most keep none.
+    virtual fmt::format_context::iterator format_statistics(fmt::format_context& ctx) const { return fmt::format_to(ctx.out(), "[Heuristic] No statistics"); }
 
-    /// Adds the statistics of `worker`, made by make_worker of this heuristic, to the ones print_summary prints.
-    /// ponytail: only hFF implements it; hadd, hmax and LM-cut print worker 0's statistics in a parallel search.
+    /// Adds the statistics of `worker`, made by make_worker of this heuristic, to its statistics.
+    /// ponytail: only hFF implements it; hadd, hmax and LM-cut report worker 0's statistics in a parallel search.
     virtual void absorb_statistics([[maybe_unused]] const Heuristic& worker) {}
 
 protected:
@@ -71,5 +74,13 @@ protected:
 };
 
 }
+
+/// A heuristic's statistics, whichever it is.
+template<::tyr::TaskKind Kind, typename V>
+struct fmt::formatter<tyr::planning::Heuristic<Kind, V>, char> : ygg::without_format_spec
+{
+    fmt::format_context::iterator format(const tyr::planning::Heuristic<Kind, V>& value, fmt::format_context& ctx) const
+    { return value.format_statistics(ctx); }
+};
 
 #endif

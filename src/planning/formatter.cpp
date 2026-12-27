@@ -3,6 +3,7 @@
 
 #include "tyr/formalism/planning/formatter.hpp"
 
+#include "program_statistics.hpp"
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
 #include "tyr/formalism/conjunctive_condition_view.hpp"
@@ -58,6 +59,7 @@
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/states/state_view.hpp"
+#include "tyr/planning/states/storages/ground/state_layout.hpp"
 #include "tyr/planning/states/storages/policies/config.hpp"
 #include "tyr/planning/states/storages/policies/policy.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"
@@ -69,6 +71,7 @@
 #include "tyr/planning/successors/ground/match_tree/nodes/node_view.hpp"
 #include "tyr/planning/successors/ground/match_tree/repository.hpp"
 #include "tyr/planning/successors/schedule_recorder.hpp"
+#include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
 #include "tyr/planning/successors/transition_builder.hpp"
 #include "tyr/planning/successors/transition_view.hpp"
@@ -158,6 +161,22 @@ fmt::format_context::iterator fmt::formatter<tyr::planning::Task<::tyr::GroundTa
                                                                                             fmt::format_context& ctx) const
 { return fmt::format_to(ctx.out(), "{}", value.task()); }
 
+fmt::format_context::iterator fmt::formatter<tyr::planning::StateLayout<::tyr::GroundTag>>::format(const tyr::planning::StateLayout<::tyr::GroundTag>& value,
+                                                                                                   fmt::format_context& ctx) const
+{
+    return fmt::format_to(ctx.out(),
+                          "[Task] Number of fluent variables: {}\n"
+                          "[Task] Static bits per state: {}\n"
+                          "[Task] Fluent bits per state: {}\n"
+                          "[Task] Derived bits per state: {}\n"
+                          "[Task] Numeric bits per state: {}",
+                          value.fluent_infos.size(),
+                          value.static_num_bits,
+                          value.fluent_num_bits,
+                          value.derived_num_bits,
+                          value.numeric_num_bits);
+}
+
 fmt::format_context::iterator fmt::formatter<tyr::planning::Statistics>::format(const tyr::planning::Statistics& value, fmt::format_context& ctx) const
 {
     return fmt::format_to(ctx.out(),
@@ -221,6 +240,31 @@ fmt::format_context::iterator fmt::formatter<tyr::planning::ProgressStatistics>:
                           last.num_pruned());
 }
 
+fmt::format_context::iterator fmt::formatter<tyr::planning::WorkerStatistics>::format(const tyr::planning::WorkerStatistics& value,
+                                                                                      fmt::format_context& ctx) const
+{
+    auto out = fmt::format_to(ctx.out(), "[Search] Worker utilization: {}", value.utilization);
+    for (std::size_t i = 0; i < value.workers.size(); ++i)
+    {
+        const auto& worker = value.workers[i];
+        out = fmt::format_to(out,
+                             "\n[Search] Worker {}: idle={} ns, expanded={}, generated={}, deadends={}, pruned={}, registered={}, state_storage={} bytes"
+                             "\n[Search] Worker {} communication: generated_candidates={}, transferred_candidates={}",
+                             i,
+                             ygg::to_ns(worker.idle_time()),
+                             worker.num_expanded(),
+                             worker.num_generated_successors(),
+                             worker.num_deadends(),
+                             worker.num_pruned(),
+                             worker.num_registered_states(),
+                             worker.state_storage_memory_usage(),
+                             i,
+                             worker.num_generated_candidates(),
+                             worker.num_transferred_candidates());
+    }
+    return out;
+}
+
 namespace
 {
 std::string_view name_of(tyr::planning::SearchStatus status)
@@ -247,6 +291,24 @@ std::string_view name_of(tyr::planning::SearchStatus status)
     }
     throw std::logic_error("name_of(...): unknown search status.");
 }
+}
+
+template<::tyr::TaskKind Kind>
+fmt::format_context::iterator fmt::formatter<tyr::planning::SuccessorGenerator<Kind>>::format(const tyr::planning::SuccessorGenerator<Kind>& value,
+                                                                                              fmt::format_context& ctx) const
+{ return tyr::planning::format_summary(value.statistics(), "Successor generator", ctx); }
+
+template<::tyr::TaskKind Kind>
+fmt::format_context::iterator fmt::formatter<tyr::planning::AxiomEvaluator<Kind>>::format(const tyr::planning::AxiomEvaluator<Kind>& value,
+                                                                                          fmt::format_context& ctx) const
+{ return tyr::planning::format_summary(value.statistics(), "Axiom evaluator", ctx); }
+
+template<::tyr::TaskKind Kind>
+fmt::format_context::iterator fmt::formatter<tyr::planning::StateRepository<Kind>>::format(const tyr::planning::StateRepository<Kind>& value,
+                                                                                           fmt::format_context& ctx) const
+{
+    using State = tyr::planning::State<Kind>;
+    return fmt::format_to(ctx.out(), "[StateRepository] {}: count={}, memory={} bytes", State::name, value.template size<State>(), value.memory_usage());
 }
 
 template<::tyr::TaskKind Kind>
@@ -299,12 +361,18 @@ fmt::format_context::iterator fmt::formatter<::tyr::planning::StateBuilderView<K
                                                                                               fmt::format_context& ctx) const
 { return write_state(value, ctx); }
 
+template struct fmt::formatter<tyr::planning::SuccessorGenerator<::tyr::GroundTag>>;
+template struct fmt::formatter<tyr::planning::AxiomEvaluator<::tyr::GroundTag>>;
+template struct fmt::formatter<tyr::planning::StateRepository<::tyr::GroundTag>>;
 template struct fmt::formatter<tyr::planning::SearchResult<::tyr::GroundTag>>;
 template struct fmt::formatter<tyr::planning::iw::Statistics<::tyr::GroundTag>>;
 template struct fmt::formatter<tyr::planning::siw::Statistics<::tyr::GroundTag>>;
 template struct fmt::formatter<tyr::planning::PlanBuilderView<tyr::DeterministicTag, ::tyr::GroundTag>>;
 template struct fmt::formatter<::tyr::planning::SharedStateBuilderView<::tyr::GroundTag>>;
 template struct fmt::formatter<::tyr::planning::StateBuilderView<::tyr::GroundTag>>;
+template struct fmt::formatter<tyr::planning::SuccessorGenerator<::tyr::LiftedTag>>;
+template struct fmt::formatter<tyr::planning::AxiomEvaluator<::tyr::LiftedTag>>;
+template struct fmt::formatter<tyr::planning::StateRepository<::tyr::LiftedTag>>;
 template struct fmt::formatter<tyr::planning::SearchResult<::tyr::LiftedTag>>;
 template struct fmt::formatter<tyr::planning::iw::Statistics<::tyr::LiftedTag>>;
 template struct fmt::formatter<tyr::planning::siw::Statistics<::tyr::LiftedTag>>;

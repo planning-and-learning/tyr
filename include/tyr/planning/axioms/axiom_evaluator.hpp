@@ -4,14 +4,18 @@
 #ifndef TYR_PLANNING_AXIOMS_AXIOM_EVALUATOR_HPP_
 #define TYR_PLANNING_AXIOMS_AXIOM_EVALUATOR_HPP_
 
+#include "tyr/datalog/statistics/program.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/state_builder.hpp"
 
 #include <concepts>
 #include <cstddef>
+#include <fmt/base.h>
 #include <memory>
+#include <optional>
 #include <urd/elements/pack.hpp>
+#include <yggdrasil/formatting/without_format_spec.hpp>
 
 namespace tyr::planning
 {
@@ -46,8 +50,8 @@ public:
     [[nodiscard]] const TaskPtr<Kind>& task() const noexcept;
 
     /// The statistics of the Datalog program the axioms are evaluated by (a lifted one's; a ground one keeps none).
-    void print_summary(size_t verbosity) const;
-    /// Adds the statistics of `worker`, made by make_worker of this evaluator, to the ones print_summary prints.
+    [[nodiscard]] std::optional<datalog::ProgramSummary> statistics() const;
+    /// Adds the statistics of `worker`, made by make_worker of this evaluator, to its statistics.
     void absorb_statistics(const AxiomEvaluator& worker);
 
 private:
@@ -58,5 +62,12 @@ extern template class AxiomEvaluator<GroundTag>;
 extern template class AxiomEvaluator<LiftedTag>;
 
 }
+
+/// The statistics of its Datalog program.
+template<::tyr::TaskKind Kind>
+struct fmt::formatter<tyr::planning::AxiomEvaluator<Kind>, char> : ygg::without_format_spec
+{
+    fmt::format_context::iterator format(const tyr::planning::AxiomEvaluator<Kind>& value, fmt::format_context& ctx) const;
+};
 
 #endif

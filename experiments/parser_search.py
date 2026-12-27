@@ -28,6 +28,19 @@ WORKER_COMMUNICATION_STATISTICS = re.compile(
     re.MULTILINE,
 )
 
+REPOSITORY_STATISTICS = re.compile(r"^\[Repository\] (\w+): count=(\d+), memory=(\d+) bytes$", re.MULTILINE)
+# The record types whose counts have a property of their own.
+REPOSITORY_COUNTS = {
+    "num_objects": "Object",
+    "num_fluent_atoms": "AtomGroundFluent",
+    "num_derived_atoms": "AtomGroundDerived",
+    "num_fluent_fterms": "FunctionTermGroundFluent",
+}
+# The blocks that states are packed into.
+BITS_PER_BLOCK = 32
+
+SEARCH_RESULT_PLAN = re.compile(rf"^SearchResult\(status=\w+, plan_length=(\d+), plan_cost={FLOAT}\)$", re.MULTILINE)
+
 # Lab run properties: a mapping from attribute names to the untyped values Lab stores.
 # Lab run properties: values of whatever type each pattern or function stored.
 Props = MutableMapping[str, Any]
@@ -178,6 +191,12 @@ def add_total_time_s(_content: str, props: Props) -> None:
         props["total_time_s"] = props["total_time_ns"] / 1_000_000_000
 
 
+def add_time_before_search_s(_content: str, props: Props) -> None:
+    """Convert the time until the search started to seconds."""
+    if "time_before_search_ns" in props:
+        props["time_before_search_s"] = props["time_before_search_ns"] / 1_000_000_000
+
+
 def add_preprocessing_time_s(_content: str, props: Props) -> None:
     """Derive the time spent before the search, in seconds."""
     if "total_time_ns" in props and "search_time_ns" in props:
@@ -194,6 +213,14 @@ def add_memory_mb(_content: str, props: Props) -> None:
     """Convert the peak memory usage to megabytes."""
     if "peak_memory_usage_bytes" in props:
         props["memory_mb"] = props["peak_memory_usage_bytes"] / 1_000_000
+
+
+def add_plan_of_result(content: str, props: Props) -> None:
+    """Take the length and the cost of the plan from the search's result where its log has no plan (IW's)."""
+    match = SEARCH_RESULT_PLAN.search(content)
+    if match:
+        props.setdefault("length", int(match.group(1)))
+        props.setdefault("cost", float(match.group(2)))
 
 
 def add_coverage(_content: str, props: Props) -> None:
@@ -224,6 +251,33 @@ SEARCH_PATTERNS: tuple[tuple[str, str, type[float | int | str]], ...] = (
     ("state_ownership", r"\[INPUT\] State ownership: (distributed|shared)", str),
     ("dist_hash_mode", r"\[INPUT\] Distribution hash mode: (random|lmcut)", str),
     ("layer_synchronization", r"\[INPUT\] Layer synchronization: (barrier|none)", str),
+    ("num_distributed_search_workers", r"\[INPUT\] Num distributed search workers: (\d+)", int),
+    ("random_seed", r"\[INPUT\] Random seed: (\d+)", int),
+    ("shuffle_successors", r"\[INPUT\] Shuffle successors: ([01])", int),
+    ("instantiate_ground_task", r"\[INPUT\] Instantiate ground task: ([01])", int),
+    ("disable_invariant_synthesis", r"\[INPUT\] Disable invariant synthesis: ([01])", int),
+    ("disable_goal_relevance", r"\[INPUT\] Disable goal relevance: ([01])", int),
+    ("disable_rule_splitting", r"\[INPUT\] Disable rule splitting: ([01])", int),
+    ("heuristic_type", r"\[INPUT\] Heuristic type: (\S+)", str),
+    ("heuristic_cost_type", r"\[INPUT\] Heuristic cost type: (unit|general)", str),
+    ("search_cost_type", r"\[INPUT\] Search cost type: (unit|general)", str),
+    ("use_preferred_actions", r"\[INPUT\] Use preferred actions: ([01])", int),
+    ("verbosity", r"\[INPUT\] Verbosity: (\d+)", int),
+    # The limits: absent where there is none.
+    ("max_time_s", r"\[INPUT\] Max time in seconds: (\d+)", int),
+    ("max_arity", r"\[INPUT\] Max arity: (\d+)", int),
+    ("max_num_states", r"\[INPUT\] Max num states: (\d+)", int),
+    ("max_num_subsearches", r"\[INPUT\] Max num subsearches: (\d+)", int),
+    ("search_status", r"SearchResult\(status=(\w+)", str),
+    ("solution_arity", r"\[IW\] Solution arity: (\d+)", int),
+    ("maximum_effective_width", r"\[SIW\] Maximum effective width: (\d+)", int),
+    ("average_effective_width", rf"\[SIW\] Average effective width: {FLOAT}", float),
+    ("num_solved_subsearches", r"\[SIW\] Number of solved subsearches: (\d+)", int),
+    ("num_fluent_variables", r"\[Task\] Number of fluent variables: (\d+)", int),
+    ("static_bits_per_state", r"\[Task\] Static bits per state: (\d+)", int),
+    ("fluent_bits_per_state", r"\[Task\] Fluent bits per state: (\d+)", int),
+    ("derived_bits_per_state", r"\[Task\] Derived bits per state: (\d+)", int),
+    ("numeric_bits_per_state", r"\[Task\] Numeric bits per state: (\d+)", int),
     ("search_time_ms", r"\[Search\] Search time: (\d+) ms", int),
     ("search_time_ns", r"\[Search\] Search time: \d+ ms \((\d+) ns\)", int),
     ("idle_time_ms", r"\[Search\] Idle worker time: (\d+) ms", int),
@@ -261,22 +315,46 @@ SEARCH_PATTERNS: tuple[tuple[str, str, type[float | int | str]], ...] = (
     ),
     ("num_deadends_until_last_snapshot", r"\[Search\] Number of deadend states at last snapshot: (\d+)", int),
     ("num_pruned_until_last_snapshot", r"\[Search\] Number of pruned states at last snapshot: (\d+)", int),
+    ("peak_memory_usage_before_search_bytes", r"\[Task\] Peak memory usage before search: (\d+) bytes", int),
+    ("time_before_search_ns", r"\[Task\] Time before search: \d+ ms \((\d+) ns\)", int),
     ("total_time_ms", r"\[Total\] Total time: (\d+) ms", int),
     ("total_time_ns", r"\[Total\] Total time: \d+ ms \((\d+) ns\)", int),
-    ("num_fluent_atoms", r"\[Total\] Number of fluent atoms: (\d+)", int),
-    ("num_derived_atoms", r"\[Total\] Number of derived atoms: (\d+)", int),
-    ("num_fluent_fterms", r"\[Total\] Number of fluent fterms: (\d+)", int),
-    ("action_bindings_memory_usage_bytes", r"\[Total\] Action bindings memory usage: (\d+) bytes", int),
-    ("predicate_bindings_memory_usage_bytes", r"\[Total\] Predicate bindings memory usage: (\d+) bytes", int),
-    ("axiom_bindings_memory_usage_bytes", r"\[Total\] Axiom bindings memory usage: (\d+) bytes", int),
-    ("function_bindings_memory_usage_bytes", r"\[Total\] Function bindings memory usage: (\d+) bytes", int),
-    ("states_memory_usage_bytes", r"\[Total\] States memory usage: (\d+) bytes", int),
-    ("retained_plan_states_memory_usage_bytes", r"\[Total\] Retained plan states memory usage: (\d+) bytes", int),
+    ("num_stored_states", r"\[StateRepository\] \w+: count=(\d+), memory=\d+ bytes", int),
+    ("states_memory_usage_bytes", r"\[StateRepository\] \w+: count=\d+, memory=(\d+) bytes", int),
     ("peak_memory_usage_bytes", r"\[Total\] Peak memory usage: (\d+) bytes", int),
     ("unsolvable", r"(Task is unsolvable!)", str),
     ("invalid", r"(Plan invalid)", str),
-    ("num_objects", r"\[Total\] Number of objects: (\d+)", int),
 )
+
+
+def rename_retained_plan_states(_content: str, props: Props) -> None:
+    """Name the stored states after what they are: workers searching in parallel keep only the plan's here."""
+    if props.get("num_shared_search_workers", 1) > 1 and "states_memory_usage_bytes" in props:
+        props["retained_plan_states_memory_usage_bytes"] = props.pop("states_memory_usage_bytes")
+        props["num_retained_plan_states"] = props.pop("num_stored_states")
+
+
+def parse_repository(content: str, props: Props) -> None:
+    """Store how many records of each type the repository holds and their memory, by type; it reports no empty type."""
+    rows = REPOSITORY_STATISTICS.findall(content)
+    if not rows:
+        return
+    counts = {name: int(count) for name, count, _ in rows}
+    memory = {name: int(num_bytes) for name, _, num_bytes in rows}
+    props["repository_num_records_by_type"] = counts
+    props["repository_memory_usage_bytes_by_type"] = memory
+    props["repository_memory_usage_bytes"] = sum(memory.values())
+    for name, record_type in REPOSITORY_COUNTS.items():
+        props[name] = counts.get(record_type, 0)
+
+
+def add_packed_state_bytes(_content: str, props: Props) -> None:
+    """Derive the size of a densely packed ground state: fluent and derived bits in whole blocks each, and numbers."""
+    names = ("fluent_bits_per_state", "derived_bits_per_state", "numeric_bits_per_state")
+    if all(name in props for name in names):
+        fluent, derived, numeric = (props[name] for name in names)
+        blocks = math.ceil(fluent / BITS_PER_BLOCK) + math.ceil(derived / BITS_PER_BLOCK)
+        props["packed_state_bytes"] = (blocks * BITS_PER_BLOCK + numeric) // 8
 
 
 class SearchParser(Parser):
@@ -284,7 +362,6 @@ class SearchParser(Parser):
 
     Example log excerpt::
 
-        [Total] Number of objects: 4
         [GBFS] Search started.
         [GBFS] Start node h_value: 3
         [GBFS] New best h_value: 2 with num expanded states 3 and num generated successors 5 (0 ms)
@@ -303,6 +380,7 @@ class SearchParser(Parser):
 
         ...
 
+        [Repository] Object: count=4, memory=25392 bytes
         [Total] Peak memory usage: 513306624 bytes
         [Total] Total time: 4 ms (4424855 ns)
     """
@@ -313,6 +391,9 @@ class SearchParser(Parser):
         for name, regex, value_type in SEARCH_PATTERNS:
             self.add_pattern(name, regex, "run.log", value_type)
 
+        self.add_function(rename_retained_plan_states)
+        self.add_function(parse_repository)
+        self.add_function(add_packed_state_bytes)
         self.add_function(process_invalid)
         self.add_function(process_unsolvable)
         self.add_function(add_search_time_s)
@@ -322,9 +403,11 @@ class SearchParser(Parser):
         self.add_function(parse_worker_statistics)
         self.add_function(parse_communication_statistics)
         self.add_function(add_total_time_s)
+        self.add_function(add_time_before_search_s)
         self.add_function(add_preprocessing_time_s)
         self.add_function(add_search_time_ms_per_expanded)
         self.add_function(add_memory_mb)
+        self.add_function(add_plan_of_result)
         self.add_function(add_coverage)
 
     @staticmethod
@@ -344,6 +427,34 @@ class SearchParser(Parser):
             "state_ownership",
             "dist_hash_mode",
             "layer_synchronization",
+            "num_distributed_search_workers",
+            "random_seed",
+            "shuffle_successors",
+            "instantiate_ground_task",
+            "disable_invariant_synthesis",
+            "disable_goal_relevance",
+            "disable_rule_splitting",
+            "heuristic_type",
+            "heuristic_cost_type",
+            "search_cost_type",
+            "use_preferred_actions",
+            "max_time_s",
+            "max_arity",
+            "max_num_states",
+            "max_num_subsearches",
+            "search_status",
+            "solution_arity",
+            "maximum_effective_width",
+            Attribute("average_effective_width", function=arithmetic_mean, digits=2),
+            "num_solved_subsearches",
+            "num_fluent_variables",
+            "static_bits_per_state",
+            "fluent_bits_per_state",
+            "derived_bits_per_state",
+            "numeric_bits_per_state",
+            "packed_state_bytes",
+            Attribute("time_before_search_s", function=geometric_mean, digits=2),
+            Attribute("peak_memory_usage_before_search_bytes", function=geometric_mean),
             Attribute("search_time_s", function=geometric_mean, digits=2),
             Attribute("idle_time_s", function=arithmetic_mean, digits=2),
             Attribute("worker_utilization", function=arithmetic_mean, min_wins=False, digits=3),
@@ -368,10 +479,10 @@ class SearchParser(Parser):
             "num_derived_atoms",
             "num_fluent_fterms",
             "num_objects",
-            Attribute("action_bindings_memory_usage_bytes", function=geometric_mean),
-            Attribute("predicate_bindings_memory_usage_bytes", function=geometric_mean),
-            Attribute("axiom_bindings_memory_usage_bytes", function=geometric_mean),
-            Attribute("function_bindings_memory_usage_bytes", function=geometric_mean),
+            Attribute("repository_memory_usage_bytes", function=geometric_mean),
+            "num_stored_states",
+            "num_retained_plan_states",
+            "num_queue_pops",
             Attribute("states_memory_usage_bytes", function=geometric_mean),
             Attribute("retained_plan_states_memory_usage_bytes", function=geometric_mean),
             Attribute("search_state_storage_memory_usage_bytes", function=geometric_mean),

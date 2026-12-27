@@ -23,7 +23,7 @@ namespace tyr::planning
 ///   evaluate(node, filter)                    what applicable_actions evaluates (lifted: the program's facts)
 ///   for_each_applicable_action_binding(node, filter, callback)   over the evaluated actions
 ///   transition_binding(binding)
-///   print_summary(verbosity)
+///   statistics()
 /// and the members definition (task, temporal) and evaluator (transitions, axioms); its TransitionPolicy's admit(impl,
 /// binding) says whether check_action_binding goes on to the condition and the effects (none), or what it returns.
 
@@ -117,8 +117,8 @@ bool SuccessorGenerator<Kind>::for_each_applicable_action_binding(const Applicab
 }
 
 template<TaskKind Kind>
-void SuccessorGenerator<Kind>::print_summary(size_t verbosity) const
-{ m_impl->print_summary(verbosity); }
+std::optional<datalog::ProgramSummary> SuccessorGenerator<Kind>::statistics() const
+{ return m_impl->statistics(); }
 
 template<TaskKind Kind>
 void SuccessorGenerator<Kind>::absorb_statistics(const SuccessorGenerator& worker)

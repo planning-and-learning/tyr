@@ -183,8 +183,8 @@ const urd::Set<formalism::ActionRowView>* FFRPGHeuristic<Kind, V>::relaxed_plan(
 { return &m_impl->relaxed_plan(); }
 
 template<TaskKind Kind, typename V>
-void FFRPGHeuristic<Kind, V>::print_summary(size_t verbosity) const
-{ m_impl->print_summary(verbosity); }
+fmt::format_context::iterator FFRPGHeuristic<Kind, V>::format_statistics(fmt::format_context& ctx) const
+{ return m_impl->format_statistics(ctx); }
 
 template<TaskKind Kind, typename V>
 void FFRPGHeuristic<Kind, V>::absorb_statistics(const Heuristic<Kind, V>& worker)

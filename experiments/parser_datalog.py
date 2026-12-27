@@ -10,6 +10,7 @@ from typing import Any
 from lab.parser import Parser
 from lab.reports import Attribute, geometric_mean
 
+DECIMAL = r"(\d+(?:\.\d+)?(?:e[-+]?\d+)?)"
 RE_SECTION = re.compile(r"^\[(?P<name>[^\]]+)\]\s+Summary$")
 
 # ProgramStatistics
@@ -17,7 +18,7 @@ RE_PROG_N_EXEC = re.compile(r"^\[ProgramStatistics\]\s+N_exec\s*=\s*(?P<v>\d+)\s
 RE_PROG_T_SEQ = re.compile(r"^\[ProgramStatistics\]\s+T_seq\s*=\s*(?P<ms>\d+)\s*ms\s*.*$")
 RE_PROG_T_PAR = re.compile(r"^\[ProgramStatistics\]\s+T_par\s*=\s*(?P<ms>\d+)\s*ms\s*.*$")
 RE_PROG_T_TOT = re.compile(r"^\[ProgramStatistics\]\s+T_tot\s*=\s*(?P<ms>\d+)\s*ms\s*.*$")
-RE_PROG_T_AVG = re.compile(r"^\[ProgramStatistics\]\s+T_avg\s*=\s*(?P<us>\d+)\s*us\s*.*$")
+RE_PROG_T_AVG = re.compile(rf"^\[ProgramStatistics\]\s+T_avg\s*=\s*{DECIMAL}\s*us\s*.*$")
 RE_PROG_PF = re.compile(r"^\[ProgramStatistics\]\s+PF\s*=\s*(?P<v>[0-9]*\.?[0-9]+)\s*.*$")
 
 # AggregatedRuleStatistics
@@ -29,7 +30,10 @@ RE_RULE_T_TOT = re.compile(r"^\[AggregatedRuleStatistics\]\s+T_tot\s*=\s*(?P<ms>
 RE_RULE_T_TOT_MIN = re.compile(r"^\[AggregatedRuleStatistics\]\s+T_tot_min\s*=\s*(?P<ms>\d+)\s*ms\s*.*$")
 RE_RULE_T_TOT_MAX = re.compile(r"^\[AggregatedRuleStatistics\]\s+T_tot_max\s*=\s*(?P<ms>\d+)\s*ms\s*.*$")
 RE_RULE_T_TOT_MED = re.compile(r"^\[AggregatedRuleStatistics\]\s+T_tot_med\s*=\s*(?P<ms>\d+)\s*ms\s*.*$")
-RE_RULE_T_AVG = re.compile(r"^\[AggregatedRuleStatistics\]\s+T_avg\s*=\s*(?P<us>\d+)\s*us\s*.*$")
+RE_RULE_T_AVG_MIN = re.compile(r"^\[AggregatedRuleStatistics\]\s+T_avg_min\s*=\s*(?P<us>\d+)\s*us\s*.*$")
+RE_RULE_T_AVG_MAX = re.compile(r"^\[AggregatedRuleStatistics\]\s+T_avg_max\s*=\s*(?P<us>\d+)\s*us\s*.*$")
+RE_RULE_T_AVG_MED = re.compile(r"^\[AggregatedRuleStatistics\]\s+T_avg_med\s*=\s*(?P<us>\d+)\s*us\s*.*$")
+RE_RULE_T_AVG = re.compile(rf"^\[AggregatedRuleStatistics\]\s+T_avg\s*=\s*{DECIMAL}\s*us\s*.*$")
 RE_RULE_PF = re.compile(r"^\[AggregatedRuleStatistics\]\s+PF\s*=\s*(?P<v>[0-9]*\.?[0-9]+)\s*.*$")
 RE_RULE_SKEW_TOT = re.compile(r"^\[AggregatedRuleStatistics\]\s+T_tot_skew\s*=\s*(?P<v>[0-9]*\.?[0-9]+)\s*.*$")
 RE_RULE_SKEW_AVG = re.compile(r"^\[AggregatedRuleStatistics\]\s+T_avg_skew\s*=\s*(?P<v>[0-9]*\.?[0-9]+)\s*.*$")
@@ -54,7 +58,7 @@ STATISTICS: tuple[tuple[re.Pattern[str], str, Callable[[str], int | float]], ...
     (RE_PROG_T_SEQ, "prog_t_seq_ms", int),
     (RE_PROG_T_PAR, "prog_t_par_ms", int),
     (RE_PROG_T_TOT, "prog_t_tot_ms", int),
-    (RE_PROG_T_AVG, "prog_t_avg_us", int),
+    (RE_PROG_T_AVG, "prog_t_avg_us", float),
     (RE_PROG_PF, "prog_pf", float),
     (RE_RULE_N_EXEC, "rule_n_exec", int),
     (RE_RULE_N_SAMPLES, "rule_n_samples", int),
@@ -64,7 +68,10 @@ STATISTICS: tuple[tuple[re.Pattern[str], str, Callable[[str], int | float]], ...
     (RE_RULE_T_TOT_MIN, "rule_t_tot_min_ms", int),
     (RE_RULE_T_TOT_MAX, "rule_t_tot_max_ms", int),
     (RE_RULE_T_TOT_MED, "rule_t_tot_med_ms", int),
-    (RE_RULE_T_AVG, "rule_t_avg_us", int),
+    (RE_RULE_T_AVG, "rule_t_avg_us", float),
+    (RE_RULE_T_AVG_MIN, "rule_t_avg_min_us", int),
+    (RE_RULE_T_AVG_MAX, "rule_t_avg_max_us", int),
+    (RE_RULE_T_AVG_MED, "rule_t_avg_med_us", int),
     (RE_RULE_PF, "rule_pf", float),
     (RE_RULE_SKEW_TOT, "rule_skew_tot", float),
     (RE_RULE_SKEW_AVG, "rule_skew_avg", float),
@@ -164,7 +171,7 @@ class DatalogParser(Parser):
         [AggregatedRuleWorkerStatistics] N_gen  =           0 | generated rules
         [AggregatedRuleWorkerStatistics] N_rej  =           0 | rejected rules
         [AggregatedRuleWorkerStatistics] OA     =        1.00 | overapproximation ratio (N_gen / (N_gen - N_rej))
-        [FFRPGHeuristic] Summary
+        [RPGHeuristic] Summary
         [ProgramStatistics] N_exec =          7    | executions
         [ProgramStatistics] T_seq  =       1478 ms | sequential time
         [ProgramStatistics] T_par  =       4296 ms | parallel time
@@ -217,6 +224,9 @@ class DatalogParser(Parser):
             "succgen_rule_t_tot_min_ms",
             "succgen_rule_t_tot_max_ms",
             "succgen_rule_t_tot_med_ms",
+            "succgen_rule_t_avg_min_us",
+            "succgen_rule_t_avg_max_us",
+            "succgen_rule_t_avg_med_us",
             "succgen_rule_skew_tot",
             "succgen_rule_skew_avg",
             "succgen_rule_worker_n_exec",
@@ -239,6 +249,9 @@ class DatalogParser(Parser):
             "axiom_rule_t_tot_min_ms",
             "axiom_rule_t_tot_max_ms",
             "axiom_rule_t_tot_med_ms",
+            "axiom_rule_t_avg_min_us",
+            "axiom_rule_t_avg_max_us",
+            "axiom_rule_t_avg_med_us",
             "axiom_rule_skew_tot",
             "axiom_rule_skew_avg",
             "axiom_rule_worker_n_exec",
@@ -261,6 +274,9 @@ class DatalogParser(Parser):
             "ff_rule_t_tot_min_ms",
             "ff_rule_t_tot_max_ms",
             "ff_rule_t_tot_med_ms",
+            "ff_rule_t_avg_min_us",
+            "ff_rule_t_avg_max_us",
+            "ff_rule_t_avg_med_us",
             "ff_rule_skew_tot",
             "ff_rule_skew_avg",
             "ff_rule_worker_n_exec",

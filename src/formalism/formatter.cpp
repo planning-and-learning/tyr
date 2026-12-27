@@ -11,16 +11,44 @@
 #include "tyr/formalism/unification/substitution.hpp"
 #include "tyr/formalism/variable_dependency_graph.hpp"
 
+#include <boost/mp11/algorithm.hpp>
 #include <concepts>
 #include <cstddef>
 #include <fmt/format.h>
 #include <fmt/ranges.h>
+#include <string_view>
+#include <type_traits>
 #include <urd/dot.hpp>
 #include <urd/format.hpp>
 #include <urd/out_of_line_instantiations.hpp>
 #include <variant>
 #include <yggdrasil/formalism/formatter.hpp>
 #include <yggdrasil/formatting/cista_formatters.hpp>
+
+fmt::format_context::iterator fmt::formatter<tyr::formalism::Repository>::format(const tyr::formalism::Repository& value, fmt::format_context& context) const
+{
+    using Repository = tyr::formalism::Repository;
+    using Types = boost::mp11::mp_append<Repository::SymbolTypes, boost::mp11::mp_transform<ygg::Row, Repository::RelationTypes>>;
+    auto out = context.out();
+    auto separator = std::string_view {};
+    boost::mp11::mp_for_each<boost::mp11::mp_transform<std::type_identity, Types>>(
+        [&]<typename T>(std::type_identity<T>)
+        {
+            auto count = std::size_t { 0 };
+            auto memory = std::size_t { 0 };
+            for (const auto* layer = &value; layer; layer = layer->parent())
+            {
+                count += layer->template own_size<T>();
+                memory += layer->template memory_usage<T>();
+            }
+            if (count > 0)
+            {
+                out = fmt::format_to(out, "{}[Repository] {}: count={}, memory={} bytes", separator, T::name, count, memory);
+                separator = "\n";
+            }
+        });
+    return out;
+}
 
 fmt::format_context::iterator fmt::formatter<tyr::formalism::ParameterPosition>::format(const tyr::formalism::ParameterPosition& value,
                                                                                         fmt::format_context& context) const

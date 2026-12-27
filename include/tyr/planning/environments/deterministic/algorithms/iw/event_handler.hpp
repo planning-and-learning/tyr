@@ -9,6 +9,7 @@
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 
+#include <fmt/base.h>
 #include <memory>
 
 namespace tyr::planning::iw
@@ -102,7 +103,7 @@ private:
 
     void on_start_search_impl(ygg::uint_t max_arity) const { static_cast<void>(max_arity); }
 
-    void on_start_arity_impl(ygg::uint_t arity) const { static_cast<void>(arity); }
+    void on_start_arity_impl(ygg::uint_t arity) const { fmt::print("[IW] Start arity: {}\n", arity); }
 
     void on_end_arity_impl(ygg::uint_t arity, SearchStatus status) const
     {
@@ -113,7 +114,7 @@ private:
     void on_end_search_impl(tyr::planning::SearchStatus status, const tyr::planning::Statistics& statistics) const
     {
         static_cast<void>(status);
-        static_cast<void>(statistics);
+        fmt::print("[IW] Search ended.\n{}\n{}\n", statistics, this->statistics());
     }
 
     void on_solved_impl(ygg::uint_t arity) const { static_cast<void>(arity); }

@@ -159,12 +159,8 @@ void AxiomEvaluator<Kind>::extend(StateBuilder<Kind>& state_builder, const State
 }
 
 template<TaskKind Kind>
-void AxiomEvaluator<Kind>::print_summary(size_t verbosity) const
-{
-    if (verbosity < 1 || !m_impl->evaluator.workspace)
-        return;
-    print_statistics(*m_impl->evaluator.workspace, "Axiom evaluator");
-}
+std::optional<datalog::ProgramSummary> AxiomEvaluator<Kind>::statistics() const
+{ return m_impl->evaluator.workspace ? summarize(*m_impl->evaluator.workspace) : std::nullopt; }
 
 template<TaskKind Kind>
 void AxiomEvaluator<Kind>::absorb_statistics(const AxiomEvaluator& worker)

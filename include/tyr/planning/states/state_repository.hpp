@@ -22,6 +22,7 @@
 #include <boost/mp11/detail/mp_list.hpp>
 #include <concepts>
 #include <cstddef>
+#include <fmt/base.h>
 #include <memory>
 #include <stdexcept>
 #include <tuple>
@@ -43,6 +44,7 @@
 #include <yggdrasil/formalism/nested.hpp>
 #include <yggdrasil/formalism/part_instantiations.hpp>
 #include <yggdrasil/formalism/symbol_repository.hpp>
+#include <yggdrasil/formatting/without_format_spec.hpp>
 
 namespace tyr::planning
 {
@@ -261,6 +263,13 @@ extern template class StateRepository<GroundTag>;
 extern template class StateRepository<LiftedTag>;
 
 }
+
+/// How many states a repository holds and the memory of these, their storages included.
+template<::tyr::TaskKind Kind>
+struct fmt::formatter<tyr::planning::StateRepository<Kind>, char> : ygg::without_format_spec
+{
+    fmt::format_context::iterator format(const tyr::planning::StateRepository<Kind>& value, fmt::format_context& ctx) const;
+};
 
 // The keyed members of the repositories' parts (their states and their storages' pools), instantiated once, in
 // src/planning/state_repository.cpp (brokkr's include rule I7).

@@ -9,6 +9,7 @@ import pytest
 pytest.importorskip("lab")
 
 from experiments import run_search
+from experiments.parser_datalog import DatalogParser
 from experiments.parser_lmcut import LMCutParser
 from experiments.parser_powerlifted import PowerliftedParser
 from experiments.parser_search import SearchParser
@@ -186,12 +187,94 @@ def test_default_output_separates_planners() -> None:
     assert run_search.default_output_dir(astar, how_config) != run_search.default_output_dir(gbfs, how_config)
 
 
+def test_search_parser_reads_the_inputs_the_widths_and_the_state_layout(tmp_path: Path) -> None:
+    (tmp_path / "run.log").write_text(
+        """[INPUT] Instantiate ground task: 1
+[INPUT] Max time in seconds: none
+[INPUT] Heuristic type: rpg_ff
+[INPUT] Max arity: 2
+[Task] Number of fluent variables: 11
+[Task] Static bits per state: 24
+[Task] Fluent bits per state: 33
+[Task] Derived bits per state: 1
+[Task] Numeric bits per state: 128
+[SIW] Maximum effective width: 2
+[SIW] Average effective width: 1.5
+[SIW] Number of solved subsearches: 8
+SearchResult(status=SOLVED, plan_length=31, plan_cost=31)
+""",
+        encoding="utf-8",
+    )
+    props: dict[str, object] = {}
+
+    SearchParser().parse(tmp_path, props)
+
+    assert props["instantiate_ground_task"] == 1
+    assert "max_time_s" not in props
+    assert props["heuristic_type"] == "rpg_ff"
+    assert props["max_arity"] == 2
+    assert props["num_fluent_variables"] == 11
+    assert props["static_bits_per_state"] == 24
+    assert props["packed_state_bytes"] == 4 * (2 + 1) + 16
+    assert props["maximum_effective_width"] == 2
+    assert props["average_effective_width"] == 1.5
+    assert props["num_solved_subsearches"] == 8
+    assert props["search_status"] == "SOLVED"
+    assert props["length"] == 31
+    assert props["cost"] == 31
+    assert props["coverage"] == 1
+
+
+def test_search_parser_reads_the_states_memory_of_one_worker(tmp_path: Path) -> None:
+    (tmp_path / "run.log").write_text(
+        "[INPUT] Num shared search workers: 1\n[StateRepository] StateGround: count=7, memory=300 bytes\n",
+        encoding="utf-8",
+    )
+    props: dict[str, object] = {}
+
+    SearchParser().parse(tmp_path, props)
+
+    assert props["states_memory_usage_bytes"] == 300
+    assert "retained_plan_states_memory_usage_bytes" not in props
+
+
+def test_datalog_parser_reads_each_component_s_summary(tmp_path: Path) -> None:
+    (tmp_path / "run.log").write_text(
+        """[Successor generator] Summary
+[ProgramStatistics] N_exec =         69    | executions
+[ProgramStatistics] T_avg  = 10.77536231884058 us | average time
+[AggregatedRuleStatistics] T_avg      = 1.3074534161490683 us | average time
+[AggregatedRuleStatistics] T_avg_min  =          1 us | minimum average time
+[AggregatedRuleStatistics] T_avg_max  =         86 us | maximum average time
+[AggregatedRuleStatistics] T_avg_med  =         30 us | median average time
+[Axiom evaluator] No statistics
+[RPGHeuristic] Summary
+[ProgramStatistics] N_exec =          7    | executions
+[ProgramStatistics] T_avg  =          0 us | average time
+""",
+        encoding="utf-8",
+    )
+    props: dict[str, object] = {}
+
+    DatalogParser().parse(tmp_path, props)
+
+    assert props["succgen_prog_n_exec"] == 69
+    assert props["succgen_prog_t_avg_us"] == pytest.approx(10.77536231884058)
+    assert props["succgen_rule_t_avg_us"] == pytest.approx(1.3074534161490683)
+    assert [props[f"succgen_rule_t_avg_{name}_us"] for name in ("min", "max", "med")] == [1, 86, 30]
+    assert "axiom_prog_n_exec" not in props
+    assert props["ff_prog_n_exec"] == 7
+    assert props["ff_prog_t_avg_us"] == 0
+
+
 def test_search_parser_reads_parallel_statistics(tmp_path: Path) -> None:
     (tmp_path / "run.log").write_text(
         """[INPUT] Num shared search workers: 2
 [INPUT] State ownership: shared
 [INPUT] Distribution hash mode: random
 [INPUT] Layer synchronization: barrier
+[Task] Peak memory usage before search: 2000 bytes
+[Task] Time before search: 20 ms (20000000 ns)
 [GBFS] Start node h_value: 3.5
 [GBFS] Plan cost: 1.25e+1
 [GBFS] Plan length: 3
@@ -223,7 +306,9 @@ state_storage=400 bytes
 [Search] Number of transferred candidates at last snapshot: 39
 [Search] Number of deadend states at last snapshot: 1
 [Search] Number of pruned states at last snapshot: 4
-[Total] Retained plan states memory usage: 200 bytes
+[Repository] Object: count=12, memory=25552 bytes
+[Repository] AtomGroundFluent: count=36, memory=18944 bytes
+[StateRepository] StateLifted: count=4, memory=200 bytes
 [Total] Peak memory usage: 3000 bytes
 [Total] Total time: 120 ms (120000000 ns)
 """,
@@ -251,6 +336,15 @@ state_storage=400 bytes
     assert props["num_registered_states"] == 65
     assert props["search_state_storage_memory_usage_bytes"] == 1000
     assert props["search_function_bindings_memory_usage_bytes"] == 104
+    assert props["num_objects"] == 12
+    assert props["repository_num_records_by_type"] == {"Object": 12, "AtomGroundFluent": 36}
+    assert props["repository_memory_usage_bytes"] == 44496
+    assert props["num_retained_plan_states"] == 4
+    assert props["peak_memory_usage_before_search_bytes"] == 2000
+    assert props["time_before_search_ns"] == 20_000_000
+    assert props["peak_memory_usage_bytes"] == 3000
+    assert props["num_fluent_atoms"] == 36
+    assert props["num_derived_atoms"] == 0
     assert props["worker_idle_time_ns"] == [25_000_000, 50_000_000]
     assert props["worker_num_expanded"] == [25, 15]
     assert props["worker_num_generated_successors"] == [40, 30]
@@ -266,6 +360,7 @@ state_storage=400 bytes
     assert props["num_deadends_until_last_snapshot"] == 1
     assert props["num_pruned_until_last_snapshot"] == 4
     assert props["retained_plan_states_memory_usage_bytes"] == 200
+    assert "states_memory_usage_bytes" not in props
 
 
 def test_search_parser_rejects_incomplete_worker_statistics(tmp_path: Path) -> None:

@@ -17,7 +17,7 @@
 #include <cassert>
 #include <chrono>
 #include <cstdint>
-#include <iostream>
+#include <fmt/format.h>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -132,7 +132,7 @@ struct LMCutImplementation :
     ~LMCutImplementation() = default;
     template<typename V>
     ygg::float_t evaluate(const V& state);
-    void print_summary(size_t verbosity) const;
+    fmt::format_context::iterator format_statistics(fmt::format_context& ctx) const;
 
 private:
     /// How often the evaluations ran h^max, and the time they spent in it and in the three parts of every cut.
@@ -464,20 +464,26 @@ void LMCutImplementation<Kind>::extract_cut()
 }
 
 template<TaskKind Kind>
-void LMCutImplementation<Kind>::print_summary(size_t verbosity) const
+fmt::format_context::iterator LMCutImplementation<Kind>::format_statistics(fmt::format_context& ctx) const
 {
-    Base::print_summary(verbosity);
-    if (verbosity < 1)
-        return;
-
-    const auto print_time = [](std::string_view name, std::chrono::nanoseconds time)
-    { std::cout << "[LMCut] " << name << " time: " << ygg::to_ms(time) << " ms (" << ygg::to_ns(time) << " ns)\n"; };
-    std::cout << "[LMCut] Number of evaluations: " << m_statistics.num_evaluations << '\n';
-    std::cout << "[LMCut] Number of hmax runs: " << m_statistics.num_hmax_runs << '\n';
-    print_time("Hmax", m_statistics.hmax_time);
-    print_time("Goal zone", m_statistics.goal_zone_time);
-    print_time("Before goal zone", m_statistics.before_goal_zone_time);
-    print_time("Cut", m_statistics.cut_time);
+    ctx.advance_to(Base::format_statistics(ctx));
+    return fmt::format_to(ctx.out(),
+                          "\n[LMCut] Number of evaluations: {}\n"
+                          "[LMCut] Number of hmax runs: {}\n"
+                          "[LMCut] Hmax time: {} ms ({} ns)\n"
+                          "[LMCut] Goal zone time: {} ms ({} ns)\n"
+                          "[LMCut] Before goal zone time: {} ms ({} ns)\n"
+                          "[LMCut] Cut time: {} ms ({} ns)",
+                          m_statistics.num_evaluations,
+                          m_statistics.num_hmax_runs,
+                          ygg::to_ms(m_statistics.hmax_time),
+                          ygg::to_ns(m_statistics.hmax_time),
+                          ygg::to_ms(m_statistics.goal_zone_time),
+                          ygg::to_ns(m_statistics.goal_zone_time),
+                          ygg::to_ms(m_statistics.before_goal_zone_time),
+                          ygg::to_ns(m_statistics.before_goal_zone_time),
+                          ygg::to_ms(m_statistics.cut_time),
+                          ygg::to_ns(m_statistics.cut_time));
 }
 
 }  // namespace lmcut_details
@@ -504,7 +510,7 @@ struct LMCutHeuristic<Kind, V>::Impl
 
     ygg::float_t evaluate(const V& state) { return m_implementation.evaluate(state); }
 
-    void print_summary(size_t verbosity) const { m_implementation.print_summary(verbosity); }
+    fmt::format_context::iterator format_statistics(fmt::format_context& ctx) const { return m_implementation.format_statistics(ctx); }
 
 private:
     static Implementation make_implementation(TaskPtr<Kind> task, CostMode cost_mode)
@@ -554,8 +560,8 @@ HeuristicPtr<Kind, V> LMCutHeuristic<Kind, V>::make_worker() const
 { return HeuristicPtr<Kind, V>(new LMCutHeuristic(std::make_unique<Impl>(*m_impl))); }
 
 template<TaskKind Kind, typename V>
-void LMCutHeuristic<Kind, V>::print_summary(size_t verbosity) const
-{ m_impl->print_summary(verbosity); }
+fmt::format_context::iterator LMCutHeuristic<Kind, V>::format_statistics(fmt::format_context& ctx) const
+{ return m_impl->format_statistics(ctx); }
 
 template class LMCutHeuristic<GroundTag>;
 template class LMCutHeuristic<LiftedTag>;

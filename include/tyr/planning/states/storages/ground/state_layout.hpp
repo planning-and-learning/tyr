@@ -8,14 +8,17 @@
 #include "tyr/planning/states/storages/state_storage.hpp"
 
 #include <cstdint>
+#include <fmt/base.h>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <yggdrasil/core/config.hpp>
+#include <yggdrasil/formatting/without_format_spec.hpp>
 
 namespace tyr::planning
 {
 
-/// Where the fluent FDR values and derived atoms of a ground task's states lie, packed bitwise into ygg::uint_t blocks.
+/// Where the fluent FDR values and derived atoms of a ground task's states lie, packed bitwise into ygg::uint_t blocks, and
+/// the bits of its numeric variables, whose values are stored apart, each as a ygg::float_t.
 template<>
 struct StateLayout<GroundTag>
 {
@@ -33,8 +36,18 @@ struct StateLayout<GroundTag>
     ygg::uint_t fluent_num_bits;
     ygg::uint_t fluent_num_blocks;
     ygg::uint_t derived_num_bits;
+    ygg::uint_t numeric_num_bits;
+    /// One per static atom: the same in every state, so no state stores them.
+    ygg::uint_t static_num_bits;
 };
 
 }
+
+/// The number of fluent variables and the bits of each component.
+template<>
+struct fmt::formatter<tyr::planning::StateLayout<tyr::GroundTag>, char> : ygg::without_format_spec
+{
+    fmt::format_context::iterator format(const tyr::planning::StateLayout<tyr::GroundTag>& value, fmt::format_context& ctx) const;
+};
 
 #endif

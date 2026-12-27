@@ -12,6 +12,7 @@
 #include <urd/kinds.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <yggdrasil/core/config.hpp>
 #include <yggdrasil/formatting/without_format_spec.hpp>
 
 namespace tyr::planning
@@ -168,6 +169,13 @@ private:
     urd::Sequence<Statistics> m_snapshots;
 };
 
+/// What each worker of a search did, ordered by worker index, and how much of their time they worked.
+struct WorkerStatistics
+{
+    ygg::float_t utilization {};
+    urd::Sequence<Statistics> workers;
+};
+
 }
 
 template<>
@@ -180,6 +188,12 @@ template<>
 struct fmt::formatter<tyr::planning::ProgressStatistics, char> : ygg::without_format_spec
 {
     fmt::format_context::iterator format(const tyr::planning::ProgressStatistics& value, fmt::format_context& ctx) const;
+};
+
+template<>
+struct fmt::formatter<tyr::planning::WorkerStatistics, char> : ygg::without_format_spec
+{
+    fmt::format_context::iterator format(const tyr::planning::WorkerStatistics& value, fmt::format_context& ctx) const;
 };
 
 #endif

@@ -166,11 +166,7 @@ public:
         return evaluate_current_state(state);
     }
 
-    void print_summary(size_t verbosity) const
-    {
-        if (verbosity >= 1)
-            print_statistics(m_workspace, "RPGHeuristic");
-    }
+    fmt::format_context::iterator format_statistics(fmt::format_context& ctx) const { return format_summary(summarize(m_workspace), "RPGHeuristic", ctx); }
 
     void absorb_statistics(const RPGEvaluator& worker) { ::tyr::planning::absorb_statistics(m_workspace, worker.m_workspace); }
 

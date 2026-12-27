@@ -13,27 +13,30 @@ try
 
     auto program = argparse::ArgumentParser("Lazy GBFS search.");
     cli::add_common_arguments(program);
-    program.add_argument("--max-time").scan<'u', uint64_t>().help("The search time limit in seconds; the search then stops with OUT_OF_TIME.");
+    cli::add_heuristic_search_arguments(program);
     program.add_argument("--disable-preferred-actions").default_value(false).implicit_value(true).help("Disable preferred action queues.");
 
     return cli::run(
         argc,
         argv,
         program,
-        [&] { std::cout << "[INPUT] Use preferred actions: " << !program.get<bool>("--disable-preferred-actions") << '\n'; },
-        [&]<TaskKind Kind>(cli::Search<Kind>& search)
+        [&]
         {
-            const auto arguments = cli::Arguments(program);
+            fmt::print(std::cout, "{}\n", cli::HeuristicSearchArguments(program));
+            fmt::print(std::cout, "[INPUT] Use preferred actions: {:d}\n", !program.get<bool>("--disable-preferred-actions"));
+        },
+        [&]<TaskKind Kind>(cli::Search<Kind>& search, const cli::Arguments& arguments)
+        {
+            const auto heuristic_arguments = cli::HeuristicSearchArguments(program);
+            search.heuristic = cli::make_heuristic(heuristic_arguments, search);
             auto options = planning::gbfs_lazy::Options<Kind>();
             cli::set_common_options(options, arguments);
+            options.cost_mode = heuristic_arguments.search_cost_mode;
             options.event_handler = planning::gbfs_lazy::DefaultEventHandler<Kind>::create(arguments.verbosity);
-            if (const auto max_time = program.present<uint64_t>("--max-time"))
-                options.search_budget.max_time = std::chrono::seconds(*max_time);
             options.use_preferred_actions = !program.get<bool>("--disable-preferred-actions");
             auto environment = planning::Environment<tyr::DeterministicTag, Kind>(search.successor_generator, search.state_repository, search.axiom_evaluator);
             return planning::gbfs_lazy::find_solution(environment, *search.heuristic, options);
-        },
-        true);
+        });
 }
 catch (const std::exception& err)
 {
