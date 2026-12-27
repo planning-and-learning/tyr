@@ -167,7 +167,7 @@ private:
     K copy_fields(const urd::index_view<T, formalism::Repository, K>& record)
     {
         auto copied = formalism::checkout<T>(m_builder);
-        urd::build_from(record, *copied, [this](const auto& child) { return copy(child); });
+        urd::build_from(record, *copied, [this](const auto& child) { return this->copy(child); });
         if constexpr (std::same_as<T, urd::List<formalism::FDRFact<formalism::FluentTag>>>)
             drop_none(copied->elements);
         else if constexpr (std::same_as<T, formalism::Action<GroundTag, DeterministicTag>>)
