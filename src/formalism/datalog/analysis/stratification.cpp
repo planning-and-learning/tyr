@@ -96,6 +96,15 @@ template<TaskKind Kind, formalism::FactKind F>
 Vertex head_vertex(formalism::AtomView<Kind, F> head, const RelationVertexMap& vertices)
 { return vertices.vertex(head.predicate().index()); }
 
+template<TaskKind Kind>
+urd::Sequence<Dependency> collect_dependencies(formalism::ProgramView<Kind> program, const RelationVertexMap& vertices)
+{
+    auto result = urd::Sequence<Dependency> {};
+    for (const auto rule : program.rules())
+        formalism::for_each_head(rule, [&](const auto head) { add_body_dependencies(rule, head_vertex(head, vertices), vertices, result); });
+    return result;
+}
+
 /// The least stratum of each relation: at least that of each relation it depends on, and a higher one than those it
 /// depends on negatively. Throws if a relation depends negatively on itself.
 auto compute_relation_strata(urd::Sequence<Dependency> dependencies, std::size_t num_relations)
@@ -158,10 +167,7 @@ RuleStrata<Kind> compute_rule_stratification(formalism::ProgramView<Kind> progra
         program.functions(formalism::FluentTag {}).size(),
     };
 
-    auto dependencies = urd::Sequence<Dependency> {};
-    for (const auto rule : program.rules())
-        formalism::for_each_head(rule, [&](const auto head) { add_body_dependencies(rule, head_vertex(head, vertices), vertices, dependencies); });
-    const auto relation_stratum = compute_relation_strata(std::move(dependencies), vertices.size());
+    const auto relation_stratum = compute_relation_strata(collect_dependencies(program, vertices), vertices.size());
 
     const auto num_strata = relation_stratum.empty() ? 1U : *std::ranges::max_element(relation_stratum) + 1;
     auto buckets = urd::Sequence<RuleStratum<Kind>>(num_strata);
