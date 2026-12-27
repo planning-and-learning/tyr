@@ -6,6 +6,7 @@
 
 #include <argparse/argparse.hpp>
 #include <chrono>
+#include <climits>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
@@ -204,7 +205,7 @@ inline void print_state_component_bits(const planning::Task<GroundTag>& task)
     fmt::print(std::cout, "[Task] Derived bits per state: {}\n", layout.derived_num_bits);
     fmt::print(std::cout,
                "[Task] Numeric bits per state: {}\n",
-               task.repository()->size<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>() * sizeof(ygg::float_t) * 8);
+               task.repository()->size<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>() * sizeof(ygg::float_t) * CHAR_BIT);
 }
 
 template<TaskKind Kind>
