@@ -56,6 +56,7 @@ struct Arguments
         shuffle_successors(program.get<bool>("--shuffle-successors")),
         instantiate_ground_task(program.get<bool>("--instantiate-ground-task")),
         disable_invariant_synthesis(program.get<bool>("--disable-invariant-synthesis")),
+        disable_goal_relevance(program.get<bool>("--disable-goal-relevance")),
         disable_rule_splitting(program.get<bool>("--disable-rule-splitting")),
         heuristic_type(program.get<std::string>("--heuristic-type")),
         heuristic_cost_mode(program.get<std::string>("--heuristic-cost-type") == "unit" ? CostMode::UNIT : CostMode::GENERAL),
@@ -76,6 +77,7 @@ struct Arguments
     bool shuffle_successors;
     bool instantiate_ground_task;
     bool disable_invariant_synthesis;
+    bool disable_goal_relevance;
     bool disable_rule_splitting;
     std::string heuristic_type;
     CostMode heuristic_cost_mode;
@@ -127,6 +129,10 @@ inline void add_common_arguments(argparse::ArgumentParser& program)
         .default_value(false)
         .implicit_value(true)
         .help("Disable invariant synthesis during ground task instantiation.");
+    program.add_argument("--disable-goal-relevance")
+        .default_value(false)
+        .implicit_value(true)
+        .help("Keep what cannot influence the goal during ground task instantiation.");
     program.add_argument("--disable-rule-splitting")
         .default_value(false)
         .implicit_value(true)
@@ -313,6 +319,7 @@ int run(int argc, char** argv, argparse::ArgumentParser& program, PrintInputs pr
             {
                 auto ground_task_instantiation_options = planning::GroundTaskInstantiationOptions();
                 ground_task_instantiation_options.disable_invariant_synthesis = arguments.disable_invariant_synthesis;
+                ground_task_instantiation_options.disable_goal_relevance = arguments.disable_goal_relevance;
                 auto ground_task_instantiation_result = lifted_task->instantiate_ground_task(ground_task_instantiation_options);
 
                 if (ground_task_instantiation_result.status == planning::GroundTaskInstantiationStatus::PROVEN_UNSOLVABLE)

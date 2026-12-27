@@ -412,7 +412,7 @@ const auto metric = root.metric();
 
 - **Datalog engine**: Tyr implements a semi-naive Datalog engine for lifted successor generation, axiom evaluation, relaxed planning graph heuristics, and task grounding. A rule is grounded by enumerating the k-cliques of a k-partite consistency graph over its parameters' candidate objects (via [vefr](https://github.com/planning-and-learning/vefr)).
 
-- **Ground planning**: For grounded tasks, Tyr uses data structures inspired by [*The Fast Downward Planning System*](https://jair.org/index.php/jair/article/view/10457) to efficiently identify applicable actions in a given state. Grounding often yields substantial performance improvements, although it is not always feasible for large tasks.
+- **Ground planning**: For grounded tasks, Tyr uses data structures inspired by [*The Fast Downward Planning System*](https://jair.org/index.php/jair/article/view/10457) to efficiently identify applicable actions in a given state. Grounding often yields substantial performance improvements, although it is not always feasible for large tasks. By default, grounding drops the facts and actions that cannot influence the goal, so ground states lack these facts; `--disable-goal-relevance` (`GroundTaskInstantiationOptions.disable_goal_relevance`) keeps them, e.g., to learn from complete states.
 
 - **Numeric planning**: A state holds the values of its fluent function terms next to its atoms; numeric conditions and effects are evaluated on them, and a node accumulates the total cost, the total time and the metric of its path.
 

@@ -36,9 +36,15 @@ struct GroundTaskInstantiationOptions
     /// exactly these invariants, in this order (see compute_mutex_groups_in_order). Each must be an invariant
     /// synthesize_invariants interned into the repository of the task's domain. Unlisted invariants are not used.
     std::optional<formalism::InvariantViewList> invariant_order = std::nullopt;
+    /// Unless disabled, what cannot influence the goal is dropped: the variables and derived atoms it does not reach backwards,
+    /// the effects on them and the actions left without effects. Plans of the ground task remain plans of the lifted one,
+    /// but its states lack the dropped facts, and which are dropped depends on the task's goal. Tasks with parts the
+    /// analysis does not cover (see restrict_to_goal_relevant) are left as they are.
+    bool disable_goal_relevance = false;
 
     using fields = urd::Fields<urd::field<"disable_invariant_synthesis", &GroundTaskInstantiationOptions::disable_invariant_synthesis>,
-                               urd::field<"invariant_order", &GroundTaskInstantiationOptions::invariant_order>>;
+                               urd::field<"invariant_order", &GroundTaskInstantiationOptions::invariant_order>,
+                               urd::field<"disable_goal_relevance", &GroundTaskInstantiationOptions::disable_goal_relevance>>;
 };
 
 }

@@ -214,7 +214,7 @@ TEST_P(InitialSuccessorsTest, SuccessorsMatchFixtureGroundAndLifted)
         SCOPED_TRACE("lifted");
         expect_no_allocations_after_warmup<LiftedTag>(lifted);
     }
-    const auto ground = lifted->instantiate_ground_task().task;
+    const auto ground = lifted->instantiate_ground_task({ .disable_goal_relevance = true }).task;
     ASSERT_TRUE(ground);
     EXPECT_EQ(first_difference(serialized_initial_successors<GroundTag>(ground), test_case.ground), "") << "ground";
     {

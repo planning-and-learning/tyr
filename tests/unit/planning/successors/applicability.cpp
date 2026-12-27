@@ -342,7 +342,7 @@ TEST(TyrPlanningApplicabilityTest, PairwiseStaticCompatibilityRestrictsQuantifie
     // The static facts allow only b for ?y in the ground action of apply(a), and only b is marked.
     expect_pairwise_conditional_effect_successor(lifted_task);
 
-    const auto ground_result = lifted_task->instantiate_ground_task();
+    const auto ground_result = lifted_task->instantiate_ground_task({ .disable_goal_relevance = true });
     ASSERT_EQ(ground_result.status, tyr::planning::GroundTaskInstantiationStatus::SUCCESS);
     ASSERT_TRUE(ground_result.task);
     expect_pairwise_conditional_effect_successor(ground_result.task);

@@ -3,6 +3,7 @@
 
 #include "tyr/planning/tasks/lifted/task_grounder.hpp"
 
+#include "goal_relevance.hpp"
 #include "grounder.hpp"
 #include "tyr/datalog/lifted/contexts/program.hpp"
 #include "tyr/datalog/lifted/workspaces/program.hpp"
@@ -346,11 +347,19 @@ GroundTaskInstantiationResult instantiate_ground_task(Task<LiftedTag>& lifted_ta
     if (!fdr_context)
         return GroundTaskInstantiationResult { nullptr, GroundTaskInstantiationStatus::PROVEN_UNSOLVABLE };
 
-    return GroundTaskInstantiationResult { std::make_shared<Task<GroundTag>>(formalism::PlanningTask<GroundTag>(repository->insert(*ground_task, builder).first,
-                                                                                                                std::move(fdr_context),
-                                                                                                                repository,
-                                                                                                                planning_task.formalism_domain(),
-                                                                                                                planning_task.path())),
-                                           GroundTaskInstantiationStatus::SUCCESS };
+    auto task = repository->insert(*ground_task, builder).first;
+    if (!options.disable_goal_relevance)
+        if (auto relevant = restrict_to_goal_relevant(task, *planning_task.formalism_domain().repository()))
+        {
+            task = relevant->task;
+            repository = std::move(relevant->repository);  // the whole task's goes with its last owner, its FDR context
+            fdr_context = std::move(relevant->fdr_context);
+        }
+
+    return GroundTaskInstantiationResult {
+        std::make_shared<Task<GroundTag>>(
+            formalism::PlanningTask<GroundTag>(task, std::move(fdr_context), repository, planning_task.formalism_domain(), planning_task.path())),
+        GroundTaskInstantiationStatus::SUCCESS
+    };
 }
 }

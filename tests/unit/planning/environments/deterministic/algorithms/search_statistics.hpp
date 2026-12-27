@@ -264,7 +264,7 @@ SearchContext<Kind> create_search_context(const std::filesystem::path& domain_fi
     if constexpr (std::is_same_v<Kind, LiftedTag>)
         task = std::move(lifted_task);
     else
-        task = lifted_task->instantiate_ground_task().task;
+        task = lifted_task->instantiate_ground_task({ .disable_goal_relevance = true }).task;
 
     auto axiom_evaluator = planning::AxiomEvaluator<Kind>::create(task);
     auto state_repository = planning::StateRepository<Kind>::create(task);

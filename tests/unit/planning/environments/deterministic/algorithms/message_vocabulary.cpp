@@ -75,7 +75,7 @@ TEST_P(MessageVocabularyTest, MatchesFixtureGroundAndLifted)
         GTEST_SKIP() << "tyr does not parse it";
     const auto lifted = planning::Task<LiftedTag>::create(make_test_parser(test_case.domain_file).parse_task(test_case.task_file));
     EXPECT_EQ(boost::json::value(vocabulary(*lifted)), test_case.lifted) << "lifted";
-    const auto ground = lifted->instantiate_ground_task().task;
+    const auto ground = lifted->instantiate_ground_task({ .disable_goal_relevance = true }).task;
     ASSERT_TRUE(ground);
     EXPECT_EQ(boost::json::value(vocabulary(*ground)), test_case.ground) << "ground";
 }

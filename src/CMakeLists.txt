@@ -104,6 +104,8 @@ add_library(
     planning/successors/ground/match_tree.cpp
     planning/successors/ground/successor_generator.cpp
     planning/successors/lifted/successor_generator.cpp
+    planning/tasks/lifted/causal_graph.cpp
+    planning/tasks/lifted/goal_relevance.cpp
     planning/tasks/lifted/grounder.cpp
     planning/tasks/lifted/task_grounder.cpp
 

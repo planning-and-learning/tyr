@@ -108,7 +108,7 @@ HeuristicContext<Kind> create_heuristic_context(const tyr::planning::TaskPtr<Lif
     if constexpr (std::is_same_v<Kind, LiftedTag>)
         task = std::move(lifted_task);
     else
-        task = lifted_task->instantiate_ground_task().task;
+        task = lifted_task->instantiate_ground_task({ .disable_goal_relevance = true }).task;
 
     auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);

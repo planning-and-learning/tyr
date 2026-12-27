@@ -1,0 +1,6 @@
+(define (problem goal-relevance-one)
+  (:domain goal-relevance)
+  (:objects c1 c2 c3 - cell)
+  (:init (at c1) (next c1 c2) (next c2 c1) (next c2 c3) (next c3 c2) (dusty c1) (dusty c2) (= (total-cost) 0))
+  (:goal (explored c3))
+  (:metric minimize (total-cost)))

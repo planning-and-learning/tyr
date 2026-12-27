@@ -62,7 +62,7 @@ def generate_case(suite: str, domain_dir: Path) -> dict[str, object]:
         case["skipped"] = str(error)
         return case
     task = lifted.Task(formalism_task)
-    result = task.instantiate_ground_task()
+    result = task.instantiate_ground_task(lifted.GroundTaskInstantiationOptions(disable_goal_relevance=True))
     if result.status != lifted.GroundTaskInstantiationStatus.SUCCESS:
         message = f"{case['name']}: the ground task is unsolvable"
         raise RuntimeError(message)

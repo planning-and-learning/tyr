@@ -81,7 +81,8 @@ def make_context(kind: TaskKind, domain_file: Path, task_file: Path) -> Context:
         successor_generator = lifted_planning.SuccessorGenerator(lifted_task)
         return Context(kind, lifted_task, state_repository, axiom_evaluator, successor_generator)
 
-    instantiation = lifted_task.instantiate_ground_task(lifted_planning.GroundTaskInstantiationOptions())
+    options = lifted_planning.GroundTaskInstantiationOptions(disable_goal_relevance=True)
+    instantiation = lifted_task.instantiate_ground_task(options)
     task = instantiation.task
     axiom_evaluator = ground_planning.AxiomEvaluator(task)
     state_repository = ground_planning.StateRepository(task)
