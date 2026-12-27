@@ -6,6 +6,7 @@
 
 #include "tyr/datalog/ground/program.hpp"
 #include "tyr/datalog/lifted/program.hpp"
+#include "tyr/datalog/translator/positive_normal_form.hpp"
 #include "tyr/datalog/translator/renumber_variables.hpp"
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
@@ -39,6 +40,7 @@
 #include "tyr/planning/declarations.hpp"
 
 #include <concepts>
+#include <optional>
 #include <type_traits>
 #include <urd/elements/equal_to.hpp>
 #include <urd/elements/hash.hpp>
@@ -62,6 +64,24 @@ struct RunPredicates
     formalism::PredicateView<formalism::FluentTag> ended;
 };
 
+/// The actions each rule of a program comes from.
+template<TaskKind Kind>
+using RuleToActionMapping = urd::Map<urd::index<formalism::Rule<Kind>>, urd::Sequence<formalism::ActionVariantView<Kind>>>;
+
+/// Each durative action's run: the predicates of its started and of its ended bindings.
+using RunPredicatesMapping = urd::Map<urd::index<formalism::ActionVariant<LiftedTag>>, RunPredicates>;
+
+/// The atoms that stand for negated ones in a program in positive normal form.
+struct RelaxedNegation
+{
+    using FluentRow = formalism::PredicateRowKey<formalism::FluentTag>;
+
+    datalog::Complements<formalism::FluentTag> fluent_complements;
+    datalog::Complements<formalism::DerivedTag> derived_complements;
+    /// The rows of each fluent atom and of its complement, which holds in a state where the atom does not.
+    urd::Sequence<std::pair<FluentRow, FluentRow>> fluent_rows;
+};
+
 template<TaskKind Kind>
 class RPGProgram
 {
@@ -71,33 +91,35 @@ public:
     using Rule = urd::index<formalism::Rule<Kind>>;
     /// Rules are hash-consed, so actions with identical relaxed rules share one rule.
     using Actions = urd::Sequence<Action>;
-    using RuleToActionMapping = urd::Map<Rule, Actions>;
-    /// Each durative action's run: the predicates of its started and of its ended bindings.
-    using RunPredicatesMapping = urd::Map<urd::index<formalism::ActionVariant<LiftedTag>>, RunPredicates>;
 
     struct Parts
     {
-        RuleToActionMapping rule_to_action;
-        RuleToActionMapping rule_to_end;
+        RuleToActionMapping<Kind> rule_to_action;
+        RuleToActionMapping<Kind> rule_to_end;
         RunPredicatesMapping run_predicates;
         datalog::RuleSplitting rule_splitting;
+        std::optional<RelaxedNegation> negation;
         datalog::Program<Kind> datalog_program;
     };
 
     /// With split_rules, action rules project away the variables that only some of their preconditions use (lifted tasks only).
-    explicit RPGProgram(const Task& task, CostMode cost_mode = CostMode::UNIT, bool split_rules = false);
+    /// With positive_normal_form, the program keeps negated and derived conditions (ground tasks only).
+    explicit RPGProgram(const Task& task, CostMode cost_mode = CostMode::UNIT, bool split_rules = false, bool positive_normal_form = false);
 
     /// The rules of an action's start (a durative action's) or of the action (an instantaneous one): its snap-action at
     /// its start, of cost 1.
-    [[nodiscard]] const RuleToActionMapping& rule_to_action_mapping() const noexcept { return m_parts.rule_to_action; }
+    [[nodiscard]] const RuleToActionMapping<Kind>& rule_to_action_mapping() const noexcept { return m_parts.rule_to_action; }
 
     /// The rules of a durative action's end: its snap-action at its end, of cost 1.
-    [[nodiscard]] const RuleToActionMapping& rule_to_end_mapping() const noexcept { return m_parts.rule_to_end; }
+    [[nodiscard]] const RuleToActionMapping<Kind>& rule_to_end_mapping() const noexcept { return m_parts.rule_to_end; }
 
     [[nodiscard]] const RunPredicatesMapping& run_predicates() const noexcept { return m_parts.run_predicates; }
 
     /// The splitting of the action rules, empty unless they were split.
     [[nodiscard]] const datalog::RuleSplitting& rule_splitting() const noexcept { return m_parts.rule_splitting; }
+
+    /// The atoms that stand for negated ones, none unless the program is in positive normal form.
+    [[nodiscard]] const std::optional<RelaxedNegation>& negation() const noexcept { return m_parts.negation; }
 
     datalog::Program<Kind>& datalog_program() noexcept { return m_parts.datalog_program; }
 
@@ -126,10 +148,10 @@ inline formalism::PredicateRowKey<formalism::FluentTag> binding_row(formalism::P
 }
 
 template<>
-RPGProgram<GroundTag>::RPGProgram(const formalism::PlanningTask<GroundTag>& task, CostMode cost_mode, bool split_rules);
+RPGProgram<GroundTag>::RPGProgram(const formalism::PlanningTask<GroundTag>& task, CostMode cost_mode, bool split_rules, bool positive_normal_form);
 
 template<>
-RPGProgram<LiftedTag>::RPGProgram(const formalism::PlanningTask<LiftedTag>& task, CostMode cost_mode, bool split_rules);
+RPGProgram<LiftedTag>::RPGProgram(const formalism::PlanningTask<LiftedTag>& task, CostMode cost_mode, bool split_rules, bool positive_normal_form);
 }
 
 #endif

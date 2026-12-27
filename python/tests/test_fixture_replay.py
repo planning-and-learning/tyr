@@ -105,8 +105,8 @@ def test_heuristic_matches_fixture(
             heuristic_generation.BENCHMARKS_ROOT / str(case["task_file"]),
         )
         for suffix, expected in cast("dict[str, Case]", case.get("configs", {})).items():
-            cost_mode = dict(heuristic_generation.COST_MODES)[suffix]
-            actual = heuristic_generation.evaluate_initial(context, heuristic_name, cost_mode)
+            cost_mode, positive_normal_form = heuristic_generation.CONFIGURATIONS[kind][suffix]
+            actual = heuristic_generation.evaluate_initial(context, heuristic_name, cost_mode, positive_normal_form)
             assert actual == expected["h"], f"{kind}:{heuristic_name}:{case['name']}:{suffix}"
 
 

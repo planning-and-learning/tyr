@@ -17,21 +17,55 @@ namespace tyr::planning
 namespace
 {
 /// The actions of the rules the static rule filter keeps: the filter's layer holds the source's rules as they are.
-RPGProgram<GroundTag>::RuleToActionMapping filter_rule_to_action(const RPGProgram<GroundTag>::RuleToActionMapping& source_mapping,
-                                                                 const formalism::Repository& source_repository,
-                                                                 const datalog::FactSets& fact_sets)
+RuleToActionMapping<GroundTag>
+filter_rule_to_action(const RuleToActionMapping<GroundTag>& source_mapping, const formalism::Repository& source_repository, const datalog::FactSets& fact_sets)
 {
-    auto result = RPGProgram<GroundTag>::RuleToActionMapping {};
+    auto result = RuleToActionMapping<GroundTag> {};
     for (const auto& [source_index, actions] : source_mapping)
         if (datalog::is_statically_applicable(urd::resolve(source_index, source_repository), fact_sets))
             result.emplace(source_index, actions);
     return result;
 }
 
-RPGProgram<GroundTag>::Parts create_parts(const formalism::PlanningTask<GroundTag>& planning_task, CostMode cost_mode)
+/// Maps the rules that replace those of `mapping` to their actions, in `result`.
+void follow_rules(const RuleToActionMapping<GroundTag>& mapping, const datalog::PositiveNormalForm::RuleMapping& rules, RuleToActionMapping<GroundTag>& result)
+{
+    for (const auto& [rule, actions] : mapping)
+        if (const auto it = rules.find(rule); it != rules.end())
+            result[it->second].insert(result[it->second].end(), actions.begin(), actions.end());
+}
+
+/// Puts the program of `source` into positive normal form, written into `repository`: its rules are then the program's,
+/// and those that make complements hold.
+RelaxedNegation normalize(rpg_rules::DeleteFreeProgram<GroundTag>& source, formalism::Repository& repository)
+{
+    auto normal_form = datalog::to_positive_normal_form(source.program, source.delete_rules, repository);
+    source.program = normal_form.program;
+    for (auto* const mappings : { &source.start, &source.end })
+    {
+        auto rules = RuleToActionMapping<GroundTag> {};
+        follow_rules(mappings->rules, normal_form.rules, rules);
+        follow_rules(mappings->delete_rules, normal_form.deletes, rules);
+        mappings->rules = std::move(rules);
+    }
+
+    auto rows = decltype(RelaxedNegation::fluent_rows) {};
+    for (const auto& [atom, complement] : normal_form.fluent_complements)
+        rows.emplace_back(urd::resolve(atom, repository).row().index(), urd::resolve(complement, repository).row().index());
+    return { std::move(normal_form.fluent_complements), std::move(normal_form.derived_complements), std::move(rows) };
+}
+
+RPGProgram<GroundTag>::Parts create_parts(const formalism::PlanningTask<GroundTag>& planning_task, CostMode cost_mode, bool positive_normal_form)
 {
     auto source_repository = ygg::formalism::layer_over(planning_task.repository());
-    auto source = rpg_rules::create_rpg_program(planning_task.view(), cost_mode, *source_repository);
+    auto source = rpg_rules::create_rpg_program(planning_task.view(), cost_mode, *source_repository, positive_normal_form);
+    auto negation = std::optional<RelaxedNegation> {};
+    if (positive_normal_form)
+    {
+        auto normal_repository = ygg::formalism::layer_over(source_repository);
+        negation = normalize(source, *normal_repository);
+        source_repository = std::move(normal_repository);
+    }
     const auto source_program = source.program;
     const auto source_static_fact_sets = datalog::TaggedFactSets<formalism::StaticTag>(source_program.predicates(formalism::StaticTag {}),
                                                                                        source_program.functions(formalism::StaticTag {}),
@@ -44,17 +78,19 @@ RPGProgram<GroundTag>::Parts create_parts(const formalism::PlanningTask<GroundTa
 
     auto repository = ygg::formalism::layer_over(source_repository);
     const auto program = datalog::remove_statically_inapplicable_rules(source_program, *repository);
-    return { .rule_to_action = filter_rule_to_action(source.rule_to_action, *source_repository, source_fact_sets),
-             .rule_to_end = filter_rule_to_action(source.rule_to_end, *source_repository, source_fact_sets),
+    return { .rule_to_action = filter_rule_to_action(source.start.rules, *source_repository, source_fact_sets),
+             .rule_to_end = filter_rule_to_action(source.end.rules, *source_repository, source_fact_sets),
              .run_predicates = std::move(source.run_predicates),
              .rule_splitting = {},
+             .negation = std::move(negation),
              .datalog_program = datalog::Program<GroundTag>(program, std::move(repository)) };
 }
 
 }  // namespace
 
 template<>
-RPGProgram<GroundTag>::RPGProgram(const formalism::PlanningTask<GroundTag>& task, CostMode cost_mode, bool) : m_parts(create_parts(task, cost_mode))
+RPGProgram<GroundTag>::RPGProgram(const formalism::PlanningTask<GroundTag>& task, CostMode cost_mode, bool, bool positive_normal_form) :
+    m_parts(create_parts(task, cost_mode, positive_normal_form))
 {
 }
 

@@ -24,6 +24,7 @@
 #include <ostream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
@@ -37,6 +38,7 @@ namespace tyr::tests
 struct HeuristicExpectation
 {
     CostMode cost_mode;
+    bool positive_normal_form;
     std::optional<ygg::float_t> h;
 };
 
@@ -68,7 +70,13 @@ inline CostMode parse_cost_mode(const std::string& key)
 }
 
 inline HeuristicExpectation parse_expectation(const std::string& key, const boost::json::object& object)
-{ return HeuristicExpectation { parse_cost_mode(key), parse_optional_float(object, "h") }; }
+{
+    // The key: the cost mode, and whether the relaxation keeps negated and derived conditions.
+    constexpr auto suffix = std::string_view("_positive_normal_form");
+    const auto positive_normal_form = key.ends_with(suffix);
+    const auto cost_mode = positive_normal_form ? key.substr(0, key.size() - suffix.size()) : key;
+    return HeuristicExpectation { parse_cost_mode(cost_mode), positive_normal_form, parse_optional_float(object, "h") };
+}
 
 inline HeuristicCase parse_case(const boost::json::object& object)
 {
@@ -261,7 +269,17 @@ void expect_alternating_states_replace_previous_model()
     EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 1);
 }
 
-/// The heuristic value of the initial state matches the fixture for each cost mode.
+/// The heuristic of a configuration: LM-cut takes no rule splitting, the others split by default.
+template<typename Heuristic>
+auto create_heuristic(const auto& task, const HeuristicExpectation& configuration)
+{
+    if constexpr (requires { Heuristic::create(task, CostMode::UNIT, true, true); })
+        return Heuristic::create(task, configuration.cost_mode, true, configuration.positive_normal_form);
+    else
+        return Heuristic::create(task, configuration.cost_mode, configuration.positive_normal_form);
+}
+
+/// The heuristic value of the initial state matches the fixture for each configuration.
 template<TaskKind Kind, template<TaskKind K, typename = tyr::planning::StateBuilderView<K>> class Heuristic>
 void check_heuristic_case(const HeuristicCase& test_case)
 {
@@ -275,7 +293,7 @@ void check_heuristic_case(const HeuristicCase& test_case)
             continue;
 
         SCOPED_TRACE(key);
-        auto heuristic = Heuristic<Kind>::create(context.task, expectation.cost_mode);
+        auto heuristic = create_heuristic<Heuristic<Kind>>(context.task, expectation);
         const auto value = heuristic->evaluate(initial_state);
 
         ASSERT_NE(value, std::numeric_limits<ygg::float_t>::infinity());

@@ -79,9 +79,9 @@ struct RPGDefinition
     TaskPtr<Kind> task;
     RPGProgram<Kind> rpg_program;
 
-    RPGDefinition(TaskPtr<Kind> task_, CostMode cost_mode, bool split_rules = false) :
+    RPGDefinition(TaskPtr<Kind> task_, CostMode cost_mode, bool split_rules = false, bool positive_normal_form = false) :
         task(std::move(task_)),
-        rpg_program(this->task->formalism_task(), cost_mode, split_rules)
+        rpg_program(this->task->formalism_task(), cost_mode, split_rules, positive_normal_form)
     {
     }
 };
@@ -90,11 +90,15 @@ template<TaskKind Kind>
 struct RPGPolicy;
 
 /// The positive fluent facts of `source_goal` (a goal set_goal gave; the task's is the program's), as a rule body
-/// interned where the evaluation's rows are.
+/// interned where the evaluation's rows are; for a program in positive normal form its derived literals and negated facts
+/// too, the negated ones as the complements the program has.
 template<TaskKind Kind, typename Workspace>
 formalism::RuleBodyView<GroundTag>
 materialize_goal(RPGDefinition<Kind>& definition, Workspace& workspace, formalism::ConjunctiveConditionView<GroundTag> source_goal)
 {
+    using FluentLiteral = urd::data<formalism::Literal<GroundTag, formalism::FluentTag>>;
+    using DerivedLiteral = urd::data<formalism::Literal<GroundTag, formalism::DerivedTag>>;
+
     auto& destination = RPGPolicy<Kind>::evaluation_repository(definition, workspace);
     auto grounding_context = formalism::GroundingContext { workspace.datalog_builder, destination };
     auto condition = formalism::checkout<formalism::RuleBody<GroundTag>>(grounding_context.builder());
@@ -106,7 +110,19 @@ materialize_goal(RPGDefinition<Kind>& definition, Workspace& workspace, formalis
             continue;
 
         // The goal's atom, the task's: the program is a layer over the task's repository.
-        urd::append(condition->fluent_literals, urd::data<formalism::Literal<GroundTag, formalism::FluentTag>>(atom->index(), true));
+        urd::append(condition->fluent_literals, FluentLiteral(atom->index(), true));
+    }
+    if (const auto& negation = definition.rpg_program.negation())
+    {
+        for (const auto fact : source_goal.facts(formalism::NegativeTag {}))
+            if (const auto atom = fact.atom())
+                if (const auto it = negation->fluent_complements.find(atom->index()); it != negation->fluent_complements.end())
+                    urd::append(condition->fluent_literals, FluentLiteral(it->second, true));
+        for (const auto literal : source_goal.literals(formalism::DerivedTag {}))
+            if (literal.polarity())
+                urd::append(condition->derived_literals, DerivedLiteral(literal.atom().index(), true));
+            else if (const auto it = negation->derived_complements.find(literal.atom().index()); it != negation->derived_complements.end())
+                urd::append(condition->derived_literals, DerivedLiteral(it->second, true));
     }
 
     return grounding_context.destination().insert(*condition, grounding_context.builder()).first;
@@ -124,9 +140,9 @@ public:
     using Policy = RPGPolicy<Kind>;
     using Workspace = datalog::ProgramWorkspace<Kind, AP, TP, CP>;
 
-    RPGEvaluator(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT, bool split_rules = true) :
+    RPGEvaluator(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT, bool split_rules = true, bool positive_normal_form = false) :
         // h_max, h_add and FF aggregate over the minimal bindings of a rule, so splitting preserves them (LM-cut builds its own definition).
-        RPGEvaluator(std::make_shared<Definition>(std::move(task), cost_mode, split_rules))
+        RPGEvaluator(std::make_shared<Definition>(std::move(task), cost_mode, split_rules, positive_normal_form))
     {
     }
 
@@ -186,6 +202,13 @@ protected:
         m_workspace.facts.reset();
         const auto state_context = StateContext<Kind> { *m_definition->task, state };
         insert_unextended_state(state_context, repository, AllStateInputs {}, m_workspace);
+        if (const auto& negation = m_definition->rpg_program.negation())
+        {
+            auto& facts = m_workspace.facts.fact_sets.get(formalism::FluentTag {});
+            for (const auto& [row, complement] : negation->fluent_rows)
+                if (!datalog::contains(facts, row))
+                    datalog::insert(facts, complement);
+        }
         m_added_goals.clear();
         insert_relaxed_future(state_context,
                               m_definition->rpg_program.run_predicates(),

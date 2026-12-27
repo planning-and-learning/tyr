@@ -34,8 +34,12 @@ HeuristicName: TypeAlias = Literal["rpg_max", "rpg_add", "rpg_ff", "lmcut"]
 JsonNumber: TypeAlias = int | float
 FixtureCase: TypeAlias = dict[str, object]
 
-# The RPG heuristics support unit cost only.
-COST_MODES: tuple[tuple[str, CostMode], ...] = (("unit", CostMode.UNIT),)
+# Each configuration's cost mode (the RPG heuristics support unit cost only) and whether it uses positive normal form,
+# which takes a ground task.
+CONFIGURATIONS: dict[TaskKind, dict[str, tuple[CostMode, bool]]] = {
+    "ground": {"unit": (CostMode.UNIT, False), "unit_positive_normal_form": (CostMode.UNIT, True)},
+    "lifted": {"unit": (CostMode.UNIT, False)},
+}
 
 
 class _ParserLike(Protocol):
@@ -95,21 +99,26 @@ def planning_module(context: Context) -> ModuleType:
     return lifted_planning if context.kind == "lifted" else ground_planning
 
 
-def make_heuristic(context: Context, heuristic_name: HeuristicName, cost_mode: CostMode) -> HeuristicLike:
+def make_heuristic(
+    context: Context, heuristic_name: HeuristicName, cost_mode: CostMode, positive_normal_form: bool
+) -> HeuristicLike:
     planning = planning_module(context)
+    options = {"positive_normal_form": positive_normal_form}
     if heuristic_name == "rpg_max":
-        return cast("HeuristicLike", planning.MaxRPGHeuristic(context.task, cost_mode))
+        return cast("HeuristicLike", planning.MaxRPGHeuristic(context.task, cost_mode, **options))
     if heuristic_name == "rpg_add":
-        return cast("HeuristicLike", planning.AddRPGHeuristic(context.task, cost_mode))
+        return cast("HeuristicLike", planning.AddRPGHeuristic(context.task, cost_mode, **options))
     if heuristic_name == "rpg_ff":
-        return cast("HeuristicLike", planning.FFRPGHeuristic(context.task, cost_mode))
-    return cast("HeuristicLike", planning.LMCutHeuristic(context.task, cost_mode))
+        return cast("HeuristicLike", planning.FFRPGHeuristic(context.task, cost_mode, **options))
+    return cast("HeuristicLike", planning.LMCutHeuristic(context.task, cost_mode, **options))
 
 
-def evaluate_initial(context: Context, heuristic_name: HeuristicName, cost_mode: CostMode) -> JsonNumber:
+def evaluate_initial(
+    context: Context, heuristic_name: HeuristicName, cost_mode: CostMode, positive_normal_form: bool
+) -> JsonNumber:
     node = context.state_repository.initial_node(context.axiom_evaluator)
     state = node.state().unpack()
-    heuristic = make_heuristic(context, heuristic_name, cost_mode)
+    heuristic = make_heuristic(context, heuristic_name, cost_mode, positive_normal_form)
     return as_json_number(float(heuristic.evaluate(state)))
 
 
@@ -121,11 +130,11 @@ def generate_case(kind: TaskKind, heuristic_name: HeuristicName, case: FixtureCa
     configs: dict[str, object] = {}
     skipped: dict[str, str] = {}
 
-    for suffix, cost_mode in COST_MODES:
+    for key, (cost_mode, positive_normal_form) in CONFIGURATIONS[kind].items():
         try:
-            configs[suffix] = {"h": evaluate_initial(context, heuristic_name, cost_mode)}
+            configs[key] = {"h": evaluate_initial(context, heuristic_name, cost_mode, positive_normal_form)}
         except ValueError as error:
-            skipped[suffix] = str(error)
+            skipped[key] = str(error)
 
     if configs:
         result["configs"] = configs

@@ -49,7 +49,7 @@ struct RPGPolicy<GroundTag>
     /// Calls back the binding of every action `mapping` (one of the program's) maps the witness's rule to.
     template<typename Workspace, typename Callback>
     static void for_each_action_binding(const RPGDefinition<GroundTag>& definition,
-                                        const RPGProgram<GroundTag>::RuleToActionMapping& mapping,
+                                        const RuleToActionMapping<GroundTag>& mapping,
                                         Workspace&,
                                         const datalog::WitnessAnnotation<GroundTag>& witness,
                                         Callback callback)

@@ -14,6 +14,7 @@
 #include "tyr/formalism/planning/planning_task.hpp"
 #include "tyr/formalism/repository.hpp"
 
+#include <stdexcept>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
@@ -22,7 +23,6 @@ namespace tyr::planning
 {
 namespace
 {
-using RuleToActionMapping = RPGProgram<LiftedTag>::RuleToActionMapping;
 
 /// Splits the rules of the program. The splitting maps each of its rules to those that replace it, except for the rules that derive nothing new.
 std::pair<LayeredProgram, datalog::RuleSplitting> split_program(const LayeredProgram& source)
@@ -47,9 +47,9 @@ std::pair<LayeredProgram, datalog::RuleSplitting> split_program(const LayeredPro
 }
 
 /// Maps the rules that replace each rule to its actions.
-RuleToActionMapping follow_rules(const RuleToActionMapping& rule_to_action, const datalog::RuleSplitting& splitting)
+RuleToActionMapping<LiftedTag> follow_rules(const RuleToActionMapping<LiftedTag>& rule_to_action, const datalog::RuleSplitting& splitting)
 {
-    auto result = RuleToActionMapping {};
+    auto result = RuleToActionMapping<LiftedTag> {};
     for (const auto& [rule, actions] : rule_to_action)
         if (const auto replacement = splitting.rules.find(rule); replacement != splitting.rules.end())
             for (const auto output : replacement->second)
@@ -57,31 +57,37 @@ RuleToActionMapping follow_rules(const RuleToActionMapping& rule_to_action, cons
     return result;
 }
 
-RPGProgram<LiftedTag>::Parts create_parts(const formalism::PlanningTask<LiftedTag>& planning_task, CostMode cost_mode, bool split_rules)
+RPGProgram<LiftedTag>::Parts
+create_parts(const formalism::PlanningTask<LiftedTag>& planning_task, CostMode cost_mode, bool split_rules, bool positive_normal_form)
 {
+    if (positive_normal_form)
+        throw std::invalid_argument("Positive normal form needs a ground task: the complements of lifted atoms do not scale.");
+
     auto repository = ygg::formalism::layer_over(planning_task.repository());
     auto source = rpg_rules::create_rpg_program(planning_task.view(), cost_mode, *repository);
     auto program = LayeredProgram { source.program, std::move(repository) };
     if (!split_rules)
-        return { .rule_to_action = std::move(source.rule_to_action),
-                 .rule_to_end = std::move(source.rule_to_end),
+        return { .rule_to_action = std::move(source.start.rules),
+                 .rule_to_end = std::move(source.end.rules),
                  .run_predicates = std::move(source.run_predicates),
                  .rule_splitting = {},
+                 .negation = std::nullopt,
                  .datalog_program = datalog::Program<LiftedTag>(program.program, std::move(program.repository)) };
 
     auto [result, splitting] = split_program(program);
-    return { .rule_to_action = follow_rules(source.rule_to_action, splitting),
-             .rule_to_end = follow_rules(source.rule_to_end, splitting),
+    return { .rule_to_action = follow_rules(source.start.rules, splitting),
+             .rule_to_end = follow_rules(source.end.rules, splitting),
              .run_predicates = std::move(source.run_predicates),
              .rule_splitting = std::move(splitting),
+             .negation = std::nullopt,
              .datalog_program = datalog::Program<LiftedTag>(result.program, std::move(result.repository)) };
 }
 
 }
 
 template<>
-RPGProgram<LiftedTag>::RPGProgram(const formalism::PlanningTask<LiftedTag>& task, CostMode cost_mode, bool split_rules) :
-    m_parts(create_parts(task, cost_mode, split_rules))
+RPGProgram<LiftedTag>::RPGProgram(const formalism::PlanningTask<LiftedTag>& task, CostMode cost_mode, bool split_rules, bool positive_normal_form) :
+    m_parts(create_parts(task, cost_mode, split_rules, positive_normal_form))
 {
 }
 

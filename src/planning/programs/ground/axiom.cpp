@@ -57,11 +57,10 @@ create_condition_literal(formalism::FDRFactView<formalism::FluentTag> fact,
         throw std::logic_error("create_condition_literal: an axiom's condition holds an FDR fact without an atom.");
     return *literal;
 }
+}
 
-/// The rule of a ground axiom: its body the axiom's body, its head the axiom's. Identical rules are one rule: the second
-/// is not inserted.
-std::pair<formalism::RuleView<GroundTag>, bool> create_axiom_rule(formalism::AxiomView<GroundTag> axiom,
-                                                                  formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
+formalism::RuleView<GroundTag> create_axiom_rule(formalism::AxiomView<GroundTag> axiom,
+                                                 formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
 {
     const auto condition = axiom.body();
     auto rule = formalism::checkout<formalism::Rule<GroundTag>>(context.builder());
@@ -78,9 +77,11 @@ std::pair<formalism::RuleView<GroundTag>, bool> create_axiom_rule(formalism::Axi
 
     rule->cost = constant_cost<GroundTag>(0, context);
     urd::append(rule->derived_heads, axiom.head());
-    return context.destination().insert(*rule, context.builder());
+    return context.destination().insert(*rule, context.builder()).first;
 }
 
+namespace
+{
 formalism::ProgramView<GroundTag> create_axiom_program(formalism::TaskView<GroundTag> task, formalism::Repository& repository)
 {
     auto builder = formalism::Builder();
@@ -90,8 +91,7 @@ formalism::ProgramView<GroundTag> create_axiom_program(formalism::TaskView<Groun
     translate_task_symbols(task, *program);
 
     for (const auto axiom : task.ground_axioms())
-        if (const auto [rule, inserted] = create_axiom_rule(axiom, context); inserted)
-            urd::append(program->rules, rule);
+        urd::append(program->rules, create_axiom_rule(axiom, context));
 
     return repository.insert(*program, builder).first;
 }

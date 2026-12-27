@@ -62,6 +62,7 @@ add_library(
     datalog/formatter.cpp
     datalog/translator/decompose_static_literals.cpp
     datalog/translator/drop_achieved_heads.cpp
+    datalog/translator/positive_normal_form.cpp
     datalog/translator/restrict_variables.cpp
     datalog/translator/split_rules.cpp
     datalog/translator/renumber_variables.cpp
@@ -124,6 +125,7 @@ add_library(
     planning/environments/deterministic/algorithms/gbfs_lazy.cpp
     planning/environments/deterministic/algorithms/gbfs_lazy/event_handler.cpp
     planning/environments/deterministic/algorithms/iw.cpp
+    planning/environments/deterministic/algorithms/siw.cpp
     planning/environments/deterministic/algorithms/utils.cpp
     planning/environments/deterministic/algorithms/search_engine/mpi_transport.cpp
 

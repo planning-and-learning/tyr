@@ -1,0 +1,6 @@
+(define (problem derived_goal)
+  (:domain doors)
+  (:objects d1 d2 - door a b c - place)
+  (:init (link a b) (link b c))
+  (:goal (not (connected a c)))
+)

@@ -50,6 +50,7 @@
 #include "tyr/datalog/stepper.hpp"
 #include "tyr/datalog/translator/decompose_static_literals.hpp"
 #include "tyr/datalog/translator/drop_achieved_heads.hpp"
+#include "tyr/datalog/translator/positive_normal_form.hpp"
 #include "tyr/datalog/translator/renumber_variables.hpp"
 #include "tyr/datalog/translator/restrict_variables.hpp"
 #include "tyr/datalog/translator/rule_mapping.hpp"

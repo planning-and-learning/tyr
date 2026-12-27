@@ -1,0 +1,6 @@
+(define (problem negated_derived)
+  (:domain doors)
+  (:objects d1 d2 - door a b c - place)
+  (:init (locked d1) (locked d2))
+  (:goal (left))
+)

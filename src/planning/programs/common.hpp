@@ -53,6 +53,10 @@ create_fact_literal(formalism::FDRFactView<formalism::FluentTag> fact,
                     bool polarity,
                     formalism::GroundingContext<formalism::Builder, formalism::Repository>& context);
 
+/// The rule of a ground axiom, at no cost: its body the axiom's body, its head the axiom's. Identical rules are one rule.
+formalism::RuleView<GroundTag> create_axiom_rule(formalism::AxiomView<GroundTag> axiom,
+                                                 formalism::GroundingContext<formalism::Builder, formalism::Repository>& context);
+
 /// The cost of a rule: `constant`.
 template<TaskKind Kind>
 formalism::RuleCostView<Kind> constant_cost(ygg::float_t constant, formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)

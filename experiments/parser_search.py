@@ -258,6 +258,7 @@ SEARCH_PATTERNS: tuple[tuple[str, str, type[float | int | str]], ...] = (
     ("disable_invariant_synthesis", r"\[INPUT\] Disable invariant synthesis: ([01])", int),
     ("disable_goal_relevance", r"\[INPUT\] Disable goal relevance: ([01])", int),
     ("disable_rule_splitting", r"\[INPUT\] Disable rule splitting: ([01])", int),
+    ("positive_normal_form", r"\[INPUT\] Positive normal form: ([01])", int),
     ("heuristic_type", r"\[INPUT\] Heuristic type: (\S+)", str),
     ("heuristic_cost_type", r"\[INPUT\] Heuristic cost type: (unit|general)", str),
     ("search_cost_type", r"\[INPUT\] Search cost type: (unit|general)", str),

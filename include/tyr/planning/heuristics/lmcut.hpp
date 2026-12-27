@@ -26,7 +26,8 @@ public:
     static constexpr std::string_view algorithm_name = "LMCutHeuristic";
     static constexpr bool handles_temporal = false;
 
-    LMCutHeuristic(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT);
+    /// With positive_normal_form, the relaxation keeps negated and derived conditions (ground tasks only).
+    LMCutHeuristic(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT, bool positive_normal_form = false);
     ~LMCutHeuristic() override;
 
     LMCutHeuristic(const LMCutHeuristic&) = delete;
@@ -34,7 +35,7 @@ public:
     LMCutHeuristic(LMCutHeuristic&&) noexcept;
     LMCutHeuristic& operator=(LMCutHeuristic&&) noexcept;
 
-    static LMCutHeuristicPtr<Kind, V> create(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT);
+    static LMCutHeuristicPtr<Kind, V> create(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT, bool positive_normal_form = false);
 
     using Heuristic<Kind, V>::evaluate;
 

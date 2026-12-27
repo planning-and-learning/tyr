@@ -123,7 +123,7 @@ target_link_libraries(datalog_lifted_solver PRIVATE Boost::iostreams Boost::json
 add_gtest(datalog_lifted_delta_kckp "datalog/lifted/kckp/delta_kckp.cpp")
 
 
-foreach(heuristic rpg_max rpg_add rpg_ff lmcut)
+foreach(heuristic rpg_max rpg_add rpg_ff lmcut positive_normal_form)
     add_gtest(planning_heuristics_${heuristic} "planning/heuristics/${heuristic}.cpp")
     target_link_libraries(planning_heuristics_${heuristic} PRIVATE Boost::json)
 endforeach()

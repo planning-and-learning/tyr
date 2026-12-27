@@ -22,7 +22,8 @@ class MaxRPGHeuristic : public Heuristic<Kind, V>
 {
 public:
     /// With split_rules, the action rules project away variables that only some preconditions use (lifted tasks only).
-    MaxRPGHeuristic(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT, bool split_rules = true);
+    /// With positive_normal_form, the relaxation keeps negated and derived conditions (ground tasks only).
+    MaxRPGHeuristic(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT, bool split_rules = true, bool positive_normal_form = false);
     ~MaxRPGHeuristic() override;
 
     MaxRPGHeuristic(const MaxRPGHeuristic&) = delete;
@@ -30,7 +31,8 @@ public:
     MaxRPGHeuristic(MaxRPGHeuristic&&) noexcept;
     MaxRPGHeuristic& operator=(MaxRPGHeuristic&&) noexcept;
 
-    static MaxRPGHeuristicPtr<Kind, V> create(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT, bool split_rules = true);
+    static MaxRPGHeuristicPtr<Kind, V>
+    create(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT, bool split_rules = true, bool positive_normal_form = false);
 
     using Heuristic<Kind, V>::evaluate;
 

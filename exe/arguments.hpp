@@ -68,6 +68,10 @@ inline void add_heuristic_search_arguments(argparse::ArgumentParser& program)
         .default_value(false)
         .implicit_value(true)
         .help("Keep the action rules of hmax, hadd and FF as translated instead of projecting away variables that only some preconditions use.");
+    program.add_argument("--positive-normal-form")
+        .default_value(false)
+        .implicit_value(true)
+        .help("Keep negated and derived conditions in the relaxation of hmax, hadd, FF and LM-cut. Ground search only.");
     program.add_argument("-H", "--heuristic-type").default_value("blind").choices("blind", "goal_count", "rpg_max", "rpg_add", "rpg_ff", "lmcut");
     program.add_argument("--heuristic-cost-type").default_value("unit").choices("unit", "general");
     program.add_argument("--search-cost-type").default_value("general").choices("unit", "general");
@@ -127,6 +131,7 @@ struct HeuristicSearchArguments
 {
     explicit HeuristicSearchArguments(const argparse::ArgumentParser& program) :
         disable_rule_splitting(program.get<bool>("--disable-rule-splitting")),
+        positive_normal_form(program.get<bool>("--positive-normal-form")),
         heuristic_type(program.get<std::string>("--heuristic-type")),
         heuristic_cost_mode(program.get<std::string>("--heuristic-cost-type") == "unit" ? CostMode::UNIT : CostMode::GENERAL),
         search_cost_mode(program.get<std::string>("--search-cost-type") == "unit" ? CostMode::UNIT : CostMode::GENERAL)
@@ -134,6 +139,7 @@ struct HeuristicSearchArguments
     }
 
     bool disable_rule_splitting;
+    bool positive_normal_form;
     std::string heuristic_type;
     CostMode heuristic_cost_mode;
     CostMode search_cost_mode;
@@ -187,10 +193,12 @@ struct fmt::formatter<tyr::cli::HeuristicSearchArguments, char> : ygg::without_f
         const auto cost_type = [](tyr::CostMode mode) { return mode == tyr::CostMode::UNIT ? "unit" : "general"; };
         return fmt::format_to(ctx.out(),
                               "[INPUT] Disable rule splitting: {:d}\n"
+                              "[INPUT] Positive normal form: {:d}\n"
                               "[INPUT] Heuristic type: {}\n"
                               "[INPUT] Heuristic cost type: {}\n"
                               "[INPUT] Search cost type: {}",
                               value.disable_rule_splitting,
+                              value.positive_normal_form,
                               value.heuristic_type,
                               cost_type(value.heuristic_cost_mode),
                               cost_type(value.search_cost_mode));

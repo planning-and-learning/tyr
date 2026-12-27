@@ -114,7 +114,7 @@ void insert_extended_state(const StateContext<LiftedTag>& state,
 /// reads it: none of it holds in the state.
 template<TaskKind Kind, datalog::AnnotationPolicyConcept AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept CP>
 void insert_relaxed_future(const StateContext<Kind>& state,
-                           const typename RPGProgram<Kind>::RunPredicatesMapping& run_predicates,
+                           const RunPredicatesMapping& run_predicates,
                            formalism::Repository& repository,
                            datalog::ProgramWorkspace<Kind, AP, TP, CP>& workspace,
                            datalog::AddedGoals& added_goals)

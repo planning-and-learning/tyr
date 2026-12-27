@@ -7,6 +7,9 @@
             "configs": {
                 "unit": {
                     "h": 308
+                },
+                "unit_positive_normal_form": {
+                    "h": 308
                 }
             }
         },
@@ -16,6 +19,9 @@
             "task_file": "classical/tests/airport/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 16
+                },
+                "unit_positive_normal_form": {
                     "h": 16
                 }
             }
@@ -27,6 +33,9 @@
             "configs": {
                 "unit": {
                     "h": 1
+                },
+                "unit_positive_normal_form": {
+                    "h": 1
                 }
             }
         },
@@ -36,6 +45,9 @@
             "task_file": "classical/tests/barman/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 34
+                },
+                "unit_positive_normal_form": {
                     "h": 34
                 }
             }
@@ -47,6 +59,9 @@
             "configs": {
                 "unit": {
                     "h": 7
+                },
+                "unit_positive_normal_form": {
+                    "h": 7
                 }
             }
         },
@@ -56,6 +71,9 @@
             "task_file": "classical/tests/blocks_4/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 5
+                },
+                "unit_positive_normal_form": {
                     "h": 5
                 }
             }
@@ -67,6 +85,9 @@
             "configs": {
                 "unit": {
                     "h": 4
+                },
+                "unit_positive_normal_form": {
+                    "h": 4
                 }
             }
         },
@@ -76,6 +97,9 @@
             "task_file": "classical/tests/delivery/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 5
+                },
+                "unit_positive_normal_form": {
                     "h": 5
                 }
             }
@@ -87,6 +111,9 @@
             "configs": {
                 "unit": {
                     "h": 6
+                },
+                "unit_positive_normal_form": {
+                    "h": 6
                 }
             }
         },
@@ -96,6 +123,9 @@
             "task_file": "classical/tests/ferry/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 6
+                },
+                "unit_positive_normal_form": {
                     "h": 6
                 }
             }
@@ -107,6 +137,9 @@
             "configs": {
                 "unit": {
                     "h": 5
+                },
+                "unit_positive_normal_form": {
+                    "h": 5
                 }
             }
         },
@@ -116,6 +149,9 @@
             "task_file": "classical/tests/gripper/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 3
+                },
+                "unit_positive_normal_form": {
                     "h": 3
                 }
             }
@@ -127,6 +163,9 @@
             "configs": {
                 "unit": {
                     "h": 3
+                },
+                "unit_positive_normal_form": {
+                    "h": 3
                 }
             }
         },
@@ -136,6 +175,9 @@
             "task_file": "classical/tests/logistics/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 3
+                },
+                "unit_positive_normal_form": {
                     "h": 3
                 }
             }
@@ -147,6 +189,9 @@
             "configs": {
                 "unit": {
                     "h": 6
+                },
+                "unit_positive_normal_form": {
+                    "h": 6
                 }
             }
         },
@@ -157,6 +202,9 @@
             "configs": {
                 "unit": {
                     "h": 0
+                },
+                "unit_positive_normal_form": {
+                    "h": 11
                 }
             }
         },
@@ -166,6 +214,9 @@
             "task_file": "classical/tests/miconic-simpleadl/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 3
+                },
+                "unit_positive_normal_form": {
                     "h": 3
                 }
             }
@@ -177,6 +228,9 @@
             "configs": {
                 "unit": {
                     "h": 26
+                },
+                "unit_positive_normal_form": {
+                    "h": 26
                 }
             }
         },
@@ -186,6 +240,9 @@
             "task_file": "classical/tests/pathways/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 6
+                },
+                "unit_positive_normal_form": {
                     "h": 6
                 }
             }
@@ -197,6 +254,9 @@
             "configs": {
                 "unit": {
                     "h": 0
+                },
+                "unit_positive_normal_form": {
+                    "h": 12
                 }
             }
         },
@@ -207,6 +267,9 @@
             "configs": {
                 "unit": {
                     "h": 0
+                },
+                "unit_positive_normal_form": {
+                    "h": 2
                 }
             }
         },
@@ -216,6 +279,9 @@
             "task_file": "classical/tests/pushworld/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 40
+                },
+                "unit_positive_normal_form": {
                     "h": 40
                 }
             }
@@ -227,6 +293,9 @@
             "configs": {
                 "unit": {
                     "h": 5
+                },
+                "unit_positive_normal_form": {
+                    "h": 5
                 }
             }
         },
@@ -236,6 +305,9 @@
             "task_file": "classical/tests/rovers/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 4
+                },
+                "unit_positive_normal_form": {
                     "h": 4
                 }
             }
@@ -247,6 +319,9 @@
             "configs": {
                 "unit": {
                     "h": 11
+                },
+                "unit_positive_normal_form": {
+                    "h": 11
                 }
             }
         },
@@ -256,6 +331,9 @@
             "task_file": "classical/tests/schedule/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 2
+                },
+                "unit_positive_normal_form": {
                     "h": 2
                 }
             }
@@ -267,6 +345,9 @@
             "configs": {
                 "unit": {
                     "h": 78
+                },
+                "unit_positive_normal_form": {
+                    "h": 78
                 }
             }
         },
@@ -276,6 +357,9 @@
             "task_file": "classical/tests/spanner/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 5
+                },
+                "unit_positive_normal_form": {
                     "h": 5
                 }
             }
@@ -287,6 +371,9 @@
             "configs": {
                 "unit": {
                     "h": 8
+                },
+                "unit_positive_normal_form": {
+                    "h": 8
                 }
             }
         },
@@ -296,6 +383,9 @@
             "task_file": "classical/tests/visitall/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 13
+                },
+                "unit_positive_normal_form": {
                     "h": 13
                 }
             }
@@ -307,6 +397,9 @@
             "configs": {
                 "unit": {
                     "h": 37
+                },
+                "unit_positive_normal_form": {
+                    "h": 37
                 }
             }
         },
@@ -316,6 +409,9 @@
             "task_file": "numeric/tests/fo-counters/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 0
+                },
+                "unit_positive_normal_form": {
                     "h": 0
                 }
             }
@@ -327,6 +423,9 @@
             "configs": {
                 "unit": {
                     "h": 0
+                },
+                "unit_positive_normal_form": {
+                    "h": 0
                 }
             }
         },
@@ -336,6 +435,9 @@
             "task_file": "numeric/tests/refuel-adl/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 0
+                },
+                "unit_positive_normal_form": {
                     "h": 0
                 }
             }
@@ -347,6 +449,9 @@
             "configs": {
                 "unit": {
                     "h": 0
+                },
+                "unit_positive_normal_form": {
+                    "h": 0
                 }
             }
         },
@@ -356,6 +461,9 @@
             "task_file": "numeric/tests/zenotravel/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 10
+                },
+                "unit_positive_normal_form": {
                     "h": 10
                 }
             }
@@ -367,6 +475,9 @@
             "configs": {
                 "unit": {
                     "h": 0
+                },
+                "unit_positive_normal_form": {
+                    "h": 0
                 }
             }
         },
@@ -376,6 +487,9 @@
             "task_file": "numeric/tests/counters/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 0
+                },
+                "unit_positive_normal_form": {
                     "h": 0
                 }
             }
@@ -387,6 +501,9 @@
             "configs": {
                 "unit": {
                     "h": 3
+                },
+                "unit_positive_normal_form": {
+                    "h": 3
                 }
             }
         },
@@ -396,6 +513,9 @@
             "task_file": "numeric/tests/drone/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 2
+                },
+                "unit_positive_normal_form": {
                     "h": 2
                 }
             }
@@ -407,6 +527,9 @@
             "configs": {
                 "unit": {
                     "h": 1
+                },
+                "unit_positive_normal_form": {
+                    "h": 1
                 }
             }
         },
@@ -416,6 +539,9 @@
             "task_file": "numeric/tests/ext-plant-watering/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 0
+                },
+                "unit_positive_normal_form": {
                     "h": 0
                 }
             }
@@ -427,6 +553,9 @@
             "configs": {
                 "unit": {
                     "h": 0
+                },
+                "unit_positive_normal_form": {
+                    "h": 0
                 }
             }
         },
@@ -436,6 +565,9 @@
             "task_file": "numeric/tests/fo-farmland/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 0
+                },
+                "unit_positive_normal_form": {
                     "h": 0
                 }
             }
@@ -447,6 +579,9 @@
             "configs": {
                 "unit": {
                     "h": 1
+                },
+                "unit_positive_normal_form": {
+                    "h": 1
                 }
             }
         },
@@ -456,6 +591,9 @@
             "task_file": "numeric/tests/hydropower/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 0
+                },
+                "unit_positive_normal_form": {
                     "h": 0
                 }
             }
@@ -467,6 +605,9 @@
             "configs": {
                 "unit": {
                     "h": 1
+                },
+                "unit_positive_normal_form": {
+                    "h": 1
                 }
             }
         },
@@ -476,6 +617,9 @@
             "task_file": "numeric/tests/mprime/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 4
+                },
+                "unit_positive_normal_form": {
                     "h": 4
                 }
             }
@@ -487,6 +631,9 @@
             "configs": {
                 "unit": {
                     "h": 0
+                },
+                "unit_positive_normal_form": {
+                    "h": 0
                 }
             }
         },
@@ -496,6 +643,9 @@
             "task_file": "numeric/tests/rover/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 4
+                },
+                "unit_positive_normal_form": {
                     "h": 4
                 }
             }
@@ -507,6 +657,9 @@
             "configs": {
                 "unit": {
                     "h": 1
+                },
+                "unit_positive_normal_form": {
+                    "h": 1
                 }
             }
         },
@@ -516,6 +669,9 @@
             "task_file": "numeric/tests/settersnumeric/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 0
+                },
+                "unit_positive_normal_form": {
                     "h": 0
                 }
             }
@@ -527,6 +683,9 @@
             "configs": {
                 "unit": {
                     "h": 0
+                },
+                "unit_positive_normal_form": {
+                    "h": 0
                 }
             }
         },
@@ -536,6 +695,9 @@
             "task_file": "temporal/tests/ipc2002-driverlog-time-automatic/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 26
+                },
+                "unit_positive_normal_form": {
                     "h": 26
                 }
             }
@@ -547,6 +709,9 @@
             "configs": {
                 "unit": {
                     "h": 26
+                },
+                "unit_positive_normal_form": {
+                    "h": 26
                 }
             }
         },
@@ -556,6 +721,9 @@
             "task_file": "temporal/tests/ipc2002-zenotravel-time-automatic/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 2
+                },
+                "unit_positive_normal_form": {
                     "h": 2
                 }
             }
@@ -567,6 +735,9 @@
             "configs": {
                 "unit": {
                     "h": 2
+                },
+                "unit_positive_normal_form": {
+                    "h": 2
                 }
             }
         },
@@ -576,6 +747,9 @@
             "task_file": "temporal/tests/ipc2004-airport-temporal-strips/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 62
+                },
+                "unit_positive_normal_form": {
                     "h": 62
                 }
             }
@@ -587,6 +761,9 @@
             "configs": {
                 "unit": {
                     "h": 108
+                },
+                "unit_positive_normal_form": {
+                    "h": 108
                 }
             }
         },
@@ -596,6 +773,9 @@
             "task_file": "temporal/tests/ipc2004-airport-temporal-time-windows-strips/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 62
+                },
+                "unit_positive_normal_form": {
                     "h": 62
                 }
             }
@@ -607,6 +787,9 @@
             "configs": {
                 "unit": {
                     "h": 10
+                },
+                "unit_positive_normal_form": {
+                    "h": 10
                 }
             }
         },
@@ -616,6 +799,9 @@
             "task_file": "temporal/tests/ipc2004-pipesworld-no-tankage-temporal-strips/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 10
+                },
+                "unit_positive_normal_form": {
                     "h": 10
                 }
             }
@@ -627,6 +813,9 @@
             "configs": {
                 "unit": {
                     "h": 13
+                },
+                "unit_positive_normal_form": {
+                    "h": 13
                 }
             }
         },
@@ -636,6 +825,9 @@
             "task_file": "temporal/tests/ipc2006-tpp-metric-time/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 0
+                },
+                "unit_positive_normal_form": {
                     "h": 0
                 }
             }
@@ -647,6 +839,9 @@
             "configs": {
                 "unit": {
                     "h": 56
+                },
+                "unit_positive_normal_form": {
+                    "h": 56
                 }
             }
         },
@@ -656,6 +851,9 @@
             "task_file": "temporal/tests/ipc2008-openstacks-temporal-satisficing-strips/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 66
+                },
+                "unit_positive_normal_form": {
                     "h": 66
                 }
             }
@@ -667,6 +865,9 @@
             "configs": {
                 "unit": {
                     "h": 30
+                },
+                "unit_positive_normal_form": {
+                    "h": 30
                 }
             }
         },
@@ -676,6 +877,9 @@
             "task_file": "temporal/tests/ipc2008-transport-temporal-satisficing-numeric-fluents/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 16
+                },
+                "unit_positive_normal_form": {
                     "h": 16
                 }
             }
@@ -687,6 +891,9 @@
             "configs": {
                 "unit": {
                     "h": 10
+                },
+                "unit_positive_normal_form": {
+                    "h": 10
                 }
             }
         },
@@ -696,6 +903,9 @@
             "task_file": "temporal/tests/ipc2011-openstacks-temporal-satisficing/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 380
+                },
+                "unit_positive_normal_form": {
                     "h": 380
                 }
             }
@@ -707,6 +917,9 @@
             "configs": {
                 "unit": {
                     "h": 52
+                },
+                "unit_positive_normal_form": {
+                    "h": 52
                 }
             }
         },
@@ -716,6 +929,9 @@
             "task_file": "temporal/tests/ipc2011-peg-solitaire-temporal-satisficing/test-1.pddl",
             "configs": {
                 "unit": {
+                    "h": 22
+                },
+                "unit_positive_normal_form": {
                     "h": 22
                 }
             }

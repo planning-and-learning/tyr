@@ -495,7 +495,10 @@ struct LMCutHeuristic<Kind, V>::Impl
 {
     using Implementation = lmcut_details::LMCutImplementation<Kind>;
 
-    Impl(TaskPtr<Kind> task, CostMode cost_mode) : m_implementation(make_implementation(std::move(task), cost_mode)) {}
+    Impl(TaskPtr<Kind> task, CostMode cost_mode, bool positive_normal_form) :
+        m_implementation(make_implementation(std::move(task), cost_mode, positive_normal_form))
+    {
+    }
 
     Impl(const Impl& source) : m_implementation(source.m_implementation) {}
 
@@ -513,15 +516,15 @@ struct LMCutHeuristic<Kind, V>::Impl
     fmt::format_context::iterator format_statistics(fmt::format_context& ctx) const { return m_implementation.format_statistics(ctx); }
 
 private:
-    static Implementation make_implementation(TaskPtr<Kind> task, CostMode cost_mode)
-    { return Implementation(std::make_shared<detail::RPGDefinition<Kind>>(std::move(task), cost_mode)); }
+    static Implementation make_implementation(TaskPtr<Kind> task, CostMode cost_mode, bool positive_normal_form)
+    { return Implementation(std::make_shared<detail::RPGDefinition<Kind>>(std::move(task), cost_mode, false, positive_normal_form)); }
 
     Implementation m_implementation;
 };
 
 template<TaskKind Kind, typename V>
-LMCutHeuristic<Kind, V>::LMCutHeuristic(TaskPtr<Kind> task, CostMode cost_mode) :
-    m_impl(std::make_unique<Impl>(handled<LMCutHeuristic>(std::move(task)), cost_mode))
+LMCutHeuristic<Kind, V>::LMCutHeuristic(TaskPtr<Kind> task, CostMode cost_mode, bool positive_normal_form) :
+    m_impl(std::make_unique<Impl>(handled<LMCutHeuristic>(std::move(task)), cost_mode, positive_normal_form))
 {
 }
 
@@ -540,8 +543,8 @@ template<TaskKind Kind, typename V>
 LMCutHeuristic<Kind, V>& LMCutHeuristic<Kind, V>::operator=(LMCutHeuristic&&) noexcept = default;
 
 template<TaskKind Kind, typename V>
-LMCutHeuristicPtr<Kind, V> LMCutHeuristic<Kind, V>::create(TaskPtr<Kind> task, CostMode cost_mode)
-{ return std::make_shared<LMCutHeuristic<Kind, V>>(std::move(task), cost_mode); }
+LMCutHeuristicPtr<Kind, V> LMCutHeuristic<Kind, V>::create(TaskPtr<Kind> task, CostMode cost_mode, bool positive_normal_form)
+{ return std::make_shared<LMCutHeuristic<Kind, V>>(std::move(task), cost_mode, positive_normal_form); }
 
 template<TaskKind Kind, typename V>
 const Task<Kind>* LMCutHeuristic<Kind, V>::task() const noexcept

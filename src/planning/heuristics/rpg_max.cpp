@@ -24,8 +24,8 @@ struct MaxRPGHeuristic<Kind, V>::Impl : detail::RPGEvaluator<Impl, Kind, datalog
 };
 
 template<TaskKind Kind, typename V>
-MaxRPGHeuristic<Kind, V>::MaxRPGHeuristic(TaskPtr<Kind> task, CostMode cost_mode, bool split_rules) :
-    m_impl(std::make_unique<Impl>(std::move(task), cost_mode, split_rules))
+MaxRPGHeuristic<Kind, V>::MaxRPGHeuristic(TaskPtr<Kind> task, CostMode cost_mode, bool split_rules, bool positive_normal_form) :
+    m_impl(std::make_unique<Impl>(std::move(task), cost_mode, split_rules, positive_normal_form))
 {
 }
 
@@ -44,8 +44,8 @@ template<TaskKind Kind, typename V>
 MaxRPGHeuristic<Kind, V>& MaxRPGHeuristic<Kind, V>::operator=(MaxRPGHeuristic&&) noexcept = default;
 
 template<TaskKind Kind, typename V>
-MaxRPGHeuristicPtr<Kind, V> MaxRPGHeuristic<Kind, V>::create(TaskPtr<Kind> task, CostMode cost_mode, bool split_rules)
-{ return std::make_shared<MaxRPGHeuristic<Kind, V>>(std::move(task), cost_mode, split_rules); }
+MaxRPGHeuristicPtr<Kind, V> MaxRPGHeuristic<Kind, V>::create(TaskPtr<Kind> task, CostMode cost_mode, bool split_rules, bool positive_normal_form)
+{ return std::make_shared<MaxRPGHeuristic<Kind, V>>(std::move(task), cost_mode, split_rules, positive_normal_form); }
 
 template<TaskKind Kind, typename V>
 const Task<Kind>* MaxRPGHeuristic<Kind, V>::task() const noexcept

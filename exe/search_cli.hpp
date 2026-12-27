@@ -67,13 +67,13 @@ planning::HeuristicPtr<Kind> make_heuristic(const HeuristicSearchArguments& argu
     if (type == "goal_count")
         return planning::GoalCountHeuristic<Kind>::create(search.task);
     if (type == "rpg_add")
-        return planning::AddRPGHeuristic<Kind>::create(search.task, cost_mode, split_rules);
+        return planning::AddRPGHeuristic<Kind>::create(search.task, cost_mode, split_rules, arguments.positive_normal_form);
     if (type == "rpg_max")
-        return planning::MaxRPGHeuristic<Kind>::create(search.task, cost_mode, split_rules);
+        return planning::MaxRPGHeuristic<Kind>::create(search.task, cost_mode, split_rules, arguments.positive_normal_form);
     if (type == "rpg_ff")
-        return planning::FFRPGHeuristic<Kind>::create(search.task, cost_mode, split_rules);
+        return planning::FFRPGHeuristic<Kind>::create(search.task, cost_mode, split_rules, arguments.positive_normal_form);
     if (type == "lmcut")
-        return planning::LMCutHeuristic<Kind>::create(search.task, cost_mode);
+        return planning::LMCutHeuristic<Kind>::create(search.task, cost_mode, arguments.positive_normal_form);
     throw std::invalid_argument("The heuristic is not implemented.");
 }
 
