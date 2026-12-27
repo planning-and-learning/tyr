@@ -30,6 +30,7 @@ struct StateLayout<GroundTag>
     explicit StateLayout(const Task<GroundTag>& task);
 
     urd::Sequence<VariableInfo> fluent_infos;
+    ygg::uint_t fluent_num_bits;
     ygg::uint_t fluent_num_blocks;
     ygg::uint_t derived_num_bits;
 };

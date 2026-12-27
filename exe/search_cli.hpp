@@ -28,6 +28,7 @@
 #include <tyr/planning/heuristics/rpg_add.hpp>
 #include <tyr/planning/heuristics/rpg_ff.hpp>
 #include <tyr/planning/heuristics/rpg_max.hpp>
+#include <tyr/planning/states/storages/ground/state_layout.hpp>
 #include <tyr/planning/successors/successor_generator.hpp>
 #include <tyr/planning/tasks/ground/task.hpp>
 #include <tyr/planning/tasks/lifted/task.hpp>
@@ -192,6 +193,20 @@ inline void print_summary(const formalism::Repository& repository, const plannin
     std::cout << "[Total] Function bindings memory usage: " << statistics.function_bindings_memory_usage() << " bytes" << '\n';
 }
 
+/// The bits of each component of a ground task's states, stored dense: one per static atom (the same in every state, so kept
+/// once), what its values need per fluent variable, one per derived atom, and a whole number per numeric variable.
+inline void print_state_component_bits(const planning::Task<GroundTag>& task)
+{
+    const auto layout = planning::StateLayout<GroundTag>(task);
+    fmt::print(std::cout, "[Task] Number of fluent variables: {}\n", layout.fluent_infos.size());
+    fmt::print(std::cout, "[Task] Static bits per state: {}\n", task.formalism_task().atoms(formalism::StaticTag {}).size());
+    fmt::print(std::cout, "[Task] Fluent bits per state: {}\n", layout.fluent_num_bits);
+    fmt::print(std::cout, "[Task] Derived bits per state: {}\n", layout.derived_num_bits);
+    fmt::print(std::cout,
+               "[Task] Numeric bits per state: {}\n",
+               task.repository()->size<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>() * sizeof(ygg::float_t) * 8);
+}
+
 template<TaskKind Kind>
 void print_search_statistics(const planning::SearchResult<Kind>& result)
 {
@@ -226,6 +241,11 @@ int run_search(const Arguments& arguments, planning::TaskPtr<Kind> task, Solve& 
     search.state_repository = planning::StateRepository<Kind>::create(search.task);
     search.successor_generator = planning::SuccessorGenerator<Kind>::create(search.task);
     search.heuristic = make_heuristic(arguments, search);
+
+    // Before the search, so that one that runs out of memory reports it, too.
+    if constexpr (std::same_as<Kind, GroundTag>)
+        if (arguments.reports)
+            print_state_component_bits(*search.task);
 
     const planning::SearchResult<Kind> result = solve(search);
     if (!arguments.reports)

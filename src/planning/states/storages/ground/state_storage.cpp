@@ -30,6 +30,7 @@ StateLayout<GroundTag>::StateLayout(const Task<GroundTag>& task)
         current_bit += length;
     }
 
+    fluent_num_bits = current_bit;
     fluent_num_blocks = urd::bits::ceil_div(current_bit, block_bits);
     derived_num_bits = static_cast<ygg::uint_t>(task.formalism_task().atoms(formalism::DerivedTag {}).size());
 }
