@@ -14,7 +14,7 @@ class GroundHeuristicFixtureTest : public ::testing::TestWithParam<HeuristicCase
 };
 
 TEST(TyrPlanningGroundMaxRPGHeuristicTest, GeneralCostsReadStaticFunctionTerms)
-{ expect_general_costs_read_static_function_terms<GroundTag, tyr::planning::MaxRPGHeuristic>(5); }
+{ expect_general_costs_read_static_function_terms<GroundTag, tyr::planning::MaxRPGHeuristic>(5, 7); }
 
 TEST(TyrPlanningGroundHeuristicWorkerTest, SnapshotsConfiguredGoal) { expect_worker_snapshots_configured_goal<GroundTag, tyr::planning::MaxRPGHeuristic>(); }
 
@@ -39,7 +39,7 @@ class LiftedHeuristicFixtureTest : public ::testing::TestWithParam<HeuristicCase
 };
 
 TEST(TyrPlanningLiftedMaxRPGHeuristicTest, GeneralCostsReadStaticFunctionTerms)
-{ expect_general_costs_read_static_function_terms<LiftedTag, tyr::planning::MaxRPGHeuristic>(5); }
+{ expect_general_costs_read_static_function_terms<LiftedTag, tyr::planning::MaxRPGHeuristic>(5, 7); }
 
 TEST(TyrPlanningLiftedHeuristicWorkerTest, SnapshotsConfiguredGoal) { expect_worker_snapshots_configured_goal<LiftedTag, tyr::planning::MaxRPGHeuristic>(); }
 

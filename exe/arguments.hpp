@@ -10,6 +10,7 @@
 #include <fmt/format.h>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <tyr/declarations.hpp>
 #include <tyr/planning/environments/deterministic/algorithms/distributed.hpp>
 #include <yggdrasil/formatting/without_format_spec.hpp>
@@ -75,7 +76,7 @@ inline void add_heuristic_search_arguments(argparse::ArgumentParser& program)
     program.add_argument("-H", "--heuristic-type")
         .default_value("blind")
         .choices("blind", "goal_count", "landmark_count", "rpg_max", "rpg_add", "rpg_ff", "lmcut");
-    program.add_argument("--heuristic-cost-type").default_value("unit").choices("unit", "general");
+    program.add_argument("--heuristic-cost-type").default_value("unit").choices("unit", "general", "general_plus_one");
     program.add_argument("--search-cost-type").default_value("general").choices("unit", "general");
 }
 
@@ -128,6 +129,9 @@ template<typename T>
 std::string or_none(const std::optional<T>& limit)
 { return limit ? fmt::format("{}", *limit) : "none"; }
 
+inline CostMode parse_cost_mode(std::string_view name)
+{ return name == "unit" ? CostMode::UNIT : name == "general" ? CostMode::GENERAL : CostMode::GENERAL_PLUS_ONE; }
+
 /// The values of add_heuristic_search_arguments.
 struct HeuristicSearchArguments
 {
@@ -135,8 +139,8 @@ struct HeuristicSearchArguments
         disable_rule_splitting(program.get<bool>("--disable-rule-splitting")),
         disable_positive_normal_form(program.get<bool>("--disable-positive-normal-form")),
         heuristic_type(program.get<std::string>("--heuristic-type")),
-        heuristic_cost_mode(program.get<std::string>("--heuristic-cost-type") == "unit" ? CostMode::UNIT : CostMode::GENERAL),
-        search_cost_mode(program.get<std::string>("--search-cost-type") == "unit" ? CostMode::UNIT : CostMode::GENERAL)
+        heuristic_cost_mode(parse_cost_mode(program.get<std::string>("--heuristic-cost-type"))),
+        search_cost_mode(parse_cost_mode(program.get<std::string>("--search-cost-type")))
     {
     }
 
@@ -192,7 +196,10 @@ struct fmt::formatter<tyr::cli::HeuristicSearchArguments, char> : ygg::without_f
 {
     fmt::format_context::iterator format(const tyr::cli::HeuristicSearchArguments& value, fmt::format_context& ctx) const
     {
-        const auto cost_type = [](tyr::CostMode mode) { return mode == tyr::CostMode::UNIT ? "unit" : "general"; };
+        const auto cost_type = [](tyr::CostMode mode)
+        {
+            return mode == tyr::CostMode::UNIT ? "unit" : mode == tyr::CostMode::GENERAL ? "general" : "general_plus_one";
+        };
         return fmt::format_to(ctx.out(),
                               "[INPUT] Disable rule splitting: {:d}\n"
                               "[INPUT] Disable positive normal form: {:d}\n"

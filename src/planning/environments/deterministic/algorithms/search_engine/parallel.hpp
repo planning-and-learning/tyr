@@ -693,6 +693,8 @@ SearchResult<Kind> find_solution(Environment<DeterministicTag, Kind>& environmen
         throw std::invalid_argument(std::string(name) + "::find_solution(...): num_shared_search_workers must be greater than zero.");
     if constexpr (Policy<Kind, SequentialSearch>::orders_by_metric)
         require_search_metric(*environment.successor_generator()->task(), name);
+    if (options.cost_mode == CostMode::GENERAL_PLUS_ONE)
+        throw std::invalid_argument(std::string(name) + "::find_solution(...): GENERAL_PLUS_ONE is a cost mode of heuristics, not of searches.");
 
     if (options.num_shared_search_workers == 1 && options.num_distributed_search_workers == 1)
     {

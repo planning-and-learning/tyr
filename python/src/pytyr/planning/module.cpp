@@ -164,7 +164,7 @@ void bind_module_definitions(nb::module_& m)
      * CostMode
      */
 
-    nb::enum_<CostMode>(m, "CostMode").value("UNIT", CostMode::UNIT).value("GENERAL", CostMode::GENERAL);
+    nb::enum_<CostMode>(m, "CostMode").value("UNIT", CostMode::UNIT).value("GENERAL", CostMode::GENERAL).value("GENERAL_PLUS_ONE", CostMode::GENERAL_PLUS_ONE);
 
     // A successor state's changes from its parent's, opaque: what a pruning strategy is handed.
     [[maybe_unused]] const auto state_delta = nb::class_<StateDelta>(m, "StateDelta");

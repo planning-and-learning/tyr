@@ -347,7 +347,8 @@ void add_fact_rule(Translation<Kind>& translation,
 
 /// The rules of the instantaneous action `action` (`instantaneous`): one per conditional effect that adds, where its
 /// condition holds, mapped to it (`start`). Each costs 1, or with GENERAL costs what applying the action does
-/// where its effect fires: the costs of the action's unconditional effects, and that of its effect if conditional.
+/// where its effect fires: the costs of the action's unconditional effects, and that of its effect if conditional
+/// (GENERAL_PLUS_ONE: + 1).
 template<TaskKind Kind, formalism::InstantaneousActionRecordView V>
 void translate_snap_actions(Translation<Kind>& translation, formalism::ActionVariantView<Kind> action, V instantaneous)
 {
@@ -362,6 +363,8 @@ void translate_snap_actions(Translation<Kind>& translation, formalism::ActionVar
             if (translation.cost_mode == CostMode::UNIT)
                 return constant_cost<Kind>(1, context);
             auto cost = formalism::checkout<formalism::RuleCost<Kind>>(context.builder());
+            if (translation.cost_mode == CostMode::GENERAL_PLUS_ONE)
+                cost->constant += 1;
             for (const auto unconditional : instantaneous.effects())
                 if (unconditional.is_unconditional())
                     add_effect_cost(unconditional, *cost);
@@ -383,7 +386,7 @@ void translate_snap_actions(Translation<Kind>& translation, formalism::ActionVar
 template<TaskKind Kind, formalism::DurativeActionRecordView V>
 void translate_snap_actions(Translation<Kind>& translation, formalism::ActionVariantView<Kind> action, V durative)
 {
-    if (translation.cost_mode == CostMode::GENERAL)
+    if (translation.cost_mode != CostMode::UNIT)
         throw std::invalid_argument("GENERAL action costs are unsupported for durative actions in the RPG heuristics; use CostMode::UNIT.");
     auto& context = *translation.context;
     const auto unit = [&](formalism::ConditionalEffectView<Kind> /*effect*/) { return constant_cost<Kind>(1, context); };

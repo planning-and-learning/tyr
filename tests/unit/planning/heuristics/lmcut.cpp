@@ -42,7 +42,7 @@ void expect_evaluation_allocates_nothing_after_warmup(const HeuristicCase& test_
 }
 
 TEST(TyrPlanningGroundLMCutHeuristicTest, GeneralCostsReadStaticFunctionTerms)
-{ tyr::tests::expect_general_costs_read_static_function_terms<tyr::GroundTag, tyr::planning::LMCutHeuristic>(5); }
+{ tyr::tests::expect_general_costs_read_static_function_terms<tyr::GroundTag, tyr::planning::LMCutHeuristic>(5, 7); }
 
 TEST(TyrPlanningGroundLMCutHeuristicTest, WeightedAlternativeRemainsAdmissible)
 {
@@ -82,7 +82,7 @@ INSTANTIATE_TEST_SUITE_P(TyrPlanningGroundHeuristicFixture,
 }
 
 TEST(TyrPlanningLiftedLMCutHeuristicTest, GeneralCostsReadStaticFunctionTerms)
-{ tyr::tests::expect_general_costs_read_static_function_terms<tyr::LiftedTag, tyr::planning::LMCutHeuristic>(5); }
+{ tyr::tests::expect_general_costs_read_static_function_terms<tyr::LiftedTag, tyr::planning::LMCutHeuristic>(5, 7); }
 
 TEST(TyrPlanningLiftedLMCutHeuristicTest, RepeatedEvaluationReusesResetWorkspace)
 {

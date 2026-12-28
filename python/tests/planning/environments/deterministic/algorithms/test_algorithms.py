@@ -5,6 +5,7 @@ import gc
 from datetime import timedelta
 from typing import Self
 
+import pytest
 from python.tests.planning.support.components import (
     algorithm_bindings,
     make_components_ground,
@@ -489,3 +490,15 @@ def test_cost_mode_is_bound_for_cost_sensitive_algorithms() -> None:
             assert options.cost_mode == planning.CostMode.GENERAL
             options.cost_mode = planning.CostMode.UNIT
             assert options.cost_mode == planning.CostMode.UNIT
+
+
+def test_general_plus_one_is_for_heuristics_only() -> None:
+    _, task = make_gripper_tasks()
+    heuristic = planning.lifted.FFRPGHeuristic(task, planning.CostMode.GENERAL_PLUS_ONE)
+    environment = planning.lifted.deterministic.Environment(task)
+    for algorithm in (planning.lifted.deterministic.astar_eager, planning.lifted.deterministic.gbfs_lazy):
+        assert algorithm.find_solution(environment, heuristic).status == planning.SearchStatus.SOLVED
+        with pytest.raises(ValueError, match="cost mode of heuristics"):
+            algorithm.find_solution(
+                environment, heuristic, algorithm.Options(cost_mode=planning.CostMode.GENERAL_PLUS_ONE)
+            )

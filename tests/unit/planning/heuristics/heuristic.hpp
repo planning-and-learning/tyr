@@ -224,15 +224,16 @@ void expect_worker_has_independent_relaxed_plan()
 }
 
 /// With GENERAL costs an action costs its static function term in its binding: driving over b (2 + 3) beats flying (the
-/// nullary fee, 10); FF counts the two drives it then chooses.
+/// nullary fee, 10); FF counts the two drives it then chooses. GENERAL_PLUS_ONE adds 1 per drive.
 template<TaskKind Kind, template<TaskKind K, typename = tyr::planning::StateBuilderView<K>> class Heuristic>
-void expect_general_costs_read_static_function_terms(ygg::float_t expected)
+void expect_general_costs_read_static_function_terms(ygg::float_t expected, ygg::float_t expected_plus_one)
 {
     const auto fixture = ygg::common::root_path() / "tests/support/data/planning/heuristics/static_function_costs";
     auto context = create_heuristic_context<Kind>(fixture / "domain.pddl", fixture / "problem.pddl");
     const auto state_node = owned_initial_node(*context.state_repository, *context.axiom_evaluator);
     const auto state = built_state(state_node);
     EXPECT_EQ(Heuristic<Kind>::create(context.task, CostMode::GENERAL)->evaluate(state), expected);
+    EXPECT_EQ(Heuristic<Kind>::create(context.task, CostMode::GENERAL_PLUS_ONE)->evaluate(state), expected_plus_one);
 }
 
 inline void expect_optional_eq(ygg::float_t actual, std::optional<ygg::float_t> expected)

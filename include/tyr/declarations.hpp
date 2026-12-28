@@ -67,7 +67,8 @@ concept ChanceEnvironment = std::same_as<E, ProbabilisticTag> || std::same_as<E,
 enum class CostMode : std::uint8_t
 {
     UNIT,
-    GENERAL
+    GENERAL,
+    GENERAL_PLUS_ONE  ///< GENERAL's cost + 1, so that no action is free. Of heuristics only, and not admissible for the metric.
 };
 
 }

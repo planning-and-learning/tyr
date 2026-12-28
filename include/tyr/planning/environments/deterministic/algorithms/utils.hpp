@@ -36,6 +36,8 @@ inline ygg::float_t compute_successor_g_value(ygg::float_t source_g_value, ygg::
             return ygg::FloatTolerance<ygg::float_t>::canonicalize(source_g_value + 1);
         case CostMode::GENERAL:
             return ygg::FloatTolerance<ygg::float_t>::canonicalize(generated_successor_g_value);
+        case CostMode::GENERAL_PLUS_ONE:
+            break;
     }
 
     throw std::runtime_error("compute_successor_g_value(...): unknown action cost mode.");
