@@ -54,7 +54,8 @@ struct AStarModePolicy<Kind, ParallelSearch>
 
     static constexpr bool should_discard(ygg::float_t entry_f_value, ygg::float_t incumbent_cost) noexcept
     {
-        // Work credits keep every open entry and in-flight state alive, so exhausting entries below the incumbent proves the global lower bound.
+        // Work credits keep every open entry and in-flight state alive, so exhausting entries below the incumbent proves the global lower bound (within the
+        // factor of the weight).
         return entry_f_value >= incumbent_cost;
     }
 
@@ -79,7 +80,7 @@ public:
     using WorkerEventHandlerPtr = astar_eager::WorkerEventHandlerPtr<Kind>;
     using ParentState = typename ParentPolicy::Type;
     static constexpr bool terminate_on_goal = ModePolicy::terminate_on_goal;
-    /// Whether it orders nodes by the metric (orders nodes by f = g + h, g the metric): what require_search_metric checks a task's metric for.
+    /// Whether it orders nodes by the metric (orders nodes by f = g + w * h, g the metric): what require_search_metric checks a task's metric for.
     static constexpr bool orders_by_metric = true;
     static constexpr bool supports_priority_layer_synchronization = ModePolicy::supports_priority_layer_synchronization;
     static constexpr bool emits_priority_layer_events = true;
@@ -114,11 +115,17 @@ public:
         urd::index<State<Kind>> state;
     };
 
-    EagerAStarPolicy(Heuristic<Kind>&, const Options&) {}
+    EagerAStarPolicy(Heuristic<Kind>&, const Options& options) : m_weight(options.weight), m_cost_bound(options.cost_bound)
+    {
+        if (!(m_weight >= 1) || std::isinf(m_weight))
+            throw std::invalid_argument("astar_eager::find_solution(...): weight must be finite and at least 1.");
+        if (std::isnan(m_cost_bound))
+            throw std::invalid_argument("astar_eager::find_solution(...): cost_bound is NaN.");
+    }
 
     void initialize_start(SearchNode& start, ygg::float_t g_value, ygg::float_t h_value)
     {
-        m_f_value = ygg::FloatTolerance<ygg::float_t>::canonicalize(g_value + h_value);
+        m_f_value = f_value(g_value, h_value);
         if (std::isnan(m_f_value))
             throw std::runtime_error("A* start f-value is NaN.");
         start.status = h_value == std::numeric_limits<ygg::float_t>::infinity() ? SearchNodeStatus::DEAD_END : SearchNodeStatus::OPEN;
@@ -175,10 +182,10 @@ public:
 
     void open_successor(urd::index<State<Kind>> state, ygg::float_t g_value, ygg::float_t h_value, SearchNodeStatus status)
     {
-        const auto f_value = ygg::FloatTolerance<ygg::float_t>::canonicalize(g_value + h_value);
-        if (std::isnan(f_value))
+        const auto priority = f_value(g_value, h_value);
+        if (std::isnan(priority))
             throw std::runtime_error("A* successor f-value is NaN.");
-        m_openlist.push(QueueEntry { f_value, state, status, m_step++ });
+        m_openlist.push(QueueEntry { priority, state, status, m_step++ });
     }
 
     template<typename Engine, typename WorkerData, typename EvaluateHeuristic, typename EmitTransition>
@@ -201,6 +208,16 @@ public:
         if (g_value >= successor_search_node.g_value)
         {
             emit_transition(TransitionOutcome::DUPLICATE);
+            return AcceptanceResult::DISCARDED;
+        }
+
+        // Not f: the heuristic may overestimate.
+        if (g_value >= m_cost_bound)
+        {
+            if (is_new)
+                successor_search_node.status = SearchNodeStatus::CLOSED;
+            worker.statistics.increment_num_pruned();
+            emit_transition(TransitionOutcome::PRUNED);
             return AcceptanceResult::DISCARDED;
         }
 
@@ -273,6 +290,11 @@ public:
     { handler.on_finish_f_layer(priority, statistics); }
 
 private:
+    [[nodiscard]] ygg::float_t f_value(ygg::float_t g_value, ygg::float_t h_value) const
+    { return ygg::FloatTolerance<ygg::float_t>::canonicalize(g_value + m_weight * h_value); }
+
+    ygg::float_t m_weight;
+    ygg::float_t m_cost_bound;
     ygg::uint_t m_step { 0 };
     ygg::float_t m_f_value { 0 };
     PriorityOpenList<QueueEntry> m_openlist;

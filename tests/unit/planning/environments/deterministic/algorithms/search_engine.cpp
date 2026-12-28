@@ -1016,6 +1016,77 @@ void expect_parallel_astar_heuristic_exceptions_propagate(const tyr::planning::T
     }
 }
 
+/// A plan found with an admissible heuristic costs at most weight times the optimum; searches for ever cheaper plans end at the
+/// optimum also with one that overestimates.
+template<TaskKind Kind>
+void expect_astar_weight_and_cost_bound(const tyr::planning::TaskPtr<Kind>& task, size_t num_workers)
+{
+    const auto search = [&](tyr::planning::HeuristicPtr<Kind> heuristic, ygg::float_t weight, ygg::float_t cost_bound)
+    {
+        auto context = make_search_context(task);
+        auto options = tyr::planning::astar_eager::Options<Kind> {};
+        options.num_shared_search_workers = num_workers;
+        options.weight = weight;
+        options.cost_bound = cost_bound;
+        const auto result = tyr::planning::astar_eager::find_solution(*context.environment, *heuristic, options);
+        EXPECT_EQ(result.status, result.plan ? tyr::planning::SearchStatus::SOLVED : tyr::planning::SearchStatus::EXHAUSTED);
+        return result.plan ? std::optional(result.plan.value().cost()) : std::nullopt;
+    };
+    const auto unbounded = std::numeric_limits<ygg::float_t>::infinity();
+
+    const auto optimum = search(tyr::planning::LMCutHeuristic<Kind>::create(task), 1, unbounded);
+    ASSERT_TRUE(optimum);
+    for (const auto weight : { 2., 5. })
+    {
+        const auto cost = search(tyr::planning::LMCutHeuristic<Kind>::create(task), weight, unbounded);
+        ASSERT_TRUE(cost);
+        EXPECT_LE(*cost, weight * *optimum);
+
+        auto bound = unbounded;
+        while (const auto cheaper = search(tyr::planning::FFRPGHeuristic<Kind>::create(task), weight, bound))
+        {
+            ASSERT_LT(*cheaper, bound);
+            bound = *cheaper;
+        }
+        EXPECT_EQ(bound, *optimum);
+    }
+}
+
+template<TaskKind Kind>
+void expect_astar_rejects_invalid_weights_and_bounds(const tyr::planning::TaskPtr<Kind>& task)
+{
+    constexpr auto nan = std::numeric_limits<ygg::float_t>::quiet_NaN();
+    constexpr auto infinity = std::numeric_limits<ygg::float_t>::infinity();
+    for (const auto& [weight, cost_bound] :
+         { std::pair { 0.5, infinity }, std::pair { nan, infinity }, std::pair { infinity, infinity }, std::pair { 1., nan } })
+    {
+        auto context = make_search_context(task);
+        auto options = tyr::planning::astar_eager::Options<Kind> {};
+        options.weight = weight;
+        options.cost_bound = cost_bound;
+        EXPECT_THROW(tyr::planning::astar_eager::find_solution(*context.environment, *tyr::planning::BlindHeuristic<Kind>::create(), options),
+                     std::invalid_argument);
+    }
+}
+
+TEST(TyrPlanningSearchEngineTest, AStarHonorsWeightAndCostBound)
+{
+    const auto root = std::filesystem::path(BENCHMARKS_DIR) / "classical/tests/transport";
+    const auto tasks = parse_tasks(root / "domain.pddl", root / "test-1.pddl");
+    for (const size_t num_workers : { 1, 2 })
+    {
+        expect_astar_weight_and_cost_bound(tasks.ground, num_workers);
+        expect_astar_weight_and_cost_bound(tasks.lifted, num_workers);
+    }
+}
+
+TEST(TyrPlanningSearchEngineTest, AStarRejectsInvalidWeightsAndCostBounds)
+{
+    const auto tasks = parse_tasks("parallel_search_simple.pddl");
+    expect_astar_rejects_invalid_weights_and_bounds(tasks.ground);
+    expect_astar_rejects_invalid_weights_and_bounds(tasks.lifted);
+}
+
 TEST(TyrPlanningSearchEngineTest, ChecksGoalsBeforeHeuristics)
 {
     const auto tasks = parse_tasks("parallel_search_simple.pddl");

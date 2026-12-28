@@ -413,6 +413,8 @@ def test_algorithm_options_are_default_constructible_with_expected_fields() -> N
             "num_shared_search_workers": 1,
             "dist_hash_mode": planning.DistHashMode.RANDOM,
             "layer_synchronization": planning.LayerSynchronization.BARRIER,
+            "weight": 1,
+            "cost_bound": float("inf"),
             "random_seed": 0,
             "shuffle_successors": False,
         },

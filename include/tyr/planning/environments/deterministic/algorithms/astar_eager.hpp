@@ -12,6 +12,7 @@
 #include <boost/mp11.hpp>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -33,10 +34,16 @@ struct Options : SearchOptions<Kind, EventHandlerPtr<Kind>>
 {
     CostMode cost_mode = CostMode::GENERAL;
     LayerSynchronization layer_synchronization = LayerSynchronization::BARRIER;
+    /// The w >= 1 of f = g + w * h. With an admissible heuristic, a plan costs at most w times as much as an optimal one.
+    ygg::float_t weight = 1;
+    /// Only plans that cost less are searched for: the search is EXHAUSTED if there is none.
+    ygg::float_t cost_bound = std::numeric_limits<ygg::float_t>::infinity();
 
-    using fields =
-        boost::mp11::mp_append<typename SearchOptions<Kind, EventHandlerPtr<Kind>>::fields,
-                               urd::Fields<urd::field<"cost_mode", &Options::cost_mode>, urd::field<"layer_synchronization", &Options::layer_synchronization>>>;
+    using fields = boost::mp11::mp_append<typename SearchOptions<Kind, EventHandlerPtr<Kind>>::fields,
+                                          urd::Fields<urd::field<"cost_mode", &Options::cost_mode>,
+                                                      urd::field<"layer_synchronization", &Options::layer_synchronization>,
+                                                      urd::field<"weight", &Options::weight>,
+                                                      urd::field<"cost_bound", &Options::cost_bound>>>;
 };
 
 /// The search in `environment` (a deterministic one: an environment that exists fits its task, temporal ones included).
