@@ -211,7 +211,7 @@ struct EvaluationState
 
 /// The edge cost of the instance's rule in its binding: its cost's constant, plus the values of its terms.
 template<TaskKind Kind>
-Cost edge_cost(RuleInstance<Kind>& instance, const FactSets& fact_sets)
+Cost edge_cost(const RuleInstance<Kind>& instance, const FactSets& fact_sets)
 {
     const auto rule_cost = instance.rule().cost();
     auto cost = static_cast<Cost>(rule_cost.constant());

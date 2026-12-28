@@ -353,6 +353,17 @@ protected:
                                             });
     }
 
+    /// The cost of the rule that the witness instantiates, in its binding.
+    datalog::Cost rule_cost(const datalog::WitnessAnnotation<Kind>& witness)
+    {
+        const auto facts = datalog::FactSets { m_workspace.const_workspace->facts.fact_sets, m_workspace.facts.fact_sets };
+        auto result = datalog::Cost { 0 };
+        Policy::visit_witness_rule_instance(m_workspace,
+                                            witness,
+                                            [&](const auto& instance) { result = datalog::rule_evaluation_detail::edge_cost(instance, facts); });
+        return result;
+    }
+
     template<formalism::FactKind F, typename Callback>
     void for_each_achiever(formalism::PredicateRowView<F> head, Callback callback)
         requires AP::records_propositional_achievers

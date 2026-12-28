@@ -47,12 +47,14 @@ struct FFRPGHeuristic<Kind, V>::Impl : detail::MinCostEvaluator<Impl, Kind, data
     {
         Base::set_goal(goal);
         m_relaxed_plan.clear();
+        m_relaxed_plan_cost = 0;
         m_relaxed_ends.clear();
     }
 
     ygg::float_t evaluate(const V& state)
     {
         m_relaxed_plan.clear();
+        m_relaxed_plan_cost = 0;
         m_relaxed_ends.clear();
         return Base::evaluate(state);
     }
@@ -77,8 +79,8 @@ struct FFRPGHeuristic<Kind, V>::Impl : detail::MinCostEvaluator<Impl, Kind, data
                     ++repeated_ends;
             });
 
-        // Its snap-actions: the actions (a durative action's start), and the durative actions' ends.
-        return static_cast<ygg::float_t>(m_relaxed_plan.size() + m_relaxed_ends.size() + repeated_ends);
+        // Its snap-actions: the actions (a durative action's start), and the durative actions' ends, which cost 1 each.
+        return m_relaxed_plan_cost + static_cast<ygg::float_t>(m_relaxed_ends.size() + repeated_ends);
     }
 
     [[nodiscard]] const auto& relaxed_plan() const noexcept { return m_relaxed_plan; }
@@ -110,6 +112,10 @@ private:
         // A durative action's start brings its end: a plan ends what it starts (its ended fact, RunPredicates). Where the
         // evaluation stopped before deriving it (its goal reached first), the end counts without what it needs.
         if (const auto action_binding = this->action_binding(witness); action_binding && m_relaxed_plan.insert(*action_binding).second)
+        {
+            // The action's cost, as its rule has it.
+            // ponytail: chosen for several conditional effects, it costs what it does with the first one.
+            m_relaxed_plan_cost += this->rule_cost(witness);
             if (const auto ended = this->ended_fact(*action_binding))
             {
                 if (this->workspace().annotations.find(ended->index()) != nullptr)
@@ -117,6 +123,7 @@ private:
                 else
                     m_relaxed_ends.insert(*action_binding);
             }
+        }
         this->for_each_end_binding(witness, [&](const auto action_binding) { m_relaxed_ends.insert(action_binding); });
 
         this->for_each_witness_precondition(witness, [&](const auto precondition) { extract_relaxed_plan(precondition); });
@@ -128,6 +135,7 @@ private:
 
     datalog::MutableFamily<PredicateMarkings> m_predicate_markings;
     urd::Set<formalism::ActionRowView> m_relaxed_plan;
+    datalog::Cost m_relaxed_plan_cost { 0 };
     urd::Set<formalism::ActionRowView> m_relaxed_ends;  ///< The durative actions whose end it applies.
 };
 

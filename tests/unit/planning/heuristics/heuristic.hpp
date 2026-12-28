@@ -224,7 +224,7 @@ void expect_worker_has_independent_relaxed_plan()
 }
 
 /// With GENERAL costs an action costs its static function term in its binding: driving over b (2 + 3) beats flying (the
-/// nullary fee, 10); FF counts the two drives it then chooses. GENERAL_PLUS_ONE adds 1 per drive.
+/// nullary fee, 10). GENERAL_PLUS_ONE adds 1 per drive.
 template<TaskKind Kind, template<TaskKind K, typename = tyr::planning::StateBuilderView<K>> class Heuristic>
 void expect_general_costs_read_static_function_terms(ygg::float_t expected, ygg::float_t expected_plus_one)
 {
