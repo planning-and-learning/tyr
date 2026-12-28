@@ -142,10 +142,10 @@ TEST(TyrFormalismPlanningCopy, RemapsLiftedFunctionTerms)
     term_data.terms.push_back(tyr::formalism::Term(tyr::formalism::ParameterPosition(0)));
     const auto term = source.insert(term_data).first;
     auto builder = tyr::formalism::Builder {};
-    const auto copied = destination.view(urd::copy(term, destination, builder));
+    const auto copied = urd::copy(term, destination, builder);
     EXPECT_EQ(copied.function(), target_function);
     EXPECT_EQ(urd::detail::as_member<tyr::formalism::Term>(copied.terms()[0]), urd::detail::as_member<tyr::formalism::Term>(term.terms()[0]));
-    EXPECT_EQ(urd::copy(term, destination, builder), copied.index());  // interned once
+    EXPECT_EQ(urd::copy(term, destination, builder), copied);  // interned once
 }
 
 }  // namespace tyr::tests::planning_function_term

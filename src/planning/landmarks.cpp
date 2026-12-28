@@ -224,8 +224,8 @@ private:
         auto& builder = this->workspace().datalog_builder;
         const auto it = m_complemented.get(F {}).find(fact.index());
         const auto polarity = it == m_complemented.get(F {}).end();
-        const auto atom = polarity ? formalism::insert_ground(fact, repository, builder).index() : urd::copy(it->second, repository, builder);
-        return { urd::data<formalism::Literal<GroundTag, F>>(atom, polarity), &repository };
+        const auto atom = polarity ? formalism::insert_ground(fact, repository, builder) : urd::copy(it->second, repository, builder);
+        return { urd::data<formalism::Literal<GroundTag, F>>(atom.index(), polarity), &repository };
     }
 
     /// The atom whose negation each complement stands for.

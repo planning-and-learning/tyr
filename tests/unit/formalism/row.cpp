@@ -110,12 +110,12 @@ TEST(TyrFormalismPlanningCopy, CopiesBindingRelationsAndKeepsTheirValues)
     const auto source_binding = insert(source, std::move(binding_data));
 
     auto builder = tyr::formalism::Builder {};
-    const auto copied = destination.view(urd::copy(source_binding, destination, builder));
+    const auto copied = urd::copy(source_binding, destination, builder);
     EXPECT_EQ(copied.relation(), destination_predicate);
     ASSERT_EQ(copied.objects().size(), 1);
     EXPECT_EQ(copied.objects()[0], destination_a);
-    EXPECT_EQ(urd::copy(source_binding, destination, builder), copied.index());  // interned once
-    EXPECT_EQ(urd::copy(copied, destination, builder), copied.index());          // its own
+    EXPECT_EQ(urd::copy(source_binding, destination, builder), copied);  // interned once
+    EXPECT_EQ(urd::copy(copied, destination, builder), copied);          // its own
 }
 
 TEST(TyrFormalismPlanningRepository, SharedInterningPreservesBindingObjectOrder)

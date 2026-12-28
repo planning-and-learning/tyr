@@ -77,14 +77,14 @@ void insert_unextended_state(const StateContext<LiftedTag>& state,
     {
         const auto atom = urd::resolve(atom_index, repository);
         if (inputs.reads(atom.predicate()))
-            datalog::insert(fact_sets, urd::resolve(urd::copy(atom.row(), workspace_repository, workspace.datalog_builder), workspace_repository));
+            datalog::insert(fact_sets, urd::copy(atom.row(), workspace_repository, workspace.datalog_builder));
     }
     for (const auto& [fterm_index, value] : state.numeric_storage().fterm_values())
     {
         const auto fterm = urd::resolve(fterm_index, repository);
         if (inputs.reads(fterm.function()))
             datalog::insert(fact_sets,
-                            urd::resolve(urd::copy(fterm.row(), workspace_repository, workspace.datalog_builder), workspace_repository),
+                            urd::copy(fterm.row(), workspace_repository, workspace.datalog_builder),
                             ygg::ClosedInterval<ygg::float_t>(value, value));
     }
 }
@@ -103,7 +103,7 @@ void insert_extended_state(const StateContext<LiftedTag>& state,
     {
         const auto atom = urd::resolve(atom_index, repository);
         if (inputs.reads(atom.predicate()))
-            datalog::insert(fact_sets, urd::resolve(urd::copy(atom.row(), workspace_repository, workspace.datalog_builder), workspace_repository));
+            datalog::insert(fact_sets, urd::copy(atom.row(), workspace_repository, workspace.datalog_builder));
     }
 }
 
@@ -133,7 +133,7 @@ void insert_relaxed_future(const StateContext<Kind>& state,
     for (auto i = std::size_t { state.timeline().next_timed_literal().value }; i < literals.size(); ++i)
         for (const auto fact : literals[i].add_facts())
             if (const auto atom = fact.atom())
-                datalog::insert(fact_sets, urd::resolve(urd::copy(atom->row(), repository, workspace.datalog_builder), repository));
+                datalog::insert(fact_sets, urd::copy(atom->row(), repository, workspace.datalog_builder));
 }
 
 /// Sets the derived atoms of the task's derived predicates (the first `num_task_derived_predicates`) the program

@@ -134,7 +134,7 @@ TEST(TyrFormalismPlanningCopy, CopiesActionClosureAndBindingObjects)
     const auto binding = source.insert(binding_data).first;
 
     auto builder = tyr::formalism::Builder {};
-    const auto copied_binding = destination.view(urd::copy(binding, destination, builder));
+    const auto copied_binding = urd::copy(binding, destination, builder);
     const auto copied = copied_binding.relation();
     const auto deterministic = [](tyr::formalism::ActionVariantView<tyr::LiftedTag> action)
     { return std::get<tyr::formalism::ActionView<tyr::LiftedTag, tyr::DeterministicTag>>(action.variant()); };
@@ -145,7 +145,7 @@ TEST(TyrFormalismPlanningCopy, CopiesActionClosureAndBindingObjects)
     EXPECT_NE(deterministic(copied).variables().front().index(), deterministic(source_action).variables().front().index());
     EXPECT_NE(copied_binding.value(0), binding.value(0));
     EXPECT_EQ(copied_binding.template resolve<tyr::formalism::Object>(0).name(), "truck");
-    EXPECT_EQ(urd::copy(binding, destination, builder), copied_binding.index());  // interned once
+    EXPECT_EQ(urd::copy(binding, destination, builder), copied_binding);  // interned once
 }
 
 }

@@ -319,9 +319,10 @@ TEST(TyrPlanningApplicabilityTest, StaticApplicabilityUsesCopiedAtomIndices)
 
     // Reverse insertion order so source and destination atom indices differ.
     const auto absent = tyr::formalism::LiteralView<GroundTag, formalism::StaticTag>(
-        urd::data<tyr::formalism::Literal<GroundTag, formalism::StaticTag>>(urd::copy(source_absent.atom(), *destination, builder), source_absent.polarity()),
+        urd::data<tyr::formalism::Literal<GroundTag, formalism::StaticTag>>(urd::copy(source_absent.atom(), *destination, builder).index(),
+                                                                            source_absent.polarity()),
         destination.get());
-    const auto present = destination->view(urd::copy(source_present, *destination, builder));
+    const auto present = urd::copy(source_present, *destination, builder);
     ASSERT_NE(present.index(), source_present.index());
     auto atoms = urd::Sequence<urd::index<tyr::formalism::Atom<GroundTag, formalism::StaticTag>>, urd::flat> { present.index() };
     auto fterm_values = urd::Sequence<urd::index<tyr::formalism::FunctionTermValue<GroundTag, formalism::StaticTag>>, urd::flat> {};

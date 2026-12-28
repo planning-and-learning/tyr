@@ -123,7 +123,7 @@ RemappedFDRFact remap_fdr_fact(formalism::FDRFactView<formalism::FluentTag> fact
 
     const auto atom = fact.atom();
     URD_ASSUME(atom.has_value());  // Asserted above: the fact has a value, hence an atom.
-    const auto new_atom = context.destination().view(urd::copy(*atom, context.destination(), context.builder()));
+    const auto new_atom = urd::copy(*atom, context.destination(), context.builder());
     const auto status = classify_literal(new_atom, polarity, fluent_atoms);
 
     if (status != RemapStatus::mapped)
@@ -148,7 +148,7 @@ template<formalism::FactKind T>
 formalism::LiteralView<GroundTag, T> copy_literal(formalism::LiteralView<GroundTag, T> literal,
                                                   formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
 {
-    return { urd::data<formalism::Literal<GroundTag, T>>(urd::copy(literal.atom(), context.destination(), context.builder()), literal.polarity()),
+    return { urd::data<formalism::Literal<GroundTag, T>>(urd::copy(literal.atom(), context.destination(), context.builder()).index(), literal.polarity()),
              &context.destination() };
 }
 
@@ -514,8 +514,8 @@ create_ground_fdr_conjunctive_condition(formalism::ConjunctiveConditionView<Grou
     }
 
     for (const auto numeric_constraint : element.numeric_constraints())
-        urd::builder_of(fdr_conj_cond->numeric_constraints, context.builder())
-            .elements.push_back(urd::copy(numeric_constraint, context.destination(), context.builder()));
+        urd::append(urd::builder_of(fdr_conj_cond->numeric_constraints, context.builder()).elements,
+                    urd::copy(numeric_constraint, context.destination(), context.builder()));
 
     return context.destination().insert(*fdr_conj_cond, context.builder()).first;
 }

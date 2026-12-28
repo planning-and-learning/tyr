@@ -187,7 +187,7 @@ private:
     /// A relation is not copied by its fields.
     template<typename F, typename K>
     K copy_fields(const urd::index_view<ygg::Relation<F>, formalism::Repository, K>& relation)
-    { return urd::copy(relation, *m_repository, m_builder); }
+    { return urd::copy(relation, *m_repository, m_builder).index(); }
 
     template<typename T, typename C, typename K>
     static void drop_none(urd::Sequence<urd::basic_child<T, C, K>>& children)
