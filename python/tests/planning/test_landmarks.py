@@ -24,3 +24,13 @@ def test_fact_landmarks_of_the_ground_and_the_lifted_task_agree() -> None:
     assert lifted_landmarks == ground_landmarks
     goals = {str(fact.atom()) for fact in lifted.task().goal().positive_facts().elements()}
     assert goals <= lifted_landmarks.keys()
+
+
+def test_landmark_count_guides_a_search() -> None:
+    task = lifted_task()
+    heuristic = planning.lifted.LandmarkCountHeuristic(task)
+    assert heuristic.task() is task
+    result = planning.lifted.deterministic.gbfs_lazy.find_solution(
+        planning.lifted.deterministic.Environment(task), heuristic
+    )
+    assert result.status == planning.SearchStatus.SOLVED

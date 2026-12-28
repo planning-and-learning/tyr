@@ -89,12 +89,14 @@ void bind_kind_definitions(nb::module_& m)
     bind_task_heuristic<Kind, FFRPGHeuristic<Kind>>(m, "FFRPGHeuristic");
     bind_task_heuristic<Kind, LMCutHeuristic<Kind>>(m, "LMCutHeuristic");
     bind_goal_count_heuristic<Kind>(m, "GoalCountHeuristic");
+    bind_landmark_count_heuristic<Kind>(m, "LandmarkCountHeuristic");
     m.def("compute_fact_landmarks",
           &compute_fact_landmarks<Kind>,
           nb::arg("task"),
           nb::arg("state"),
           nb::arg("positive_normal_form") = default_positive_normal_form<Kind>,
-          "The fact landmarks of the plans from the state to the goal, or None if the goal is unreachable in the "
+          nb::arg("goal") = nb::none(),
+          "The fact landmarks of the plans from the state to the goal (by default the task's), or None if the goal is unreachable in the "
           "delete relaxation.",
           nb::call_guard<nb::gil_scoped_release>());
 }

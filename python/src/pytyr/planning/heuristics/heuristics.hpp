@@ -18,6 +18,7 @@
 #include <tyr/planning/heuristics/blind.hpp>
 #include <tyr/planning/heuristics/goal_count.hpp>
 #include <tyr/planning/heuristics/heuristic.hpp>
+#include <tyr/planning/heuristics/landmark_count.hpp>
 #include <tyr/planning/heuristics/lmcut.hpp>
 #include <tyr/planning/heuristics/rpg_add.hpp>
 #include <tyr/planning/heuristics/rpg_ff.hpp>
@@ -103,6 +104,16 @@ void bind_goal_count_heuristic(nb::module_& m, const std::string& name)
 
     nb::class_<T, Heuristic<Kind>>(m, name.c_str())  //
         .def(nb::init<std::shared_ptr<const Task<Kind>>>(), nb::arg("task"));
+}
+
+template<TaskKind Kind>
+void bind_landmark_count_heuristic(nb::module_& m, const std::string& name)
+{
+    using namespace nb::literals;
+    using T = LandmarkCountHeuristic<Kind>;
+
+    nb::class_<T, Heuristic<Kind>>(m, name.c_str(), "The landmarks that a path has still to reach: for sequential searches.")
+        .def(nb::init<TaskPtr<Kind>, bool>(), "task"_a, "positive_normal_form"_a = default_positive_normal_form<Kind>);
 }
 
 /// The RPG heuristics and LM-cut, which has no rules to split.

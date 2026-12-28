@@ -256,6 +256,7 @@
 #include "tyr/planning/heuristics/blind.hpp"
 #include "tyr/planning/heuristics/goal_count.hpp"
 #include "tyr/planning/heuristics/heuristic.hpp"
+#include "tyr/planning/heuristics/landmark_count.hpp"
 #include "tyr/planning/heuristics/lmcut.hpp"
 #include "tyr/planning/heuristics/rpg_add.hpp"
 #include "tyr/planning/heuristics/rpg_ff.hpp"

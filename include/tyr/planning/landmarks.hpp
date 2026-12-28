@@ -5,6 +5,8 @@
 #define TYR_PLANNING_LANDMARKS_HPP_
 
 #include "tyr/declarations.hpp"
+#include "tyr/formalism/conjunctive_condition_view.hpp"
+#include "tyr/formalism/literal_data.hpp"
 #include "tyr/formalism/literal_view.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
@@ -25,7 +27,7 @@ using FactLandmark = std::variant<formalism::LiteralView<GroundTag, formalism::F
 /// derived B, when it first does.
 using FactLandmarkGraph = urd::Store<urd::graph<ygg::uint_t, std::monostate, FactLandmark>, urd::frozen, urd::bidirectional>;
 
-/// The fact landmarks of the plans from `state` to the task's goal; none (nullopt) if the goal is unreachable even in the delete
+/// The fact landmarks of the plans from `state` to `goal` (none: the task's); none (nullopt) if the goal is unreachable even in the delete
 /// relaxation.
 ///
 /// They are all the fact landmarks of the relaxation that the heuristics use, and hence landmarks of the task, whose plans solve
@@ -46,8 +48,10 @@ using FactLandmarkGraph = urd::Store<urd::graph<ygg::uint_t, std::monostate, Fac
 /// enumerates only the instances of the split rules (datalog/translator/split_rules.hpp): projecting variables does not change the
 /// solution, since the union with the landmarks of the other preconditions distributes over the intersection.
 template<TaskKind Kind>
-[[nodiscard]] std::optional<FactLandmarkGraph>
-compute_fact_landmarks(TaskPtr<Kind> task, const StateBuilderView<Kind>& state, bool positive_normal_form = default_positive_normal_form<Kind>);
+[[nodiscard]] std::optional<FactLandmarkGraph> compute_fact_landmarks(TaskPtr<Kind> task,
+                                                                      const StateBuilderView<Kind>& state,
+                                                                      bool positive_normal_form = default_positive_normal_form<Kind>,
+                                                                      std::optional<formalism::ConjunctiveConditionView<GroundTag>> goal = std::nullopt);
 
 }
 

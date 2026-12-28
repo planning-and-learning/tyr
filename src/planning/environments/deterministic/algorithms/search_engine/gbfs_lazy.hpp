@@ -110,7 +110,8 @@ public:
         m_state_h_value = std::forward<EvaluateUnlocked>(evaluate_unlocked)(
             [&]
             {
-                const auto h_value = ygg::FloatTolerance<ygg::float_t>::canonicalize(m_heuristic->evaluate(node.state().unpack()));
+                const auto h_value =
+                    ygg::FloatTolerance<ygg::float_t>::canonicalize(ParentPolicy::evaluate(*m_heuristic, search_node.parent_state, node.state().unpack()));
                 if (std::isnan(h_value))
                     throw std::runtime_error("GBFS heuristic value is NaN.");
                 if (h_value != std::numeric_limits<ygg::float_t>::infinity())

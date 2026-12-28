@@ -242,13 +242,21 @@ private:
 // NOLINTEND(misc-use-internal-linkage)
 
 template<TaskKind Kind>
-std::optional<FactLandmarkGraph> compute_fact_landmarks(TaskPtr<Kind> task, const StateBuilderView<Kind>& state, bool positive_normal_form)
+std::optional<FactLandmarkGraph> compute_fact_landmarks(TaskPtr<Kind> task,
+                                                        const StateBuilderView<Kind>& state,
+                                                        bool positive_normal_form,
+                                                        std::optional<formalism::ConjunctiveConditionView<GroundTag>> goal)
 {
     using Evaluator = landmarks_details::LandmarkEvaluator<Kind>;
-    return Evaluator(handled<Evaluator>(std::move(task)), positive_normal_form).compute(state);
+    auto evaluator = Evaluator(handled<Evaluator>(std::move(task)), positive_normal_form);
+    if (goal)
+        evaluator.set_goal(*goal);
+    return evaluator.compute(state);
 }
 
-template std::optional<FactLandmarkGraph> compute_fact_landmarks(TaskPtr<GroundTag> task, const StateBuilderView<GroundTag>& state, bool positive_normal_form);
-template std::optional<FactLandmarkGraph> compute_fact_landmarks(TaskPtr<LiftedTag> task, const StateBuilderView<LiftedTag>& state, bool positive_normal_form);
+template std::optional<FactLandmarkGraph>
+compute_fact_landmarks(TaskPtr<GroundTag> task, const StateBuilderView<GroundTag>& state, bool, std::optional<formalism::ConjunctiveConditionView<GroundTag>>);
+template std::optional<FactLandmarkGraph>
+compute_fact_landmarks(TaskPtr<LiftedTag> task, const StateBuilderView<LiftedTag>& state, bool, std::optional<formalism::ConjunctiveConditionView<GroundTag>>);
 
 }

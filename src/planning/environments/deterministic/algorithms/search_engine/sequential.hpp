@@ -173,10 +173,12 @@ public:
         node.metric = g_value;
         const auto delivery = DeliveryT<Engine> { std::move(node), std::move(metadata), false };
         engine.emit_generated(worker, source, action, NodeBuilderView<Kind>(&delivery.node, worker.state_repository.get()));
-        return engine.accept_successor(worker,
-                                       delivery,
-                                       std::get<StateBuilderHandle<Kind>>(delivery.node.state)->delta,
-                                       [&](const StateBuilderView<Kind>& state) { return worker.heuristic->evaluate(state); });
+        return engine.accept_successor(
+            worker,
+            delivery,
+            std::get<StateBuilderHandle<Kind>>(delivery.node.state)->delta,
+            [&](const StateBuilderView<Kind>& state)
+            { return worker.heuristic->evaluate_from(urd::resolve(delivery.metadata.parent.state, *worker.state_repository), state); });
     }
 
     /// A sequential search delivers each successor as it is generated: nothing waits to be received.

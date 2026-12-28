@@ -26,6 +26,7 @@
 #include <tyr/planning/heuristics/blind.hpp>
 #include <tyr/planning/heuristics/goal_count.hpp>
 #include <tyr/planning/heuristics/heuristic.hpp>
+#include <tyr/planning/heuristics/landmark_count.hpp>
 #include <tyr/planning/heuristics/lmcut.hpp>
 #include <tyr/planning/heuristics/rpg_add.hpp>
 #include <tyr/planning/heuristics/rpg_ff.hpp>
@@ -67,6 +68,8 @@ planning::HeuristicPtr<Kind> make_heuristic(const HeuristicSearchArguments& argu
         return planning::BlindHeuristic<Kind>::create();
     if (type == "goal_count")
         return planning::GoalCountHeuristic<Kind>::create(search.task);
+    if (type == "landmark_count")
+        return planning::LandmarkCountHeuristic<Kind>::create(search.task, positive_normal_form);
     if (type == "rpg_add")
         return planning::AddRPGHeuristic<Kind>::create(search.task, cost_mode, split_rules, positive_normal_form);
     if (type == "rpg_max")

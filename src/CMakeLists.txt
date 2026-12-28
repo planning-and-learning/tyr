@@ -93,6 +93,7 @@ add_library(
     planning/landmarks.cpp
     planning/heuristics/heuristic.cpp
     planning/heuristics/goal_count.cpp
+    planning/heuristics/landmark_count.cpp
     planning/heuristics/lmcut.cpp
     planning/heuristics/rpg_add.cpp
     planning/heuristics/rpg_ff.cpp

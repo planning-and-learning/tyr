@@ -434,6 +434,10 @@ template<TaskKind Kind, typename V = StateBuilderView<Kind>>
 class GoalCountHeuristic;
 template<TaskKind Kind, typename V = StateBuilderView<Kind>>
 using GoalCountHeuristicPtr = std::shared_ptr<GoalCountHeuristic<Kind, V>>;
+template<TaskKind Kind, typename V = StateBuilderView<Kind>>
+class LandmarkCountHeuristic;
+template<TaskKind Kind, typename V = StateBuilderView<Kind>>
+using LandmarkCountHeuristicPtr = std::shared_ptr<LandmarkCountHeuristic<Kind, V>>;
 template<TaskKind Kind>
 class RPGProgram;
 template<TaskKind Kind, typename V = StateBuilderView<Kind>>

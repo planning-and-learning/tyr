@@ -28,7 +28,8 @@ namespace tyr::planning
  * relaxed plan, so evaluate() is intentionally non-const and must not be called concurrently on the same instance. The relaxed plan describes the latest
  * evaluation and must not be retained across another evaluation or reconfiguration.
  *
- * Evaluation consumes state contents through a builder and must not depend on repository registration or state identity.
+ * Evaluation consumes state contents through a builder and must not depend on repository registration or state identity, except where evaluate_from()
+ * makes it depend on the path.
  *
  * Heavy built-in heuristics hide a task-derived definition and a worker-local evaluator behind their private implementation. Definitions are frozen before
  * being shared between workers, while evaluators own all mutable workspaces. This avoids repeating task translation without exposing those implementation
@@ -52,6 +53,10 @@ public:
     virtual void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal) = 0;
 
     virtual ygg::float_t evaluate(const V& state) = 0;
+
+    /// As evaluate, for a heuristic that depends on the path to `state`, such as the landmarks reached on it: a sequential search reached `state` from
+    /// `parent`, which it evaluated before. It calls evaluate for the state it starts in.
+    virtual ygg::float_t evaluate_from([[maybe_unused]] const StateView<Kind>& parent, const V& state) { return evaluate(state); }
 
     [[nodiscard]] virtual HeuristicPtr<Kind, V> make_worker() const = 0;
 
