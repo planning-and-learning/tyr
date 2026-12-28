@@ -28,9 +28,9 @@ namespace tyr::planning
 {
 
 template<TaskKind Kind, typename V>
-struct FFRPGHeuristic<Kind, V>::Impl : detail::RPGEvaluator<Impl, Kind, datalog::MinCostAnnotationPolicy<datalog::SumAggregation>, datalog::TerminationPolicy>
+struct FFRPGHeuristic<Kind, V>::Impl : detail::MinCostEvaluator<Impl, Kind, datalog::SumAggregation>
 {
-    using Base = detail::RPGEvaluator<Impl, Kind, datalog::MinCostAnnotationPolicy<datalog::SumAggregation>, datalog::TerminationPolicy>;
+    using Base = detail::MinCostEvaluator<Impl, Kind, datalog::SumAggregation>;
 
     Impl(TaskPtr<Kind> task, CostMode cost_mode, bool split_rules, bool positive_normal_form) :
         Base(std::move(task), cost_mode, split_rules, positive_normal_form)
@@ -66,18 +66,7 @@ struct FFRPGHeuristic<Kind, V>::Impl : detail::RPGEvaluator<Impl, Kind, datalog:
                     markings.clear();
             });
 
-        if (const auto& goal = this->goal())
-        {
-            boost::mp11::mp_for_each<datalog::MutableTags>(
-                [&](auto kind)
-                {
-                    for (const auto literal : goal->literals(kind))
-                    {
-                        assert(literal.polarity());
-                        extract_relaxed_plan(literal.atom().row());
-                    }
-                });
-        }
+        this->for_each_goal_fact([&](const auto fact) { extract_relaxed_plan(fact); });
         // A binding running several times ends as often: its copies share their facts, so each goal beyond the first of
         // its ended fact counts as one more end.
         auto repeated_ends = std::size_t { 0 };
@@ -111,10 +100,8 @@ private:
         if (!markings[head.index().template get<formalism::Predicate<F>>().value].insert(head.index().template get<ygg::Row<formalism::Predicate<F>>>()).second)
             return false;
 
-        const auto* annotation = this->workspace().annotations.find(head.index());
-        if (annotation)
-            if (const auto* witness = std::get_if<datalog::WitnessAnnotation<Kind>>(annotation))
-                extract_relaxed_plan(*witness);
+        if (const auto* witness = this->witness_of(head))
+            extract_relaxed_plan(*witness);
         return true;
     }
 

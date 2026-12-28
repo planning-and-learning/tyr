@@ -13,6 +13,7 @@
 #include "tyr/formalism/function_term_value_view.hpp"
 #include "tyr/formalism/function_term_view.hpp"
 #include "tyr/formalism/function_view.hpp"
+#include "tyr/formalism/insert_row.hpp"
 #include "tyr/formalism/literal_view.hpp"
 #include "tyr/formalism/multi_operator_view.hpp"
 #include "tyr/formalism/numeric_effect_view.hpp"
@@ -616,25 +617,6 @@ urd::index<Variable> LokiToTyrTranslator::translate_common(loki::formalism::Vari
     auto variable = checkout<Variable>(builder);
     variable->name = element.name();
     return context.insert(*variable, builder).first.index();
-}
-
-namespace
-{
-
-template<typename T, std::ranges::sized_range Range, typename Translate>
-auto to_binding(urd::index_view<T, Repository> element, const Range& terms, Builder& builder, Repository& context, Translate translate)
-{
-    if (std::ranges::size(terms) != element.arity())
-        throw std::invalid_argument("Row value count does not match relation arity.");
-
-    auto binding = checkout<ygg::Row<T>>(builder);
-    binding->relation = element;
-    binding->values.reserve(std::ranges::size(terms));
-    for (const auto term : terms)
-        binding->values.push_back(translate(term).value);
-    return context.insert(*binding, builder);
-}
-
 }
 
 /**
@@ -1524,11 +1506,9 @@ GroundAtomViewVariant LokiToTyrTranslator::translate_grounded(loki::formalism::A
     return std::visit(
         [&]<FactKind Tag>(PredicateView<Tag> predicate) -> GroundAtomViewVariant
         {
-            auto atom = checkout<Atom<GroundTag, Tag>>(builder);
-            atom->row =
-                to_binding(predicate, element.terms(), builder, context, [&](const auto term) { return this->translate_grounded(term, builder, context); })
-                    .first.index();
-            return context.insert(*atom, builder).first;
+            const auto values =
+                element.terms() | std::views::transform([&](const auto term) { return this->translate_grounded(term, builder, context).value; });
+            return insert_ground(insert_row(predicate, values, context, builder), context, builder);
         },
         predicate_view_variant);
 }
@@ -1664,11 +1644,9 @@ GroundFunctionTermViewVariant LokiToTyrTranslator::translate_grounded(loki::form
     return std::visit(
         [&]<FactKind Tag>(FunctionView<Tag> function) -> GroundFunctionTermViewVariant
         {
-            auto fterm = checkout<FunctionTerm<GroundTag, Tag>>(builder);
-            fterm->row =
-                to_binding(function, element.terms(), builder, context, [&](const auto term) { return this->translate_grounded(term, builder, context); })
-                    .first.index();
-            return context.insert(*fterm, builder).first;
+            const auto values =
+                element.terms() | std::views::transform([&](const auto term) { return this->translate_grounded(term, builder, context).value; });
+            return insert_ground(insert_row(function, values, context, builder), context, builder);
         },
         function_view_variant);
 }
@@ -2085,12 +2063,9 @@ LokiToTyrTranslator::translate(const loki::formalism::TaskView& element, Plannin
                             || std::ranges::find(initialized, tag) != initialized.end())
                             return;
                         initialized.push_back(tag);
-                        auto fterm = checkout<FunctionTerm<GroundTag, F>>(builder);
-                        fterm->row =
-                            to_binding(function, std::array<urd::index<Object>, 0> {}, builder, *task_context, [](urd::index<Object> object) { return object; })
-                                .first.index();
+                        const auto row = insert_row(function, std::views::empty<ygg::uint_t>, *task_context, builder);
                         auto fterm_value = checkout<FunctionTermValue<GroundTag, F>>(builder);
-                        fterm_value->fterm = task_context->insert(*fterm, builder).first;
+                        fterm_value->fterm = insert_ground(row, *task_context, builder);
                         fterm_value->value = 0;
                         if constexpr (std::same_as<F, StaticTag>)
                             urd::append(task->static_fterm_values, task_context->insert(*fterm_value, builder).first);

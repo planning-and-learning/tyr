@@ -13,6 +13,7 @@ from pytyr._pytyr.planning import (
     EnabledEffectBuilderView as EnabledEffectBuilderView,
     EnabledEffectData as EnabledEffectData,
     EnabledEffectIndex as EnabledEffectIndex,
+    FactLandmarkGraph as FactLandmarkGraph,
     FiredCostEffect as FiredCostEffect,
     FiredEffects as FiredEffects,
     FiredNumericEffect as FiredNumericEffect,

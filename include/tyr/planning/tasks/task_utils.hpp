@@ -10,6 +10,7 @@
 #include "tyr/datalog/policies/cost_concepts.hpp"
 #include "tyr/datalog/policies/termination.hpp"
 #include "tyr/datalog/policies/termination_concepts.hpp"
+#include "tyr/formalism/insert_row.hpp"
 #include "tyr/formalism/planning/queries.hpp"
 #include "tyr/formalism/planning/task_view.hpp"
 #include "tyr/formalism/planning/timed_literal_view.hpp"
@@ -125,8 +126,8 @@ void insert_relaxed_future(const StateContext<Kind>& state,
         const auto action = urd::held_key(open.action());
         const auto& run = run_predicates.at(action.template get<formalism::ActionVariant<LiftedTag>>());
         const auto binding = urd::resolve(action, *state.task().repository());
-        datalog::insert(fact_sets, urd::resolve(binding_row(run.running, binding, workspace.datalog_builder, repository), repository));
-        added_goals.push_back(binding_row(run.ended, binding, workspace.datalog_builder, repository));
+        datalog::insert(fact_sets, formalism::insert_row(run.running, binding.values(), repository, workspace.datalog_builder));
+        added_goals.push_back(formalism::insert_row(run.ended, binding.values(), repository, workspace.datalog_builder).index());
     }
     const auto literals = state.task().task().timed_literals();
     for (auto i = std::size_t { state.timeline().next_timed_literal().value }; i < literals.size(); ++i)
@@ -153,11 +154,7 @@ void read_derived_atoms_from_fact_set(StateBuilder<Kind>& state,
             derived_bindings.push_back(binding);
 
     for (const auto binding : derived_bindings)
-    {
-        auto atom = formalism::checkout<formalism::Atom<GroundTag, formalism::DerivedTag>>(builder);
-        atom->row = urd::copy(binding, repository, builder);
-        state.set(repository.insert(*atom, builder).first);
-    }
+        state.set(formalism::insert_ground(binding, repository, builder));
 }
 
 }

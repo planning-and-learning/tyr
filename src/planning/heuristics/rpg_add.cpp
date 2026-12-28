@@ -16,9 +16,9 @@ namespace tyr::planning
 {
 
 template<TaskKind Kind, typename V>
-struct AddRPGHeuristic<Kind, V>::Impl : detail::RPGEvaluator<Impl, Kind, datalog::MinCostAnnotationPolicy<datalog::SumAggregation>, datalog::TerminationPolicy>
+struct AddRPGHeuristic<Kind, V>::Impl : detail::MinCostEvaluator<Impl, Kind, datalog::SumAggregation>
 {
-    using Base = detail::RPGEvaluator<Impl, Kind, datalog::MinCostAnnotationPolicy<datalog::SumAggregation>, datalog::TerminationPolicy>;
+    using Base = detail::MinCostEvaluator<Impl, Kind, datalog::SumAggregation>;
 
     using Base::Base;
 };

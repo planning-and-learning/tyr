@@ -133,20 +133,6 @@ private:
     Parts m_parts;
 };
 
-/// The row of `predicate` (a RunPredicates') that the binding `action` of a durative action names (its objects),
-/// interned in `repository` through `builder`.
-inline formalism::PredicateRowKey<formalism::FluentTag> binding_row(formalism::PredicateView<formalism::FluentTag> predicate,
-                                                                    formalism::ActionRowView action,
-                                                                    formalism::Builder& builder,
-                                                                    formalism::Repository& repository)
-{
-    auto row = formalism::checkout<ygg::Row<formalism::Predicate<formalism::FluentTag>>>(builder);
-    row->relation = predicate;
-    for (const auto value : action.values())
-        row->values.push_back(value);
-    return repository.insert(*row, builder).first.index();
-}
-
 template<>
 RPGProgram<GroundTag>::RPGProgram(const formalism::PlanningTask<GroundTag>& task, CostMode cost_mode, bool split_rules, bool positive_normal_form);
 

@@ -128,6 +128,8 @@ foreach(heuristic rpg_max rpg_add rpg_ff lmcut positive_normal_form)
     target_link_libraries(planning_heuristics_${heuristic} PRIVATE Boost::json)
 endforeach()
 target_link_libraries(planning_heuristics_lmcut PRIVATE urd::count_allocations)
+add_gtest(planning_landmarks "planning/landmarks.cpp")
+target_link_libraries(planning_landmarks PRIVATE Boost::json)
 
 foreach(algorithm brfs astar_eager gbfs_lazy iw siw)
     add_gtest(planning_algorithms_${algorithm}_statistics "planning/environments/deterministic/algorithms/${algorithm}/statistics.cpp")

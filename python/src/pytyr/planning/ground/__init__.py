@@ -114,6 +114,7 @@ from pytyr._pytyr.planning.ground import (
     VariableSelectorNodeAxiomGroundBuilderView as VariableSelectorNodeAxiomGroundBuilderView,
     VariableSelectorNodeAxiomGroundData as VariableSelectorNodeAxiomGroundData,
     VariableSelectorNodeAxiomGroundIndex as VariableSelectorNodeAxiomGroundIndex,
+    compute_fact_landmarks as compute_fact_landmarks,
     reward as reward,
 )
 from pytyr.planning.ground import (

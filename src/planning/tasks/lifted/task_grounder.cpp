@@ -19,6 +19,7 @@
 #include "tyr/formalism/function_term_view.hpp"
 #include "tyr/formalism/function_view.hpp"
 #include "tyr/formalism/grounding_context.hpp"
+#include "tyr/formalism/insert_row.hpp"
 #include "tyr/formalism/literal_view.hpp"
 #include "tyr/formalism/multi_operator_view.hpp"
 #include "tyr/formalism/numeric_effect_view.hpp"
@@ -143,20 +144,10 @@ std::shared_ptr<formalism::FDRContext> ground_task_records(Task<LiftedTag>& lift
         // The program adds no fluent predicates; its derived ones follow the task's (dense indices).
         const auto num_derived_predicates = num_task_derived_predicates(task);
         for (const auto binding : datalog::rows(fluent_fact_sets))
-        {
-            auto atom = formalism::checkout<formalism::Atom<GroundTag, formalism::FluentTag>>(builder);
-            atom->row = urd::copy(binding, *repository, builder);
-            fluent_atoms.push_back(repository->insert(*atom, builder).first);
-        }
+            fluent_atoms.push_back(formalism::insert_ground(binding, *repository, builder));
         for (const auto binding : datalog::rows(derived_fact_sets))
-        {
             if (binding.relation().index().value < num_derived_predicates)
-            {
-                auto atom = formalism::checkout<formalism::Atom<GroundTag, formalism::DerivedTag>>(builder);
-                atom->row = urd::copy(binding, *repository, builder);
-                derived_atoms.push_back(repository->insert(*atom, builder).first);
-            }
-        }
+                derived_atoms.push_back(formalism::insert_ground(binding, *repository, builder));
     }
     std::sort(fluent_atoms.begin(), fluent_atoms.end());
     std::sort(derived_atoms.begin(), derived_atoms.end());

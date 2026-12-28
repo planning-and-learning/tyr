@@ -19,6 +19,7 @@
 #include "tyr/formalism/function_term_value_view.hpp"
 #include "tyr/formalism/function_term_view.hpp"
 #include "tyr/formalism/function_view.hpp"
+#include "tyr/formalism/insert_row.hpp"
 #include "tyr/formalism/literal_view.hpp"
 #include "tyr/formalism/multi_operator_view.hpp"
 #include "tyr/formalism/numeric_effect_view.hpp"
@@ -166,14 +167,12 @@ public:
         const auto predicate = m_repository->view(m_repository->insert(*data, m_builder).first.index());
         urd::append(program.static_predicates, predicate);
         for (const auto& values : relation->view().rows())
-        {
-            auto row = formalism::checkout<ygg::Row<formalism::Predicate<formalism::StaticTag>>>(m_builder);
-            row->relation = predicate;
-            ygg::with_values(values, [&](const auto& objects) { row->values.assign(std::ranges::begin(objects), std::ranges::end(objects)); });
-            auto atom = formalism::checkout<formalism::Atom<GroundTag, formalism::StaticTag>>(m_builder);
-            atom->row = m_repository->insert(*row, m_builder).first;
-            urd::append(program.static_atoms, m_repository->insert(*atom, m_builder).first);
-        }
+            ygg::with_values(values,
+                             [&](const auto& objects)
+                             {
+                                 const auto row = formalism::insert_row(predicate, objects, *m_repository, m_builder);
+                                 urd::append(program.static_atoms, formalism::insert_ground(row, *m_repository, m_builder));
+                             });
         return predicate.index();
     }
 

@@ -14,6 +14,7 @@
 #include "tyr/planning/environments/deterministic/algorithms/distributed.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/search_budget.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
+#include "tyr/planning/landmarks.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/happening.hpp"
 #include "tyr/planning/states/state_symbol_repository.hpp"
@@ -31,6 +32,7 @@
 #include <nanobind/stl/vector.h>
 #include <optional>
 #include <urd/python/bindings.hpp>
+#include <urd/python/graphs.hpp>
 #include <urd/python/ranges.hpp>
 #include <urd/python/sequences/sequence.hpp>
 #include <yggdrasil/python/bindings.hpp>
@@ -188,6 +190,13 @@ void bind_module_definitions(nb::module_& m)
 
     auto lifted_module = m.def_submodule("lifted", "Planning on lifted tasks.");
     bind_lifted_module_definitions(lifted_module);
+
+    auto landmark_graph = nb::class_<FactLandmarkGraph>(
+        m,
+        "FactLandmarkGraph",
+        "The literals that hold at some point of every plan, and an edge from A to B where A holds directly before B first does, or, "
+        "for a derived B, when it first does.");
+    urd::python::bind_graph(landmark_graph);
 
     /**
      * Statistics

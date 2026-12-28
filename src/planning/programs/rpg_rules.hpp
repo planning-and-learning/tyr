@@ -12,6 +12,7 @@
 #include "tyr/formalism/datalog/rule_body_view.hpp"
 #include "tyr/formalism/datalog/rule_view.hpp"
 #include "tyr/formalism/grounding_context.hpp"
+#include "tyr/formalism/insert_row.hpp"
 #include "tyr/formalism/literal_view.hpp"
 #include "tyr/formalism/planning/action_effects.hpp"
 #include "tyr/formalism/planning/action_variant_view.hpp"
@@ -203,9 +204,9 @@ inline formalism::LiteralView<GroundTag, formalism::FluentTag>
 binding_literal(formalism::ActionVariantView<GroundTag> action, formalism::PredicateView<formalism::FluentTag> predicate, GroundingContext& context)
 {
     auto& repository = context.destination();
-    auto atom = formalism::checkout<formalism::Atom<GroundTag, formalism::FluentTag>>(context.builder());
-    atom->row = binding_row(predicate, formalism::row_of(action), context.builder(), repository);
-    return { urd::data<formalism::Literal<GroundTag, formalism::FluentTag>>(repository.insert(*atom, context.builder()).first.index(), true), &repository };
+    const auto row = formalism::insert_row(predicate, formalism::row_of(action).values(), repository, context.builder());
+    const auto atom = formalism::insert_ground(row, repository, context.builder());
+    return { urd::data<formalism::Literal<GroundTag, formalism::FluentTag>>(atom.index(), true), &repository };
 }
 
 inline formalism::LiteralView<LiftedTag, formalism::FluentTag>

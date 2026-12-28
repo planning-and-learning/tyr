@@ -90,6 +90,7 @@ add_library(
     planning/states/storages/policies/numeric.cpp
     planning/states/storages/ground/state_storage.cpp
 
+    planning/landmarks.cpp
     planning/heuristics/heuristic.cpp
     planning/heuristics/goal_count.cpp
     planning/heuristics/lmcut.cpp

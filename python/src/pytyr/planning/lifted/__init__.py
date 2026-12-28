@@ -67,6 +67,7 @@ from pytyr._pytyr.planning.lifted import (
     TimedLiteralTransitionBuilderView as TimedLiteralTransitionBuilderView,
     TransitionVariantBuilder as TransitionVariantBuilder,
     TransitionVariantBuilderView as TransitionVariantBuilderView,
+    compute_fact_landmarks as compute_fact_landmarks,
     reward as reward,
 )
 from pytyr.planning.lifted import (

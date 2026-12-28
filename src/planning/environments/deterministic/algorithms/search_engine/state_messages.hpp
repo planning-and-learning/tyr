@@ -5,6 +5,7 @@
 #define TYR_SRC_PLANNING_ENVIRONMENTS_DETERMINISTIC_ALGORITHMS_SEARCH_ENGINE_STATE_MESSAGES_HPP_
 
 #include "mpi_transport.hpp"
+#include "tyr/formalism/insert_row.hpp"
 #include "tyr/formalism/planning/fdr_context.hpp"
 #include "tyr/formalism/planning/formatter.hpp"
 #include "tyr/formalism/repository.hpp"
@@ -70,9 +71,7 @@ auto decode_atom_fact(std::span<const std::byte>& bytes, const Task<Kind>& task,
     auto row = formalism::checkout<ygg::Row<formalism::Predicate<formalism::FluentTag>>>(builder);
     row->relation = urd::index<formalism::Predicate<formalism::FluentTag>>(read_bytes<ygg::uint_t>(bytes));
     decode_sequence(bytes, [&] { row->values.push_back(read_bytes<ygg::uint_t>(bytes)); });
-    auto atom = formalism::checkout<formalism::Atom<GroundTag, formalism::FluentTag>>(builder);
-    atom->row = atoms.insert(*row, builder).first.index();
-    return task.fdr_context()->fact(atoms.insert(*atom, builder).first);
+    return task.fdr_context()->fact(formalism::insert_ground(atoms.insert(*row, builder).first, atoms, builder));
 }
 
 /// A ground fact by its variable and value.

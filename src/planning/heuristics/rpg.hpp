@@ -8,10 +8,12 @@
 #include "tyr/datalog/fact_sets.hpp"
 #include "tyr/datalog/ground/contexts/program.hpp"
 #include "tyr/datalog/lifted/contexts/program.hpp"
+#include "tyr/datalog/policies/annotation.hpp"
 #include "tyr/datalog/policies/annotation_concepts.hpp"
 #include "tyr/datalog/policies/annotation_types.hpp"
 #include "tyr/datalog/policies/cost.hpp"
 #include "tyr/datalog/policies/cost_concepts.hpp"
+#include "tyr/datalog/policies/termination.hpp"
 #include "tyr/datalog/policies/termination_concepts.hpp"
 #include "tyr/datalog/solver.hpp"
 #include "tyr/formalism/atom_view.hpp"
@@ -25,6 +27,7 @@
 #include "tyr/formalism/function_term_view.hpp"
 #include "tyr/formalism/function_view.hpp"
 #include "tyr/formalism/grounding_context.hpp"
+#include "tyr/formalism/insert_row.hpp"
 #include "tyr/formalism/literal_view.hpp"
 #include "tyr/formalism/multi_operator_view.hpp"
 #include "tyr/formalism/numeric_effect_view.hpp"
@@ -240,6 +243,28 @@ protected:
         return annotation ? datalog::cost(*annotation) : static_cast<datalog::Cost>(0);
     }
 
+    /// The cheapest rule instance that derives the fact, which the evaluation reached; null for a fact of the state.
+    template<formalism::FactKind F>
+    [[nodiscard]] const datalog::WitnessAnnotation<Kind>* witness_of(formalism::PredicateRowView<F> fact) const
+    { return std::get_if<datalog::WitnessAnnotation<Kind>>(m_workspace.annotations.find(fact.index())); }
+
+    /// Calls back the facts of the goal (not the added ones, for_each_added_goal).
+    template<typename Callback>
+    void for_each_goal_fact(Callback callback) const
+    {
+        if (!m_goal)
+            return;
+        boost::mp11::mp_for_each<datalog::MutableTags>(
+            [&](auto kind)
+            {
+                for (const auto literal : m_goal->literals(kind))
+                {
+                    assert(literal.polarity());
+                    callback(literal.atom().row());
+                }
+            });
+    }
+
     /// The goals' costs (the goal's and the added ones, insert_relaxed_future) under AP's aggregation;
     /// the maximum cost where one is unreached.
     [[nodiscard]] datalog::Cost goal_cost() const
@@ -256,17 +281,9 @@ protected:
             else
                 total = aggregate(total, datalog::cost(*annotation));
         };
-        if (m_goal)
-            boost::mp11::mp_for_each<datalog::MutableTags>(
-                [&]<typename F>(F)
-                {
-                    for (const auto literal : m_goal->literals(F {}))
-                        if (reachable)
-                            add(literal.atom().row().index());
-                });
+        for_each_goal_fact([&](const auto fact) { add(fact.index()); });
         for (const auto fact : m_added_goals)
-            if (reachable)
-                add(fact);
+            add(fact);
         return reachable ? total : std::numeric_limits<datalog::Cost>::max();
     }
 
@@ -296,7 +313,7 @@ protected:
         if (run == run_predicates.end())
             return std::nullopt;
         auto& repository = Policy::evaluation_repository(*m_definition, m_workspace);
-        return urd::resolve(binding_row(run->second.ended, action_binding, m_workspace.datalog_builder, repository), repository);
+        return formalism::insert_row(run->second.ended, action_binding.values(), repository, m_workspace.datalog_builder);
     }
 
     /// Calls back the binding of every durative action whose end's rule the witness instantiates.
@@ -374,6 +391,18 @@ private:
             return CP {};
     }
 };
+
+/// An evaluator that stops at the goal and knows the cheapest rule instance that derives each fact.
+template<typename Derived, TaskKind Kind, typename Aggregation>
+using MinCostEvaluator = RPGEvaluator<Derived, Kind, datalog::MinCostAnnotationPolicy<Aggregation>, datalog::TerminationPolicy>;
+
+/// An evaluator of h^max that runs to the fixpoint and knows every rule instance that derives a fact (for_each_achiever).
+template<typename Derived, TaskKind Kind>
+using AchieverEvaluator = RPGEvaluator<Derived,
+                                       Kind,
+                                       datalog::MinCostAnnotationWithAchieversPolicy<Kind, datalog::MaxAggregation>,
+                                       datalog::NoTerminationPolicy,
+                                       datalog::RuleCostOverridePolicy<Kind>>;
 
 }
 

@@ -37,6 +37,46 @@
 #include <variant>
 #include <yggdrasil/core/chrono.hpp>
 #include <yggdrasil/core/config.hpp>
+#include <yggdrasil/formatting/without_format_spec.hpp>
+
+namespace tyr::planning::lmcut_details
+{
+/// How often the evaluations ran h^max, and the time they spent in it and in the three parts of every cut.
+struct LMCutStatistics  // NOLINT(misc-use-internal-linkage): as the types below
+{
+    std::uint64_t num_evaluations { 0 };
+    std::uint64_t num_hmax_runs { 0 };
+    std::chrono::nanoseconds hmax_time { 0 };
+    std::chrono::nanoseconds goal_zone_time { 0 };
+    std::chrono::nanoseconds before_goal_zone_time { 0 };
+    std::chrono::nanoseconds cut_time { 0 };
+};
+}
+
+template<>
+struct fmt::formatter<tyr::planning::lmcut_details::LMCutStatistics> : ygg::without_format_spec
+{
+    static fmt::format_context::iterator format(const tyr::planning::lmcut_details::LMCutStatistics& statistics, fmt::format_context& ctx)
+    {
+        return fmt::format_to(ctx.out(),
+                              "[LMCut] Number of evaluations: {}\n"
+                              "[LMCut] Number of hmax runs: {}\n"
+                              "[LMCut] Hmax time: {} ms ({} ns)\n"
+                              "[LMCut] Goal zone time: {} ms ({} ns)\n"
+                              "[LMCut] Before goal zone time: {} ms ({} ns)\n"
+                              "[LMCut] Cut time: {} ms ({} ns)",
+                              statistics.num_evaluations,
+                              statistics.num_hmax_runs,
+                              ygg::to_ms(statistics.hmax_time),
+                              ygg::to_ns(statistics.hmax_time),
+                              ygg::to_ms(statistics.goal_zone_time),
+                              ygg::to_ns(statistics.goal_zone_time),
+                              ygg::to_ms(statistics.before_goal_zone_time),
+                              ygg::to_ns(statistics.before_goal_zone_time),
+                              ygg::to_ms(statistics.cut_time),
+                              ygg::to_ns(statistics.cut_time));
+    }
+};
 
 namespace tyr::planning
 {
@@ -58,27 +98,18 @@ namespace lmcut_details
 /// operators a state reaches are finitely many and every evaluation runs to its fixpoint.
 template<TaskKind Kind>
 // Its evaluations run to the fixpoint (no termination policy): the cuts require every reachable operator arc.
-struct LMCutImplementation :
-    detail::RPGEvaluator<LMCutImplementation<Kind>,
-                         Kind,
-                         datalog::MinCostAnnotationWithAchieversPolicy<Kind, datalog::MaxAggregation>,
-                         datalog::NoTerminationPolicy,
-                         datalog::RuleCostOverridePolicy<Kind>>
+struct LMCutImplementation : detail::AchieverEvaluator<LMCutImplementation<Kind>, Kind>
 {
-    using Base = detail::RPGEvaluator<LMCutImplementation<Kind>,
-                                      Kind,
-                                      datalog::MinCostAnnotationWithAchieversPolicy<Kind, datalog::MaxAggregation>,
-                                      datalog::NoTerminationPolicy,
-                                      datalog::RuleCostOverridePolicy<Kind>>;
+    using Base = detail::AchieverEvaluator<LMCutImplementation<Kind>, Kind>;
     using ActionBinding = formalism::ActionRowView;
     /// A fact of kind F: a fluent atom, or a derived one (the atom of a split rule's projection, were LM-cut's rules split).
     /// Every structure over the facts is kept per kind, of plain keys.
     template<typename F>
     using Fact = formalism::PredicateRowView<F>;
+    /// A fact of any kind.
+    using AnyFact = boost::mp11::mp_rename<boost::mp11::mp_transform<Fact, datalog::MutableTags>, std::variant>;
     template<typename F>
     using FactSet = urd::Set<Fact<F>>;
-    template<typename F>
-    using FactStack = urd::Sequence<Fact<F>>;
     template<typename F>
     using OptionalFact = std::optional<Fact<F>>;
     static constexpr std::size_t num_kinds = boost::mp11::mp_size<datalog::MutableTags>::value;
@@ -135,20 +166,7 @@ struct LMCutImplementation :
     fmt::format_context::iterator format_statistics(fmt::format_context& ctx) const;
 
 private:
-    /// How often the evaluations ran h^max, and the time they spent in it and in the three parts of every cut.
-    struct Statistics
-    {
-        std::uint64_t num_evaluations { 0 };
-        std::uint64_t num_hmax_runs { 0 };
-        std::chrono::nanoseconds hmax_time { 0 };
-        std::chrono::nanoseconds goal_zone_time { 0 };
-        std::chrono::nanoseconds before_goal_zone_time { 0 };
-        std::chrono::nanoseconds cut_time { 0 };
-    };
-
     Arc arc(const Witness& witness);
-    template<formalism::FactKind F>
-    [[nodiscard]] bool is_state_node(Fact<F> fact) const;
     void mark_goal_zone();
     void mark_before_goal_zone();
     void extract_cut();
@@ -157,9 +175,17 @@ private:
     template<typename Callback>
     void for_each_goal_zone_arc(Callback callback);
 
-    /// Pops a fact of the first kind whose stack is not empty and calls `callback` with it; false where every stack is empty.
+    /// Removes the facts one by one, calling `callback` with each, until none is left; the callback may push others.
     template<typename Callback>
-    static bool pop(datalog::MutableFamily<FactStack>& stacks, Callback callback);
+    static void drain(urd::Sequence<AnyFact>& facts, Callback callback)
+    {
+        while (!facts.empty())
+        {
+            const auto fact = facts.back();
+            facts.pop_back();
+            std::visit(callback, fact);
+        }
+    }
 
     /// The costs the cuts of this evaluation charged so far.
     urd::Map<ActionBinding, datalog::Cost> m_action_credits;
@@ -170,12 +196,12 @@ private:
     datalog::MutableFamily<FactSet> m_explored;
     datalog::MutableFamily<FirstDependentMap> m_first_dependent;
     datalog::MutableFamily<Dependents> m_dependents;
-    datalog::MutableFamily<FactStack> m_stack;
-    datalog::MutableFamily<FactStack> m_base;
+    urd::Sequence<AnyFact> m_stack;
+    urd::Sequence<AnyFact> m_base;
     /// The cut of the current round and its least residual cost.
     datalog::Cost m_cut_cost;
     urd::Set<ActionBinding> m_cut;
-    Statistics m_statistics;
+    LMCutStatistics m_statistics;
 };
 
 template<TaskKind Kind>
@@ -249,74 +275,40 @@ typename LMCutImplementation<Kind>::Arc LMCutImplementation<Kind>::arc(const Wit
     return arc;
 }
 
-/// A fact of the state. Every path of the justification graph starts here.
-template<TaskKind Kind>
-template<formalism::FactKind F>
-bool LMCutImplementation<Kind>::is_state_node(Fact<F> fact) const
-{
-    const auto* annotation = this->workspace().annotations.find(fact.index());
-    return annotation && std::holds_alternative<datalog::BaseAnnotation>(*annotation);
-}
-
-template<TaskKind Kind>
-template<typename Callback>
-bool LMCutImplementation<Kind>::pop(datalog::MutableFamily<FactStack>& stacks, Callback callback)
-{
-    auto popped = false;
-    stacks.for_each(
-        [&](auto& stack)
-        {
-            if (popped || stack.empty())
-                return;
-            const auto fact = stack.back();
-            stack.pop_back();
-            popped = true;
-            callback(fact);
-        });
-    return popped;
-}
-
 /// The goal zone: the goal's precondition choice, the first goal fact of maximal cost, closed backwards over the zero-cost
 /// arcs.
 template<TaskKind Kind>
 void LMCutImplementation<Kind>::mark_goal_zone()
 {
     const auto goal_cost = this->goal_cost();
-    if (const auto& goal = this->goal())
-    {
-        auto seeded = false;
-        m_goal_zone.for_each_tag(
-            [&](auto kind, auto& zone)
-            {
-                for (const auto literal : goal->literals(kind))
-                    if (const auto head = literal.atom().row(); !seeded && literal.polarity() && this->predicate_cost(head) == goal_cost)
-                    {
-                        zone.insert(head);
-                        m_stack.get(kind).push_back(head);
-                        seeded = true;
-                    }
-            });
-    }
+    auto seeded = false;
+    this->for_each_goal_fact(
+        [&]<formalism::FactKind F>(const Fact<F> goal)
+        {
+            if (seeded || this->predicate_cost(goal) != goal_cost)
+                return;
+            m_goal_zone.get(F {}).insert(goal);
+            m_stack.push_back(goal);
+            seeded = true;
+        });
 
-    while (pop(m_stack,
-               [&](const auto fact)
-               {
-                   this->for_each_achiever(fact,
-                                           [&](const Witness& witness)
-                                           {
-                                               const auto witness_arc = arc(witness);
-                                               if (witness_arc.cost != 0)
-                                                   return;
-                                               witness_arc.visit_source(
-                                                   [&]<formalism::FactKind G>(const Fact<G> source)
-                                                   {
-                                                       if (m_goal_zone.get(G {}).insert(source).second)
-                                                           m_stack.get(G {}).push_back(source);
-                                                   });
-                                           });
-               }))
-    {
-    }
+    drain(m_stack,
+          [&](const auto fact)
+          {
+              this->for_each_achiever(fact,
+                                      [&](const Witness& witness)
+                                      {
+                                          const auto witness_arc = arc(witness);
+                                          if (witness_arc.cost != 0)
+                                              return;
+                                          witness_arc.visit_source(
+                                              [&]<formalism::FactKind G>(const Fact<G> source)
+                                              {
+                                                  if (m_goal_zone.get(G {}).insert(source).second)
+                                                      m_stack.push_back(source);
+                                              });
+                                      });
+          });
 }
 
 template<TaskKind Kind>
@@ -352,77 +344,74 @@ void LMCutImplementation<Kind>::mark_before_goal_zone()
                 [&]<formalism::FactKind G>(const Fact<G> source)
                 {
                     if (!m_goal_zone.get(G {}).contains(source))
-                        m_stack.get(G {}).push_back(source);
+                        m_stack.push_back(source);
                 });
         });
 
-    while (pop(m_stack,
-               [&]<formalism::FactKind F>(const Fact<F> fact)
-               {
-                   if (!m_explored.get(F {}).insert(fact).second)
-                       return;
-                   if (is_state_node(fact))
-                   {
-                       m_base.get(F {}).push_back(fact);
-                       return;
-                   }
+    drain(m_stack,
+          [&]<formalism::FactKind F>(const Fact<F> fact)
+          {
+              if (!m_explored.get(F {}).insert(fact).second)
+                  return;
+              // Every path of the justification graph starts at a fact of the state.
+              if (!this->witness_of(fact))
+              {
+                  m_base.push_back(fact);
+                  return;
+              }
 
-                   auto has_arc = false;
-                   this->for_each_achiever(fact,
-                                           [&](const Witness& witness)
-                                           {
-                                               has_arc = true;
-                                               const auto witness_arc = arc(witness);
-                                               if (!witness_arc.has_source())
-                                               {
-                                                   m_base.get(F {}).push_back(fact);
-                                                   return;
-                                               }
-                                               witness_arc.visit_source(
-                                                   [&]<formalism::FactKind G>(const Fact<G> source)
-                                                   {
-                                                       if (m_goal_zone.get(G {}).contains(source))
-                                                           return;
-                                                       auto& dependents = m_dependents.get(F {});
-                                                       auto& firsts = m_first_dependent.get(G {}).try_emplace(source, no_dependents).first->second;
-                                                       auto& first = firsts[boost::mp11::mp_find<datalog::MutableTags, F>::value];
-                                                       if (first == no_dependent)
-                                                           first = dependents.size();
-                                                       dependents.emplace_back(fact, std::exchange(first, dependents.size()));
-                                                       m_stack.get(G {}).push_back(source);
-                                                   });
-                                           });
-                   if (!has_arc)
-                       m_base.get(F {}).push_back(fact);
-               }))
-    {
-    }
+              auto has_arc = false;
+              this->for_each_achiever(fact,
+                                      [&](const Witness& witness)
+                                      {
+                                          has_arc = true;
+                                          const auto witness_arc = arc(witness);
+                                          if (!witness_arc.has_source())
+                                          {
+                                              m_base.push_back(fact);
+                                              return;
+                                          }
+                                          witness_arc.visit_source(
+                                              [&]<formalism::FactKind G>(const Fact<G> source)
+                                              {
+                                                  if (m_goal_zone.get(G {}).contains(source))
+                                                      return;
+                                                  auto& dependents = m_dependents.get(F {});
+                                                  auto& firsts = m_first_dependent.get(G {}).try_emplace(source, no_dependents).first->second;
+                                                  auto& first = firsts[boost::mp11::mp_find<datalog::MutableTags, F>::value];
+                                                  if (first == no_dependent)
+                                                      first = dependents.size();
+                                                  dependents.emplace_back(fact, std::exchange(first, dependents.size()));
+                                                  m_stack.push_back(source);
+                                              });
+                                      });
+              if (!has_arc)
+                  m_base.push_back(fact);
+          });
 
-    while (pop(m_base,
-               [&]<formalism::FactKind F>(const Fact<F> fact)
-               {
-                   if (!m_before_goal_zone.get(F {}).insert(fact).second)
-                       return;
-                   const auto& first_dependents = m_first_dependent.get(F {});
-                   const auto it = first_dependents.find(fact);
-                   if (it == first_dependents.end())
-                       return;
-                   m_dependents.for_each_tag(
-                       [&]<typename G>(G kind, const auto& dependents)
-                       {
-                           const auto first = it->second[boost::mp11::mp_find<datalog::MutableTags, G>::value];
-                           if (first == no_dependent)
-                               return;
-                           for (auto dependent = first;; dependent = dependents[dependent].second)
-                           {
-                               m_base.get(kind).push_back(dependents[dependent].first);
-                               if (dependents[dependent].second == dependent)  // the last names itself
-                                   break;
-                           }
-                       });
-               }))
-    {
-    }
+    drain(m_base,
+          [&]<formalism::FactKind F>(const Fact<F> fact)
+          {
+              if (!m_before_goal_zone.get(F {}).insert(fact).second)
+                  return;
+              const auto& first_dependents = m_first_dependent.get(F {});
+              const auto it = first_dependents.find(fact);
+              if (it == first_dependents.end())
+                  return;
+              m_dependents.for_each_tag(
+                  [&]<typename G>(G /*kind*/, const auto& dependents)
+                  {
+                      const auto first = it->second[boost::mp11::mp_find<datalog::MutableTags, G>::value];
+                      if (first == no_dependent)
+                          return;
+                      for (auto dependent = first;; dependent = dependents[dependent].second)
+                      {
+                          m_base.push_back(dependents[dependent].first);
+                          if (dependents[dependent].second == dependent)  // the last names itself
+                              break;
+                      }
+                  });
+          });
 }
 
 /// The cut: the action arcs of positive cost from the before-goal zone into the goal zone.
@@ -435,8 +424,8 @@ void LMCutImplementation<Kind>::extract_cut()
     clear_each(m_explored);
     clear_each(m_first_dependent);
     clear_each(m_dependents);
-    clear_each(m_stack);
-    clear_each(m_base);
+    m_stack.clear();
+    m_base.clear();
     m_cut_cost = std::numeric_limits<datalog::Cost>::max();
     m_cut.clear();
     {
@@ -467,23 +456,7 @@ template<TaskKind Kind>
 fmt::format_context::iterator LMCutImplementation<Kind>::format_statistics(fmt::format_context& ctx) const
 {
     ctx.advance_to(Base::format_statistics(ctx));
-    return fmt::format_to(ctx.out(),
-                          "\n[LMCut] Number of evaluations: {}\n"
-                          "[LMCut] Number of hmax runs: {}\n"
-                          "[LMCut] Hmax time: {} ms ({} ns)\n"
-                          "[LMCut] Goal zone time: {} ms ({} ns)\n"
-                          "[LMCut] Before goal zone time: {} ms ({} ns)\n"
-                          "[LMCut] Cut time: {} ms ({} ns)",
-                          m_statistics.num_evaluations,
-                          m_statistics.num_hmax_runs,
-                          ygg::to_ms(m_statistics.hmax_time),
-                          ygg::to_ns(m_statistics.hmax_time),
-                          ygg::to_ms(m_statistics.goal_zone_time),
-                          ygg::to_ns(m_statistics.goal_zone_time),
-                          ygg::to_ms(m_statistics.before_goal_zone_time),
-                          ygg::to_ns(m_statistics.before_goal_zone_time),
-                          ygg::to_ms(m_statistics.cut_time),
-                          ygg::to_ns(m_statistics.cut_time));
+    return fmt::format_to(ctx.out(), "\n{}", m_statistics);
 }
 
 }  // namespace lmcut_details

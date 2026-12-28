@@ -4,6 +4,7 @@
 #include "tyr/datalog/translator/positive_normal_form.hpp"
 
 #include "common.hpp"
+#include "tyr/formalism/insert_row.hpp"
 
 #include <boost/mp11.hpp>
 #include <fmt/format.h>
@@ -208,13 +209,8 @@ private:
         const auto relation = m_repository->insert(*predicate, m_builder).first;
         urd::append((*m_program).*formalism::program_predicates_of<ProgramBuilder, F>, relation);
 
-        auto row = formalism::checkout<ygg::Row<formalism::Predicate<F>>>(m_builder);
-        row->relation = relation;
-        for (const auto value : atom.row().values())
-            row->values.push_back(value);
-        auto result = formalism::checkout<formalism::Atom<GroundTag, F>>(m_builder);
-        result->row = m_repository->insert(*row, m_builder).first;
-        return m_repository->insert(*result, m_builder).first.index();
+        const auto row = formalism::insert_row(relation, atom.row().values(), *m_repository, m_builder);
+        return formalism::insert_ground(row, *m_repository, m_builder).index();
     }
 
     formalism::ProgramView<GroundTag> m_source;

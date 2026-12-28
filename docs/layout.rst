@@ -234,6 +234,8 @@ What is no environment's own
    * - ``heuristics/``
      - ``Heuristic<Kind, V>`` and the estimates that read only a state: blind, goal count, the relaxed planning graph
        ones, LM-cut.
+   * - ``landmarks.hpp``
+     - ``compute_fact_landmarks<Kind>``: the atoms that every plan makes true, and which come before which.
    * - ``nodes/``
      - The node record: a state with its metric value, and the functions that make one (the initial node, the node
        of a state). A node is what a transition leaves from and, in every environment, what an outcome arrives at.
