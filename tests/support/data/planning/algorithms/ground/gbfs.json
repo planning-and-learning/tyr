@@ -1897,46 +1897,54 @@
                 }
             },
             "hmax_unit": {
-                "num_generated_successors": 45,
-                "num_expanded": 35,
+                "num_generated_successors": 34,
+                "num_expanded": 26,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 7,
-                    "length": 7,
+                    "cost": 12,
+                    "length": 12,
                     "actions": [
-                        "(stop f0)",
+                        "(up f0 f1)",
+                        "(stop f1)",
+                        "(down f1 f0)",
                         "(up f0 f2)",
                         "(stop f2)",
                         "(down f2 f0)",
+                        "(stop f0)",
                         "(up f0 f1)",
                         "(stop f1)",
-                        "(stop f1)"
+                        "(down f1 f0)",
+                        "(up f0 f2)",
+                        "(stop f2)"
                     ]
                 }
             },
             "hadd_unit": {
-                "num_generated_successors": 45,
-                "num_expanded": 35,
+                "num_generated_successors": 16,
+                "num_expanded": 11,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
-                    "cost": 7,
-                    "length": 7,
+                    "cost": 10,
+                    "length": 10,
                     "actions": [
                         "(stop f0)",
+                        "(up f0 f1)",
+                        "(stop f1)",
+                        "(stop f1)",
+                        "(down f1 f0)",
                         "(up f0 f2)",
                         "(stop f2)",
                         "(down f2 f0)",
                         "(up f0 f1)",
-                        "(stop f1)",
                         "(stop f1)"
                     ]
                 }
             },
             "hff_unit": {
-                "num_generated_successors": 45,
-                "num_expanded": 35,
+                "num_generated_successors": 12,
+                "num_expanded": 8,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -1954,8 +1962,8 @@
                 }
             },
             "hlmcut_unit": {
-                "num_generated_successors": 45,
-                "num_expanded": 35,
+                "num_generated_successors": 14,
+                "num_expanded": 9,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -2452,8 +2460,8 @@
                 }
             },
             "hmax_unit": {
-                "num_generated_successors": 130,
-                "num_expanded": 120,
+                "num_generated_successors": 106,
+                "num_expanded": 93,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -2461,49 +2469,49 @@
                     "length": 18,
                     "actions": [
                         "(activate-trans philosopher-1 philosopher forks--pid-wfork state-1 state-6)",
+                        "(activate-trans philosopher-0 philosopher forks--pid-wfork state-1 state-6)",
                         "(queue-write philosopher-1 forks--pid-wfork forks-1- fork)",
                         "(advance-empty-queue-tail forks-1- queue-1 qs-0 qs-0 fork empty zero one)",
-                        "(perform-trans philosopher-1 philosopher forks--pid-wfork state-1 state-6)",
-                        "(activate-trans philosopher-1 philosopher forks--pid-rfork state-6 state-3)",
-                        "(queue-read philosopher-1 forks--pid-rfork forks-1- fork)",
-                        "(advance-queue-head forks-1- queue-1 qs-0 qs-0 fork one zero)",
-                        "(perform-trans philosopher-1 philosopher forks--pid-rfork state-6 state-3)",
-                        "(activate-trans philosopher-1 philosopher forks-__-pidp1__2_-rfork state-3 state-4)",
-                        "(activate-trans philosopher-0 philosopher forks--pid-wfork state-1 state-6)",
                         "(queue-write philosopher-0 forks--pid-wfork forks-0- fork)",
                         "(advance-empty-queue-tail forks-0- queue-1 qs-0 qs-0 fork empty zero one)",
+                        "(perform-trans philosopher-1 philosopher forks--pid-wfork state-1 state-6)",
+                        "(activate-trans philosopher-1 philosopher forks--pid-rfork state-6 state-3)",
                         "(perform-trans philosopher-0 philosopher forks--pid-wfork state-1 state-6)",
                         "(activate-trans philosopher-0 philosopher forks--pid-rfork state-6 state-3)",
                         "(queue-read philosopher-0 forks--pid-rfork forks-0- fork)",
                         "(advance-queue-head forks-0- queue-1 qs-0 qs-0 fork one zero)",
                         "(perform-trans philosopher-0 philosopher forks--pid-rfork state-6 state-3)",
+                        "(queue-read philosopher-1 forks--pid-rfork forks-1- fork)",
+                        "(advance-queue-head forks-1- queue-1 qs-0 qs-0 fork one zero)",
+                        "(perform-trans philosopher-1 philosopher forks--pid-rfork state-6 state-3)",
+                        "(activate-trans philosopher-1 philosopher forks-__-pidp1__2_-rfork state-3 state-4)",
                         "(activate-trans philosopher-0 philosopher forks-__-pidp1__2_-rfork state-3 state-4)"
                     ]
                 }
             },
             "hadd_unit": {
-                "num_generated_successors": 130,
-                "num_expanded": 120,
-                "num_deadends": 0,
+                "num_generated_successors": 74,
+                "num_expanded": 55,
+                "num_deadends": 7,
                 "num_pruned": 0,
                 "plan": {
                     "cost": 18,
                     "length": 18,
                     "actions": [
                         "(activate-trans philosopher-1 philosopher forks--pid-wfork state-1 state-6)",
+                        "(activate-trans philosopher-0 philosopher forks--pid-wfork state-1 state-6)",
                         "(queue-write philosopher-1 forks--pid-wfork forks-1- fork)",
                         "(advance-empty-queue-tail forks-1- queue-1 qs-0 qs-0 fork empty zero one)",
                         "(perform-trans philosopher-1 philosopher forks--pid-wfork state-1 state-6)",
                         "(activate-trans philosopher-1 philosopher forks--pid-rfork state-6 state-3)",
-                        "(queue-read philosopher-1 forks--pid-rfork forks-1- fork)",
-                        "(advance-queue-head forks-1- queue-1 qs-0 qs-0 fork one zero)",
-                        "(perform-trans philosopher-1 philosopher forks--pid-rfork state-6 state-3)",
-                        "(activate-trans philosopher-1 philosopher forks-__-pidp1__2_-rfork state-3 state-4)",
-                        "(activate-trans philosopher-0 philosopher forks--pid-wfork state-1 state-6)",
                         "(queue-write philosopher-0 forks--pid-wfork forks-0- fork)",
                         "(advance-empty-queue-tail forks-0- queue-1 qs-0 qs-0 fork empty zero one)",
                         "(perform-trans philosopher-0 philosopher forks--pid-wfork state-1 state-6)",
                         "(activate-trans philosopher-0 philosopher forks--pid-rfork state-6 state-3)",
+                        "(queue-read philosopher-1 forks--pid-rfork forks-1- fork)",
+                        "(advance-queue-head forks-1- queue-1 qs-0 qs-0 fork one zero)",
+                        "(perform-trans philosopher-1 philosopher forks--pid-rfork state-6 state-3)",
+                        "(activate-trans philosopher-1 philosopher forks-__-pidp1__2_-rfork state-3 state-4)",
                         "(queue-read philosopher-0 forks--pid-rfork forks-0- fork)",
                         "(advance-queue-head forks-0- queue-1 qs-0 qs-0 fork one zero)",
                         "(perform-trans philosopher-0 philosopher forks--pid-rfork state-6 state-3)",
@@ -2512,8 +2520,8 @@
                 }
             },
             "hff_unit": {
-                "num_generated_successors": 130,
-                "num_expanded": 120,
+                "num_generated_successors": 61,
+                "num_expanded": 44,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -2521,6 +2529,7 @@
                     "length": 18,
                     "actions": [
                         "(activate-trans philosopher-1 philosopher forks--pid-wfork state-1 state-6)",
+                        "(activate-trans philosopher-0 philosopher forks--pid-wfork state-1 state-6)",
                         "(queue-write philosopher-1 forks--pid-wfork forks-1- fork)",
                         "(advance-empty-queue-tail forks-1- queue-1 qs-0 qs-0 fork empty zero one)",
                         "(perform-trans philosopher-1 philosopher forks--pid-wfork state-1 state-6)",
@@ -2529,7 +2538,6 @@
                         "(advance-queue-head forks-1- queue-1 qs-0 qs-0 fork one zero)",
                         "(perform-trans philosopher-1 philosopher forks--pid-rfork state-6 state-3)",
                         "(activate-trans philosopher-1 philosopher forks-__-pidp1__2_-rfork state-3 state-4)",
-                        "(activate-trans philosopher-0 philosopher forks--pid-wfork state-1 state-6)",
                         "(queue-write philosopher-0 forks--pid-wfork forks-0- fork)",
                         "(advance-empty-queue-tail forks-0- queue-1 qs-0 qs-0 fork empty zero one)",
                         "(perform-trans philosopher-0 philosopher forks--pid-wfork state-1 state-6)",
@@ -2542,15 +2550,16 @@
                 }
             },
             "hlmcut_unit": {
-                "num_generated_successors": 130,
-                "num_expanded": 120,
-                "num_deadends": 0,
+                "num_generated_successors": 64,
+                "num_expanded": 47,
+                "num_deadends": 1,
                 "num_pruned": 0,
                 "plan": {
                     "cost": 18,
                     "length": 18,
                     "actions": [
                         "(activate-trans philosopher-1 philosopher forks--pid-wfork state-1 state-6)",
+                        "(activate-trans philosopher-0 philosopher forks--pid-wfork state-1 state-6)",
                         "(queue-write philosopher-1 forks--pid-wfork forks-1- fork)",
                         "(advance-empty-queue-tail forks-1- queue-1 qs-0 qs-0 fork empty zero one)",
                         "(perform-trans philosopher-1 philosopher forks--pid-wfork state-1 state-6)",
@@ -2559,7 +2568,6 @@
                         "(advance-queue-head forks-1- queue-1 qs-0 qs-0 fork one zero)",
                         "(perform-trans philosopher-1 philosopher forks--pid-rfork state-6 state-3)",
                         "(activate-trans philosopher-1 philosopher forks-__-pidp1__2_-rfork state-3 state-4)",
-                        "(activate-trans philosopher-0 philosopher forks--pid-wfork state-1 state-6)",
                         "(queue-write philosopher-0 forks--pid-wfork forks-0- fork)",
                         "(advance-empty-queue-tail forks-0- queue-1 qs-0 qs-0 fork empty zero one)",
                         "(perform-trans philosopher-0 philosopher forks--pid-wfork state-1 state-6)",
@@ -2643,8 +2651,8 @@
                 }
             },
             "hadd_unit": {
-                "num_generated_successors": 284,
-                "num_expanded": 54,
+                "num_generated_successors": 193,
+                "num_expanded": 33,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -2659,8 +2667,8 @@
                 }
             },
             "hff_unit": {
-                "num_generated_successors": 284,
-                "num_expanded": 54,
+                "num_generated_successors": 238,
+                "num_expanded": 60,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {

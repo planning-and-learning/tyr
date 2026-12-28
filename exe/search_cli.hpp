@@ -62,18 +62,19 @@ planning::HeuristicPtr<Kind> make_heuristic(const HeuristicSearchArguments& argu
     const auto& type = arguments.heuristic_type;
     const auto cost_mode = arguments.heuristic_cost_mode;
     const auto split_rules = !arguments.disable_rule_splitting;
+    const auto positive_normal_form = planning::default_positive_normal_form<Kind> && !arguments.disable_positive_normal_form;
     if (type == "blind")
         return planning::BlindHeuristic<Kind>::create();
     if (type == "goal_count")
         return planning::GoalCountHeuristic<Kind>::create(search.task);
     if (type == "rpg_add")
-        return planning::AddRPGHeuristic<Kind>::create(search.task, cost_mode, split_rules, arguments.positive_normal_form);
+        return planning::AddRPGHeuristic<Kind>::create(search.task, cost_mode, split_rules, positive_normal_form);
     if (type == "rpg_max")
-        return planning::MaxRPGHeuristic<Kind>::create(search.task, cost_mode, split_rules, arguments.positive_normal_form);
+        return planning::MaxRPGHeuristic<Kind>::create(search.task, cost_mode, split_rules, positive_normal_form);
     if (type == "rpg_ff")
-        return planning::FFRPGHeuristic<Kind>::create(search.task, cost_mode, split_rules, arguments.positive_normal_form);
+        return planning::FFRPGHeuristic<Kind>::create(search.task, cost_mode, split_rules, positive_normal_form);
     if (type == "lmcut")
-        return planning::LMCutHeuristic<Kind>::create(search.task, cost_mode, arguments.positive_normal_form);
+        return planning::LMCutHeuristic<Kind>::create(search.task, cost_mode, positive_normal_form);
     throw std::invalid_argument("The heuristic is not implemented.");
 }
 

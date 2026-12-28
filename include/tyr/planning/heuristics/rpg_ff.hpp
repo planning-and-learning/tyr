@@ -26,7 +26,10 @@ class FFRPGHeuristic : public Heuristic<Kind, V>
 public:
     /// With split_rules, the action rules project away variables that only some preconditions use (lifted tasks only).
     /// With positive_normal_form, the relaxation keeps negated and derived conditions (ground tasks only).
-    FFRPGHeuristic(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT, bool split_rules = true, bool positive_normal_form = false);
+    FFRPGHeuristic(TaskPtr<Kind> task,
+                   CostMode cost_mode = CostMode::UNIT,
+                   bool split_rules = true,
+                   bool positive_normal_form = default_positive_normal_form<Kind>);
     ~FFRPGHeuristic() override;
 
     FFRPGHeuristic(const FFRPGHeuristic&) = delete;
@@ -35,7 +38,7 @@ public:
     FFRPGHeuristic& operator=(FFRPGHeuristic&&) noexcept;
 
     static FFRPGHeuristicPtr<Kind, V>
-    create(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT, bool split_rules = true, bool positive_normal_form = false);
+    create(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT, bool split_rules = true, bool positive_normal_form = default_positive_normal_form<Kind>);
 
     using Heuristic<Kind, V>::evaluate;
 

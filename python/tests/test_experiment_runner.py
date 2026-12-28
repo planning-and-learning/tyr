@@ -191,7 +191,7 @@ def test_search_parser_reads_the_inputs_the_widths_and_the_state_layout(tmp_path
     (tmp_path / "run.log").write_text(
         """[INPUT] Instantiate ground task: 1
 [INPUT] Max time in seconds: none
-[INPUT] Positive normal form: 1
+[INPUT] Disable positive normal form: 1
 [INPUT] Heuristic type: rpg_ff
 [INPUT] Max arity: 2
 [Task] Number of fluent variables: 11
@@ -212,7 +212,7 @@ SearchResult(status=SOLVED, plan_length=31, plan_cost=31)
 
     assert props["instantiate_ground_task"] == 1
     assert "max_time_s" not in props
-    assert props["positive_normal_form"] == 1
+    assert props["disable_positive_normal_form"] == 1
     assert props["heuristic_type"] == "rpg_ff"
     assert props["max_arity"] == 2
     assert props["num_fluent_variables"] == 11

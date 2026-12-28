@@ -48,6 +48,11 @@ struct PlanReconstructionPolicy;
 template<TaskKind Kind>
 class Task;
 
+/// Whether the relaxed plan heuristics keep negated and derived conditions unless told otherwise: on ground tasks, the only
+/// ones that support it.
+template<TaskKind Kind>
+inline constexpr bool default_positive_normal_form = std::same_as<Kind, GroundTag>;
+
 /// The tags of a state's storages, values its record holds (state_data.hpp): its fluent facts, its derived atoms and its
 /// numeric values. A storage's record holds it packed, its builder unpacked (state_storage.hpp).
 template<TaskKind Kind>

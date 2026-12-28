@@ -27,7 +27,7 @@ public:
     static constexpr bool handles_temporal = false;
 
     /// With positive_normal_form, the relaxation keeps negated and derived conditions (ground tasks only).
-    LMCutHeuristic(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT, bool positive_normal_form = false);
+    LMCutHeuristic(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT, bool positive_normal_form = default_positive_normal_form<Kind>);
     ~LMCutHeuristic() override;
 
     LMCutHeuristic(const LMCutHeuristic&) = delete;
@@ -35,7 +35,8 @@ public:
     LMCutHeuristic(LMCutHeuristic&&) noexcept;
     LMCutHeuristic& operator=(LMCutHeuristic&&) noexcept;
 
-    static LMCutHeuristicPtr<Kind, V> create(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT, bool positive_normal_form = false);
+    static LMCutHeuristicPtr<Kind, V>
+    create(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT, bool positive_normal_form = default_positive_normal_form<Kind>);
 
     using Heuristic<Kind, V>::evaluate;
 

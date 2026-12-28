@@ -117,9 +117,12 @@ void bind_task_heuristic(nb::module_& m, const std::string& name)
                 "task"_a,
                 "cost_mode"_a = CostMode::UNIT,
                 "split_rules"_a = true,
-                "positive_normal_form"_a = false);
+                "positive_normal_form"_a = default_positive_normal_form<Kind>);
     else
-        cls.def(nb::init<TaskPtr<Kind>, CostMode, bool>(), "task"_a, "cost_mode"_a = CostMode::UNIT, "positive_normal_form"_a = false);
+        cls.def(nb::init<TaskPtr<Kind>, CostMode, bool>(),
+                "task"_a,
+                "cost_mode"_a = CostMode::UNIT,
+                "positive_normal_form"_a = default_positive_normal_form<Kind>);
 }
 
 }  // namespace tyr::planning
