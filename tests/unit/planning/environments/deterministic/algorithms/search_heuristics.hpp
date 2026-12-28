@@ -10,6 +10,7 @@
 #include <string>
 #include <tyr/declarations.hpp>
 #include <tyr/planning/heuristics/blind.hpp>
+#include <tyr/planning/heuristics/landmark_count.hpp>
 #include <tyr/planning/heuristics/lmcut.hpp>
 #include <tyr/planning/heuristics/rpg_add.hpp>
 #include <tyr/planning/heuristics/rpg_ff.hpp>
@@ -47,6 +48,8 @@ planning::HeuristicPtr<Kind> create_search_heuristic(const std::string& name, co
         return planning::FFRPGHeuristic<Kind>::create(context.task, cost_mode);
     if (name == "hlmcut")
         return planning::LMCutHeuristic<Kind>::create(context.task, cost_mode);
+    if (name == "hlmcount")
+        return planning::LandmarkCountHeuristic<Kind>::create(context.task);
     throw std::invalid_argument("create_search_heuristic(...): unknown heuristic: " + name);
 }
 

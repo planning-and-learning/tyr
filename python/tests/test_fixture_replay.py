@@ -24,9 +24,10 @@ SEARCH_MODULES: dict[str, algorithm_generation.Algorithm] = {
     "astar": "astar_eager",
     "brfs": "brfs",
     "gbfs": "gbfs_lazy",
+    "wastar": "astar_eager",
 }
 STATISTICS_SUITES = tuple(
-    (kind, algorithm) for kind in ("ground", "lifted") for algorithm in ("astar", "brfs", "gbfs", "iw", "siw")
+    (kind, algorithm) for kind in ("ground", "lifted") for algorithm in ("astar", "brfs", "gbfs", "iw", "siw", "wastar")
 )
 HEURISTIC_SUITES = tuple(
     (kind, heuristic) for kind in ("ground", "lifted") for heuristic in ("lmcut", "rpg_add", "rpg_ff", "rpg_max")

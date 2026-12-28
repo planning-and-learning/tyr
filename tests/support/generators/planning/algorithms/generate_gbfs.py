@@ -13,6 +13,7 @@ from functools import partial
 from pathlib import Path
 
 from tests.support.generators.planning.algorithms.fixture_generation import (
+    LANDMARK_COUNT_CONFIG,
     ROOT,
     SEARCH_CONFIGS,
     TaskKind,
@@ -26,4 +27,9 @@ FIXTURES: dict[TaskKind, Path] = {
 }
 
 if __name__ == "__main__":
-    generate_main(Path(__file__).resolve(), FIXTURES, SEARCH_CONFIGS, partial(run_search_config, "gbfs_lazy"))
+    generate_main(
+        Path(__file__).resolve(),
+        FIXTURES,
+        [*SEARCH_CONFIGS, LANDMARK_COUNT_CONFIG],
+        partial(run_search_config, "gbfs_lazy"),
+    )

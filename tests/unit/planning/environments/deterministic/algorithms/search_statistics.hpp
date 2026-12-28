@@ -206,6 +206,7 @@ struct SearchCase
     std::filesystem::path task_file;
     urd::Sequence<std::pair<std::string, SearchStatistics>> configs;
     urd::Sequence<std::pair<std::string, ParallelExpectation>> parallel_configs;
+    ygg::float_t weight = 1;  ///< Weighted A*'s, the suite's.
 };
 
 inline void PrintTo(const SearchCase& test_case, std::ostream* os) { *os << test_case.name << " (" << test_case.task_file << ")"; }
@@ -241,7 +242,11 @@ inline urd::Sequence<SearchCase> load_search_cases(const std::filesystem::path& 
     const auto& suite_object = ygg::common::as_object(suite, "suite");
     auto result = urd::Sequence<SearchCase> {};
     for (const auto& case_value : ygg::common::as_array(suite_object, "cases", "suite"))
+    {
         result.push_back(parse_search_case(ygg::common::as_object(case_value, "case")));
+        if (const auto* weight = suite_object.if_contains("weight"))
+            result.back().weight = boost::json::value_to<ygg::float_t>(*weight);
+    }
     return result;
 }
 

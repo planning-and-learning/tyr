@@ -69,7 +69,7 @@ PARALLEL_WORKERS = 6
 
 TaskKind: TypeAlias = Literal["lifted", "ground"]
 Algorithm: TypeAlias = Literal["brfs", "astar_eager", "gbfs_lazy"]
-HeuristicName: TypeAlias = Literal["blind", "hmax", "hadd", "hff", "hlmcut"]
+HeuristicName: TypeAlias = Literal["blind", "hmax", "hadd", "hff", "hlmcut", "hlmcount"]
 CostSuffix: TypeAlias = Literal["unit", "general"]
 # A configuration: its heuristic and cost mode, and its number of search workers (threads).
 ConfigSpec: TypeAlias = tuple[HeuristicName | None, CostSuffix | None, int]
@@ -99,6 +99,8 @@ def with_parallel(configs: list[ConfigSpec]) -> list[ConfigSpec]:
 
 
 SEARCH_CONFIGS = with_parallel(SEQUENTIAL_SEARCH_CONFIGS)
+# The landmark count depends on the path: sequential searches only.
+LANDMARK_COUNT_CONFIG: ConfigSpec = ("hlmcount", "unit", 1)
 RECORDED_STATUSES = (SearchStatus.SOLVED, SearchStatus.EXHAUSTED, SearchStatus.UNSOLVABLE)
 
 SEARCH_STATUS_NAMES = {
@@ -147,6 +149,10 @@ class SearchOptionsLike(Protocol):
     search_budget: SearchBudget
     cost_mode: CostMode
     num_shared_search_workers: int
+
+
+class AStarOptionsLike(SearchOptionsLike, Protocol):
+    weight: float
 
 
 @dataclass(frozen=True)
@@ -243,6 +249,8 @@ def make_heuristic(context: Context, name: HeuristicName, cost_suffix: CostSuffi
         return planning.AddRPGHeuristic(context.task, cost_mode_of(cost_suffix))
     if name == "hff":
         return planning.FFRPGHeuristic(context.task, cost_mode_of(cost_suffix))
+    if name == "hlmcount":
+        return planning.LandmarkCountHeuristic(context.task)
     return planning.LMCutHeuristic(context.task, cost_mode_of(cost_suffix))
 
 
@@ -284,6 +292,8 @@ def run_search_config(algorithm: Algorithm, run: ConfigRun) -> ConfigResult | st
         )
     else:
         options.cost_mode = cost_mode_of(run.cost_suffix)
+        if "weight" in run.suite:
+            cast("AStarOptionsLike", options).weight = cast("float", run.suite["weight"])
         try:
             heuristic = make_heuristic(context, run.heuristic_name, run.cost_suffix)
         except ValueError as error:

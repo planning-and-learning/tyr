@@ -22,6 +22,7 @@ void check_statistics(const SearchStatistics& expected, const SearchCase& test_c
 
     auto options = tyr::planning::astar_eager::Options<Kind>();
     options.cost_mode = cost_mode;
+    options.weight = test_case.weight;
     const auto result = tyr::planning::astar_eager::find_solution(*context.environment, *heuristic, options);
 
     expect_statistics(expected, result.statistics, result);
@@ -47,6 +48,7 @@ void check_astar_case(const SearchCase& test_case)
         auto heuristic = create_search_heuristic<Kind>(heuristic_name, context, cost_mode);
         auto options = tyr::planning::astar_eager::Options<Kind>();
         options.cost_mode = cost_mode;
+        options.weight = test_case.weight;
         options.num_shared_search_workers = parallel_search_workers;
         expect_parallel(expected, tyr::planning::astar_eager::find_solution(*context.environment, *heuristic, options));
     }

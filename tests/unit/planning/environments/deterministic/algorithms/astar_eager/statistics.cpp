@@ -21,6 +21,11 @@ INSTANTIATE_TEST_SUITE_P(TyrPlanningGroundAstarStatistics,
                          GroundAstarStatisticsTest,
                          ::testing::ValuesIn(load_search_cases("tests/support/data/planning/algorithms/ground/astar.json")),
                          [](const testing::TestParamInfo<SearchCase>& param_info) { return param_info.param.name; });
+
+INSTANTIATE_TEST_SUITE_P(TyrPlanningGroundWeightedAstarStatistics,
+                         GroundAstarStatisticsTest,
+                         ::testing::ValuesIn(load_search_cases("tests/support/data/planning/algorithms/ground/wastar.json")),
+                         [](const testing::TestParamInfo<SearchCase>& param_info) { return param_info.param.name; });
 }
 }
 
@@ -37,6 +42,11 @@ TEST_P(LiftedAstarStatisticsTest, StatisticsMatchFixture) { check_astar_case<Lif
 INSTANTIATE_TEST_SUITE_P(TyrPlanningLiftedAstarStatistics,
                          LiftedAstarStatisticsTest,
                          ::testing::ValuesIn(load_search_cases("tests/support/data/planning/algorithms/lifted/astar.json")),
+                         [](const testing::TestParamInfo<SearchCase>& param_info) { return param_info.param.name; });
+
+INSTANTIATE_TEST_SUITE_P(TyrPlanningLiftedWeightedAstarStatistics,
+                         LiftedAstarStatisticsTest,
+                         ::testing::ValuesIn(load_search_cases("tests/support/data/planning/algorithms/lifted/wastar.json")),
                          [](const testing::TestParamInfo<SearchCase>& param_info) { return param_info.param.name; });
 }
 }
