@@ -62,12 +62,13 @@ ygg::float_t LandmarkCountHeuristic<Kind, V>::evaluate(const V& state)
 {
     m_reached.clear();
     m_goal_landmarks.clear();
-    m_graph = compute_fact_landmarks<Kind>(m_task, state, m_positive_normal_form, m_goal);
-    if (!m_graph)
+    auto graph = compute_fact_landmarks<Kind>(m_task, state, m_positive_normal_form, m_goal);
+    if (!graph)
         return std::numeric_limits<ygg::float_t>::infinity();
+    m_graph = std::move(*graph);
     const auto goal = m_goal.value_or(m_task->task().goal());
-    for (const auto landmark : m_graph->vertices())
-        if (std::visit([&](const auto& literal) { return requires_literal(goal, literal); }, m_graph->vertex_value(landmark)))
+    for (const auto landmark : m_graph.vertices())
+        if (std::visit([&](const auto& literal) { return requires_literal(goal, literal); }, m_graph.vertex_value(landmark)))
             m_goal_landmarks.insert(landmark);
     return count(state, {});
 }
@@ -81,14 +82,14 @@ ygg::float_t LandmarkCountHeuristic<Kind, V>::count(const V& state, Landmarks re
 {
     auto result = ygg::float_t { 0 };
     auto missing = Landmarks {};
-    for (const auto landmark : m_graph->vertices())
-        if (std::visit([&](const auto& literal) { return state.test(literal.atom()) == literal.polarity(); }, m_graph->vertex_value(landmark)))
+    for (const auto landmark : m_graph.vertices())
+        if (std::visit([&](const auto& literal) { return state.test(literal.atom()) == literal.polarity(); }, m_graph.vertex_value(landmark)))
             reached.insert(landmark);
         else
             missing.insert(landmark);
     const auto is_reached = [&](ygg::uint_t landmark) { return reached.contains(landmark); };
     for (const auto landmark : missing)
-        if (!is_reached(landmark) || m_goal_landmarks.contains(landmark) || !std::ranges::all_of(m_graph->neighbours(landmark), is_reached))
+        if (!is_reached(landmark) || m_goal_landmarks.contains(landmark) || !std::ranges::all_of(m_graph.neighbours(landmark), is_reached))
             ++result;
     m_reached.try_emplace(state.pack().index(), std::move(reached));
     return result;

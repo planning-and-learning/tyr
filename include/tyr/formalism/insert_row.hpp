@@ -19,7 +19,7 @@ namespace tyr::formalism
 
 /// The row of the relation, which `repository` sees, with one value per argument.
 template<typename T, std::ranges::input_range Values>
-ygg::RowView<T, Repository> insert_row(urd::index_view<T, Repository> relation, Values&& values, Repository& repository, Builder& builder)
+ygg::RowView<T, Repository> insert_row(urd::index_view<T, Repository> relation, const Values& values, Repository& repository, Builder& builder)
 {
     auto row = checkout<ygg::Row<T>>(builder);
     row->relation = relation;

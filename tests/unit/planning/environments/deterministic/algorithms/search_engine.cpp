@@ -1021,7 +1021,9 @@ void expect_parallel_astar_heuristic_exceptions_propagate(const tyr::planning::T
 template<TaskKind Kind>
 void expect_astar_weight_and_cost_bound(const tyr::planning::TaskPtr<Kind>& task, size_t num_workers)
 {
-    const auto search = [&](tyr::planning::HeuristicPtr<Kind> heuristic, ygg::float_t weight, ygg::float_t cost_bound)
+    const auto unbounded = std::numeric_limits<ygg::float_t>::infinity();
+    // The cost of the plan found, infinity if there is none.
+    const auto search = [&](const tyr::planning::HeuristicPtr<Kind>& heuristic, ygg::float_t weight, ygg::float_t cost_bound)
     {
         auto context = make_search_context(task);
         auto options = tyr::planning::astar_eager::Options<Kind> {};
@@ -1030,25 +1032,24 @@ void expect_astar_weight_and_cost_bound(const tyr::planning::TaskPtr<Kind>& task
         options.cost_bound = cost_bound;
         const auto result = tyr::planning::astar_eager::find_solution(*context.environment, *heuristic, options);
         EXPECT_EQ(result.status, result.plan ? tyr::planning::SearchStatus::SOLVED : tyr::planning::SearchStatus::EXHAUSTED);
-        return result.plan ? std::optional(result.plan.value().cost()) : std::nullopt;
+        return result.plan ? result.plan->cost() : unbounded;
     };
-    const auto unbounded = std::numeric_limits<ygg::float_t>::infinity();
 
     const auto optimum = search(tyr::planning::LMCutHeuristic<Kind>::create(task), 1, unbounded);
-    ASSERT_TRUE(optimum);
+    ASSERT_LT(optimum, unbounded);
     for (const auto weight : { 2., 5. })
     {
-        const auto cost = search(tyr::planning::LMCutHeuristic<Kind>::create(task), weight, unbounded);
-        ASSERT_TRUE(cost);
-        EXPECT_LE(*cost, weight * *optimum);
+        EXPECT_LE(search(tyr::planning::LMCutHeuristic<Kind>::create(task), weight, unbounded), weight * optimum);
 
-        auto bound = unbounded;
-        while (const auto cheaper = search(tyr::planning::FFRPGHeuristic<Kind>::create(task), weight, bound))
+        auto best = unbounded;
+        auto cost = search(tyr::planning::FFRPGHeuristic<Kind>::create(task), weight, best);
+        while (cost < best)
         {
-            ASSERT_LT(*cheaper, bound);
-            bound = *cheaper;
+            best = cost;
+            cost = search(tyr::planning::FFRPGHeuristic<Kind>::create(task), weight, best);
         }
-        EXPECT_EQ(bound, *optimum);
+        EXPECT_EQ(cost, unbounded);
+        EXPECT_EQ(best, optimum);
     }
 }
 
@@ -1160,7 +1161,9 @@ TEST(TyrPlanningSearchEngineTest, MaterializesCompatibleForeignStartsAndRejectsD
 
 TEST(TyrPlanningSearchEngineTest, InterruptEndsSearch)
 {
-    const auto tasks = parse_tasks("parallel_search_simple.pddl");
+    // Enough states that the search does not end by itself before the interrupt.
+    const auto root = std::filesystem::path(BENCHMARKS_DIR) / "classical/tests/transport";
+    const auto tasks = parse_tasks(root / "domain.pddl", root / "test-1.pddl");
     expect_interrupt_ends_search(tasks.ground);
     expect_interrupt_ends_search(tasks.lifted);
 }

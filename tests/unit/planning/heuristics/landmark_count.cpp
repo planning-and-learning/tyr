@@ -72,6 +72,7 @@ void expect_count_along_random_paths(const std::filesystem::path& domain_file, c
     }
     const auto goal = goal_literals(context.task->task().goal());
 
+    // NOLINTNEXTLINE(bugprone-random-generator-seed): a fixed seed keeps the test reproducible
     auto rng = std::mt19937 { 0 };
     for (auto walk = 0; walk < 5; ++walk)
     {

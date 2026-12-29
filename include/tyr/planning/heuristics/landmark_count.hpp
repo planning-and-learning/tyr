@@ -54,7 +54,7 @@ private:
     TaskPtr<Kind> m_task;
     bool m_positive_normal_form;
     std::optional<formalism::ConjunctiveConditionView<GroundTag>> m_goal;  ///< set_goal's; none: the task's.
-    std::optional<FactLandmarkGraph> m_graph;                              ///< None if the goal is unreachable.
+    FactLandmarkGraph m_graph;
     Landmarks m_goal_landmarks;
     urd::Map<urd::index<State<Kind>>, Landmarks> m_reached;
 };

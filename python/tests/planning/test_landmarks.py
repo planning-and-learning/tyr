@@ -9,7 +9,10 @@ from pytyr import planning
 
 def _names(graph: planning.FactLandmarkGraph | None) -> dict[str, set[str]]:
     assert graph is not None
-    return {str(graph.vertex_value(v)): {str(graph.vertex_value(u)) for u in graph.in_neighbours(v)} for v in graph.vertices()}
+    return {
+        str(graph.vertex_value(v)): {str(graph.vertex_value(u)) for u in graph.in_neighbours(v)}
+        for v in graph.vertices()
+    }
 
 
 def test_fact_landmarks_of_the_ground_and_the_lifted_task_agree() -> None:
