@@ -16,7 +16,7 @@
 #include <tyr/planning/environments/deterministic/algorithms/statistics.hpp>
 #include <tyr/planning/environments/deterministic/algorithms/utils.hpp>
 #include <tyr/planning/environments/deterministic/plans/plan_view.hpp>
-#include <tyr/planning/nodes/node_view.hpp>
+#include <tyr/planning/nodes/unextended_node_view.hpp>
 #include <urd/python/bindings.hpp>
 #include <urd/python/owner.hpp>
 

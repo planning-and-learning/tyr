@@ -11,10 +11,10 @@ from pypddl_datasets import fetch_task
 from pytyr import formalism, planning
 from pytyr.formalism import Parser
 
-GroundNode = planning.ground.NodeBuilderView
+GroundNode = planning.ground.UnextendedNodeBuilderView
 
 
-LiftedNode = planning.lifted.NodeBuilderView
+LiftedNode = planning.lifted.UnextendedNodeBuilderView
 
 
 # A label: a transition built (stored nowhere), borrowed or owned.
@@ -50,16 +50,16 @@ LiftedAnySuccessor = planning.lifted.deterministic.SuccessorBuilderView
 
 
 @overload
-def node_of(labeled: GroundAnySuccessor) -> planning.ground.SharedNodeBuilderView: ...
+def node_of(labeled: GroundAnySuccessor) -> planning.ground.SharedUnextendedNodeBuilderView: ...
 
 
 @overload
-def node_of(labeled: LiftedAnySuccessor) -> planning.lifted.SharedNodeBuilderView: ...
+def node_of(labeled: LiftedAnySuccessor) -> planning.lifted.SharedUnextendedNodeBuilderView: ...
 
 
 def node_of(
     labeled: GroundAnySuccessor | LiftedAnySuccessor,
-) -> planning.ground.SharedNodeBuilderView | planning.lifted.SharedNodeBuilderView:
+) -> planning.ground.SharedUnextendedNodeBuilderView | planning.lifted.SharedUnextendedNodeBuilderView:
     """A successor's node, unpacked: its forms (a builder's, a record's) read as one."""
     return labeled.node().unpack()
 
@@ -103,7 +103,7 @@ class GroundSuccessors:
 
     def successor_node(
         self, node: GroundNode, transition: GroundLabel | GroundTransitionLabel
-    ) -> planning.ground.SharedNodeBuilderView:
+    ) -> planning.ground.SharedUnextendedNodeBuilderView:
         """The successor of node by a transition (stored, or a label), registered."""
         successor = self.environment.successor(node, transition)
         assert successor is not None
@@ -128,7 +128,7 @@ class GroundSuccessors:
     def for_each_successor_node(
         self,
         node: GroundNode,
-        callback: Callable[[planning.ground.SharedNodeBuilderView], bool],
+        callback: Callable[[planning.ground.SharedUnextendedNodeBuilderView], bool],
         action: formalism.ActionVariantLifted | None = None,
     ) -> bool:
         """Visit node's successors (unpacked) until callback returns False."""
@@ -138,9 +138,9 @@ class GroundSuccessors:
 
     def successor_nodes(
         self, node: GroundNode, action: formalism.ActionVariantLifted | None = None
-    ) -> list[planning.ground.SharedNodeBuilderView]:
+    ) -> list[planning.ground.SharedUnextendedNodeBuilderView]:
         """Node's successors, unpacked."""
-        result: list[planning.ground.SharedNodeBuilderView] = []
+        result: list[planning.ground.SharedUnextendedNodeBuilderView] = []
         self.for_each_successor_node(node, lambda successor: result.append(successor) or True, action=action)
         return result
 
@@ -201,7 +201,7 @@ class LiftedSuccessors:
 
     def successor_node(
         self, node: LiftedNode, transition: LiftedLabel | LiftedTransitionLabel
-    ) -> planning.lifted.SharedNodeBuilderView:
+    ) -> planning.lifted.SharedUnextendedNodeBuilderView:
         """The successor of node by a transition (stored, or a label), registered."""
         successor = self.environment.successor(node, transition)
         assert successor is not None
@@ -226,7 +226,7 @@ class LiftedSuccessors:
     def for_each_successor_node(
         self,
         node: LiftedNode,
-        callback: Callable[[planning.lifted.SharedNodeBuilderView], bool],
+        callback: Callable[[planning.lifted.SharedUnextendedNodeBuilderView], bool],
         action: formalism.ActionVariantLifted | None = None,
     ) -> bool:
         """Visit node's successors (unpacked) until callback returns False."""
@@ -236,9 +236,9 @@ class LiftedSuccessors:
 
     def successor_nodes(
         self, node: LiftedNode, action: formalism.ActionVariantLifted | None = None
-    ) -> list[planning.lifted.SharedNodeBuilderView]:
+    ) -> list[planning.lifted.SharedUnextendedNodeBuilderView]:
         """Node's successors, unpacked."""
-        result: list[planning.lifted.SharedNodeBuilderView] = []
+        result: list[planning.lifted.SharedUnextendedNodeBuilderView] = []
         self.for_each_successor_node(node, lambda successor: result.append(successor) or True, action=action)
         return result
 

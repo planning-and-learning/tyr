@@ -16,7 +16,7 @@
 #include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/nodes/node_concepts.hpp"
-#include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/nodes/unextended_node_view.hpp"
 #include "tyr/planning/programs/rpg.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
@@ -144,10 +144,12 @@ concept Packable = requires(const T& value) { value.pack(); };
 static_assert(
     []<typename... Kinds>(boost::mp11::mp_list<Kinds...>)
     {
-        return ((urd::ReadsAs<decltype(std::declval<const tyr::planning::NodeBuilderView<Kinds>&>().state()), tyr::planning::UnextendedState<Kinds>>
-                 && urd::ReadsAs<decltype(std::declval<const tyr::planning::OwnedNodeBuilderView<Kinds>&>().state()), tyr::planning::UnextendedState<Kinds>>
-                 && std::copy_constructible<tyr::planning::NodeBuilder<Kinds>> && std::move_constructible<tyr::planning::NodeBuilder<Kinds>>
-                 && std::equality_comparable<tyr::planning::NodeBuilderView<Kinds>> && std::equality_comparable<tyr::planning::OwnedNodeBuilderView<Kinds>>)
+        return ((urd::ReadsAs<decltype(std::declval<const tyr::planning::UnextendedNodeBuilderView<Kinds>&>().state()), tyr::planning::UnextendedState<Kinds>>
+                 && urd::ReadsAs<decltype(std::declval<const tyr::planning::OwnedUnextendedNodeBuilderView<Kinds>&>().state()),
+                                 tyr::planning::UnextendedState<Kinds>>
+                 && std::copy_constructible<tyr::planning::UnextendedNodeBuilder<Kinds>> && std::move_constructible<tyr::planning::UnextendedNodeBuilder<Kinds>>
+                 && std::equality_comparable<tyr::planning::UnextendedNodeBuilderView<Kinds>>
+                 && std::equality_comparable<tyr::planning::OwnedUnextendedNodeBuilderView<Kinds>>)
                 && ...);
     }(StateKinds {}));
 
@@ -302,10 +304,10 @@ void expect_borrowed_builder_view(const tyr::planning::TaskPtr<Kind>& task,
     auto labeled_builder = tyr::planning::SuccessorBuilder<tyr::DeterministicTag, Kind> {};
     labeled_builder.label = tyr::tests::transition_of(repository, label);
     urd::builder_of(labeled_builder.node, registered.context().builders()) =
-        tyr::planning::NodeBuilder<Kind> { .state = std::move(labeled_state), .metric = 3, .total_cost = 3, .total_time = 0 };
+        tyr::planning::UnextendedNodeBuilder<Kind> { .state = std::move(labeled_state), .metric = 3, .total_cost = 3, .total_time = 0 };
     const auto labeled = urd::resolve(std::move(labeled_builder), registered.context());
     static_assert(!Packable<decltype(labeled)>);  // a successor is a builder only: it packs into no record
-    EXPECT_EQ(labeled.node(), tyr::planning::NodeBuilderView<Kind>(node));
+    EXPECT_EQ(labeled.node(), tyr::planning::UnextendedNodeBuilderView<Kind>(node));
     // Kept apart from it: its label and node copied.
     const auto kept = tyr::tests::labeled_successor<Kind>(repository, labeled);
     EXPECT_EQ(tyr::tests::label_binding(kept.label()), label);
@@ -469,7 +471,7 @@ void expect_pool_lookups(planning::StateRepository<Kind>& repository,
 template<TaskKind Kind>
 void expect_generated_successor_deltas(tyr::planning::SuccessorGenerator<Kind>& generator,
                                        tyr::planning::StateRepository<Kind>& repository,
-                                       const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& parent)
+                                       const std::type_identity_t<tyr::planning::UnextendedNodeBuilderView<Kind>>& parent)
 {
     const auto bindings = tyr::tests::get_applicable_action_bindings(generator, parent, {});
     ASSERT_FALSE(bindings.empty());
@@ -571,13 +573,15 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
 
         // A node's state, a child, unpacks as the form it holds: interned (by its key, its index kept) and built (its
         // builder itself).
-        auto interned = tyr::planning::NodeBuilder<Kind> {};
+        auto interned = tyr::planning::UnextendedNodeBuilder<Kind> {};
         interned.state = state.pack().index();
         const auto unpacked_interned = urd::resolve(interned, *repository).state().unpack();
         EXPECT_EQ(unpacked_interned, state);
         EXPECT_EQ(unpacked_interned.pack(), packed_state);
-        const auto built =
-            tyr::planning::NodeBuilder<Kind> { .state = repository->registered_state(state.pack().index()), .metric = 0, .total_cost = 0, .total_time = 0 };
+        const auto built = tyr::planning::UnextendedNodeBuilder<Kind> { .state = repository->registered_state(state.pack().index()),
+                                                                        .metric = 0,
+                                                                        .total_cost = 0,
+                                                                        .total_time = 0 };
         const auto unpacked_built = urd::resolve(built, *repository).state().unpack();
         EXPECT_EQ(&urd::record(unpacked_built), &urd::built(built.state));
         EXPECT_EQ(unpacked_built, state);
@@ -713,7 +717,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
         };
         auto unregistered = tyr::tests::Unregistered<Kind> { repository.get() };
         const auto successor = tyr::tests::get_successor_node(*generator, borrowed, *raise, unregistered, *axioms);
-        static_assert(std::same_as<decltype(successor), const tyr::planning::OwnedNodeBuilderView<Kind>>);
+        static_assert(std::same_as<decltype(successor), const tyr::planning::OwnedUnextendedNodeBuilderView<Kind>>);
         expect_same_node(successor, raised);
         EXPECT_THROW(static_cast<void>(tyr::tests::built_state(successor).pack()), std::invalid_argument);
         if constexpr (std::same_as<Kind, GroundTag>)
@@ -724,7 +728,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
         const auto labeled = tyr::tests::get_labeled_successor_nodes(*generator, borrowed, {}, unregistered, *axioms);
         const auto nodes = tyr::tests::get_successor_nodes(*generator, borrowed, {}, unregistered, *axioms);
         static_assert(std::same_as<decltype(labeled), const tyr::tests::OwnedSuccessorBuilderViewList<Kind>>);
-        static_assert(std::same_as<decltype(nodes), const tyr::tests::OwnedNodeBuilderViewList<Kind>>);
+        static_assert(std::same_as<decltype(nodes), const tyr::tests::OwnedUnextendedNodeBuilderViewList<Kind>>);
         ASSERT_EQ(labeled.size(), 2);
         ASSERT_EQ(labeled.size(), expected.size());
         ASSERT_EQ(nodes.size(), expected.size());
@@ -768,18 +772,18 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
             }));
         EXPECT_EQ(visited, expected.size());
         visited = 0;
-        EXPECT_FALSE(tyr::tests::for_each_successor_node(*generator,
-                                                         borrowed,
-                                                         {},
-                                                         unregistered,
-                                                         *axioms,
-                                                         [&](const auto& next)
-                                                         {
-                                                             static_assert(
-                                                                 std::same_as<std::remove_cvref_t<decltype(next)>, tyr::planning::OwnedNodeBuilderView<Kind>>);
-                                                             expect_same_node(next, expected.at(visited++).node());
-                                                             return false;
-                                                         }));
+        EXPECT_FALSE(tyr::tests::for_each_successor_node(
+            *generator,
+            borrowed,
+            {},
+            unregistered,
+            *axioms,
+            [&](const auto& next)
+            {
+                static_assert(std::same_as<std::remove_cvref_t<decltype(next)>, tyr::planning::OwnedUnextendedNodeBuilderView<Kind>>);
+                expect_same_node(next, expected.at(visited++).node());
+                return false;
+            }));
         EXPECT_EQ(visited, 1);
         EXPECT_EQ(repository->template size<::tyr::planning::UnextendedState<Kind>>(), 3);
 
@@ -821,7 +825,7 @@ void expect_registered_closures_and_transition_costs(const tyr::planning::TaskPt
     EXPECT_EQ(tyr::tests::built_state(plan.successors()[0].node()).pack(), tyr::tests::built_state(cheap->node()).pack());
     EXPECT_EQ(tyr::tests::label_binding(plan.successors()[1].label()), *raise);
     EXPECT_EQ(tyr::tests::built_state(plan.successors()[1].node()).pack(), tyr::tests::built_state(raised).pack());
-    EXPECT_EQ(plan.goal_node(), static_cast<const tyr::planning::NodeBuilderView<Kind>&>(raised));  // read as the borrowed view
+    EXPECT_EQ(plan.goal_node(), static_cast<const tyr::planning::UnextendedNodeBuilderView<Kind>&>(raised));  // read as the borrowed view
     // A plan is a builder only: it packs into no record and is stored nowhere.
     static_assert(!Packable<std::remove_cvref_t<decltype(plan)>>);
     const auto empty_plan = tyr::tests::make_plan<Kind>(raised, {});
@@ -849,11 +853,11 @@ void expect_exact_successor_deltas(const tyr::planning::TaskPtr<Kind>& task)
     auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
 
-    auto layer = urd::Sequence<tyr::planning::OwnedNodeBuilderView<Kind>> {};
+    auto layer = urd::Sequence<tyr::planning::OwnedUnextendedNodeBuilderView<Kind>> {};
     layer.push_back(tyr::tests::owned_initial_node(*repository));
     for (int depth = 0; depth < 3; ++depth)
     {
-        auto next = urd::Sequence<tyr::planning::OwnedNodeBuilderView<Kind>> {};
+        auto next = urd::Sequence<tyr::planning::OwnedUnextendedNodeBuilderView<Kind>> {};
         for (const auto& node : layer)
         {
             expect_generated_successor_deltas(*generator, *repository, node);

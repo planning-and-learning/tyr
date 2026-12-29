@@ -36,7 +36,7 @@
 #include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
 #include "tyr/planning/environments/general/successors/successor_builder.hpp"
 #include "tyr/planning/environments/successors/successor_builder.hpp"
-#include "tyr/planning/nodes/node_builder.hpp"
+#include "tyr/planning/nodes/unextended_node_builder.hpp"
 #include "tyr/planning/require_same_task.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository_instantiations.hpp"

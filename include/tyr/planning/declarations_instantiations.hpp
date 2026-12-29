@@ -13,7 +13,7 @@
 #include "tyr/planning/environments/nondeterministic/successors/outcome_node_builder.hpp"
 #include "tyr/planning/environments/successors/outcome_node_builder.hpp"
 #include "tyr/planning/environments/successors/successor_builder.hpp"
-#include "tyr/planning/nodes/node_builder.hpp"
+#include "tyr/planning/nodes/unextended_node_builder.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/states/storages/atom_storage_builder.hpp"
 #include "tyr/planning/states/storages/ground/fact_storage_builder.hpp"

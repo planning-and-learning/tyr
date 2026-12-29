@@ -30,7 +30,7 @@ struct Options
 {
     /// Optional initial node for every width subsearch; when set, it overrides the underlying BrFS option, must belong to the same task, and restarts unit
     /// depth at zero.
-    std::optional<OwnedNodeBuilderView<Kind>> start_node = std::nullopt;
+    std::optional<OwnedUnextendedNodeBuilderView<Kind>> start_node = std::nullopt;
     EventHandlerPtr<Kind> event_handler = nullptr;
     GoalStrategyPtr<Kind> goal_strategy = nullptr;
     /// State limits apply to each width subsearch; the time limit spans all widths.
@@ -82,7 +82,7 @@ public:
     /// Whether its searches run over several processes.
     [[nodiscard]] bool is_distributed() const noexcept { return m_brfs_solver.is_distributed(); }
 
-    OwnedNodeBuilderView<Kind> normalize_start_node(std::optional<OwnedNodeBuilderView<Kind>> start_node)
+    OwnedUnextendedNodeBuilderView<Kind> normalize_start_node(std::optional<OwnedUnextendedNodeBuilderView<Kind>> start_node)
     {
         if (!start_node)
             start_node = m_options.start_node;

@@ -42,6 +42,7 @@
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
 #include "tyr/planning/declarations.hpp"
+#include "tyr/planning/nodes/extended_node_view.hpp"
 #include "tyr/planning/programs/axiom.hpp"
 #include "tyr/planning/require_same_task.hpp"
 #include "tyr/planning/states/state_repository.hpp"
@@ -164,6 +165,10 @@ OwnedExtendedStateBuilderView<Kind> AxiomEvaluator<Kind>::extend(SharedUnextende
     }
     return OwnedExtendedStateBuilderView<Kind>(std::move(extended), &repository);
 }
+
+template<TaskKind Kind>
+OwnedExtendedNodeBuilderView<Kind> AxiomEvaluator<Kind>::extend(const UnextendedNodeBuilderView<Kind>& node)
+{ return { ExtendedNodeBuilder<Kind> { .unextended = node.unpack(), .state = extend(node.state().unpack()) }, &node.context() }; }
 
 template<TaskKind Kind>
 std::optional<datalog::ProgramSummary> AxiomEvaluator<Kind>::statistics() const

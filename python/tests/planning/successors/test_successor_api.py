@@ -68,6 +68,17 @@ def test_the_three_levels_agree() -> None:
     assert deterministic.for_each_successor(initial_node, visit_state)
     assert sorted(metrics) == simple_metrics
 
+    # The node, extended already.
+    metrics = []
+    extended = axiom_evaluator.extend(initial_node)
+    assert deterministic.for_each_successor(extended, visit_state)
+    assert sorted(metrics) == simple_metrics
+    kept = []
+    assert general.for_each_successor(extended, visit)
+    assert sorted(successor.node().metric() for successor in kept) == simple_metrics
+
+    assert deterministic.successors(extended) == deterministic.successors(initial_node)
+
     # A callback that returns False stops.
     seen: list[float] = []
     assert not deterministic.for_each_successor(

@@ -74,6 +74,51 @@ def test_search_refuses_the_heuristic_of_another_task() -> None:
     assert planning.lifted.BlindHeuristic().task() is None
 
 
+class NoPlanLeft(planning.lifted.GoalStrategy):
+    """A goal no state reaches, without derived atoms: counts the tests of extended states and of others."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.num_extended = 0
+        self.num_unextended = 0
+
+    @override
+    def is_static_goal_satisfied(self, task: planning.lifted.Task) -> bool:
+        return True
+
+    @override
+    def is_dynamic_goal_satisfied(
+        self, seed_state: planning.lifted.ExtendedStateBuilderView, state: planning.lifted.ExtendedStateBuilderView
+    ) -> bool:
+        self.num_extended += 1
+        return False
+
+    @override
+    def reads_derived_atoms(self) -> bool:
+        return False
+
+    @override
+    def is_unextended_goal_satisfied(
+        self, seed_state: planning.lifted.UnextendedStateBuilderView, state: planning.lifted.UnextendedStateBuilderView
+    ) -> bool:
+        self.num_unextended += 1
+        return False
+
+
+def test_a_goal_without_derived_atoms_is_tested_on_unextended_states() -> None:
+    _, task = make_gripper_tasks()
+    environment = planning.lifted.deterministic.Environment(task)
+    brfs = planning.lifted.deterministic.brfs
+
+    goal = NoPlanLeft()
+    result = brfs.find_solution(environment, brfs.Options(goal_strategy=goal))
+    assert result.status == planning.SearchStatus.EXHAUSTED
+    assert goal.num_extended == 1  # the start state
+    assert goal.num_unextended > 0
+
+    assert planning.lifted.ConjunctiveGoalStrategy(environment.axiom_evaluator()).reads_derived_atoms() is False
+
+
 @pytest.mark.parametrize("num_workers", [1, 2])
 def test_ctrl_c_ends_a_search(num_workers: int) -> None:
     _, task = make_gripper_tasks()

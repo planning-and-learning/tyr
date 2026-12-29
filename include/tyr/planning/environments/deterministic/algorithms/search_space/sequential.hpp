@@ -32,7 +32,7 @@ namespace tyr::planning
 template<TaskKind Kind, SearchNodeConcept<urd::index<UnextendedState<Kind>>> SearchNode>
 NodeList<Kind> extract_node_trajectory(const urd::Sequence<SearchNode, urd::stable_refs>& search_nodes,
                                        const SearchNode& final_search_node,
-                                       const NodeBuilder<Kind>& final_node)
+                                       const UnextendedNodeBuilder<Kind>& final_node)
 {
     auto trajectory = NodeList<Kind> {};
     trajectory.push_back(final_node);
@@ -74,7 +74,7 @@ extract_plan(Environment<DeterministicTag, Kind>& environment, const NodeList<Ki
         // The node the search expanded: its stored state (its numbers canonical, prepare_for_insert), not the builder a
         // step leaves, so each step reproduces the search's metric.
         const auto cur_view = urd::resolve(source, std::as_const(state_repository));
-        auto reached_node = std::optional<NodeBuilder<Kind>> {};
+        auto reached_node = std::optional<UnextendedNodeBuilder<Kind>> {};
         auto& next = plan.successors.emplace_back();
         environment.for_each_successor(cur_view,
                                        [&](SuccessorBuilder<DeterministicTag, Kind>& successor)
@@ -82,7 +82,7 @@ extract_plan(Environment<DeterministicTag, Kind>& environment, const NodeList<Ki
                                            state_repository.find(successor);
                                            if (!successor_generator.applicable(successor, state_repository, axiom_evaluator))
                                                return true;
-                                           auto labeled = state_repository.insert(successor);
+                                           auto labeled = state_repository.insert(successor).release();
                                            auto& node = urd::built(labeled.node);
                                            node.metric = compute_successor_g_value(cur_view.metric(), node.metric, action_cost_mode);
                                            // The node the search reached: its state and its path value (it keeps no more of a node).
@@ -106,7 +106,7 @@ extract_plan(Environment<DeterministicTag, Kind>& environment, const NodeList<Ki
 template<TaskKind Kind, SearchNodeConcept<urd::index<UnextendedState<Kind>>> SearchNode>
 inline PlanBuilder<DeterministicTag, Kind> extract_total_ordered_plan(Environment<DeterministicTag, Kind>& environment,
                                                                       const SearchNode& final_search_node,
-                                                                      const NodeBuilder<Kind>& final_node,
+                                                                      const UnextendedNodeBuilder<Kind>& final_node,
                                                                       const urd::Sequence<SearchNode, urd::stable_refs>& search_nodes,
                                                                       CostMode action_cost_mode = CostMode::GENERAL)
 {
@@ -120,7 +120,7 @@ struct PlanReconstructionPolicy<SequentialSearch>
     template<TaskKind Kind, SearchNodeConcept<urd::index<UnextendedState<Kind>>> SearchNode>
     static PlanBuilder<DeterministicTag, Kind> extract_total_ordered_plan(Environment<DeterministicTag, Kind>& environment,
                                                                           const SearchNode& final_search_node,
-                                                                          const NodeBuilder<Kind>& final_node,
+                                                                          const UnextendedNodeBuilder<Kind>& final_node,
                                                                           const urd::Sequence<SearchNode, urd::stable_refs>& search_nodes,
                                                                           CostMode action_cost_mode = CostMode::GENERAL)
     { return planning::extract_total_ordered_plan(environment, final_search_node, final_node, search_nodes, action_cost_mode); }

@@ -98,7 +98,7 @@ The metric
 ----------
 
 A node accumulates ``total-cost`` (the actions' costs, one per transition without a metric) and ``total-time`` (elapsed
-time) in ``Node.accumulators()``, and its metric is the task's metric expression over them and the state. Nodes and
+time) in ``UnextendedNode.accumulators()``, and its metric is the task's metric expression over them and the state. Nodes and
 plans expose the metric's value (``metric()``), its direction (``direction()``: ``maximize`` as the task gives it) and
 a cost to minimize (``cost()``: the metric, negated under ``maximize``).
 

@@ -32,8 +32,8 @@
 #include "tyr/planning/heuristics/rpg_add.hpp"
 #include "tyr/planning/heuristics/rpg_ff.hpp"
 #include "tyr/planning/heuristics/rpg_max.hpp"
-#include "tyr/planning/nodes/node_builder.hpp"
-#include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/nodes/unextended_node_builder.hpp"
+#include "tyr/planning/nodes/unextended_node_view.hpp"
 #include "tyr/planning/states/temporal_network_builder.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
 #include "tyr/planning/states/timeline_parts.hpp"
@@ -242,7 +242,7 @@ public:
     urd::Sequence<ygg::float_t> times;
     urd::Sequence<ygg::float_t> durations;
 
-    void on_start_search(const tyr::planning::NodeBuilderView<Kind>&, ygg::float_t) override {}
+    void on_start_search(const tyr::planning::UnextendedNodeBuilderView<Kind>&, ygg::float_t) override {}
 
     void on_finish_f_layer(ygg::float_t f_value, const tyr::planning::Statistics& statistics) override { snapshots.emplace_back(f_value, statistics); }
 
@@ -526,6 +526,20 @@ public:
     size_t num_tests = 0;
 };
 
+/// Says that it reads no derived atoms, and does not implement their test.
+template<TaskKind Kind>
+class UntestedGoalStrategy final : public tyr::planning::ConjunctiveGoalStrategy<Kind>
+{
+public:
+    using tyr::planning::ConjunctiveGoalStrategy<Kind>::ConjunctiveGoalStrategy;
+
+    [[nodiscard]] bool reads_derived_atoms() const override { return false; }
+
+    bool is_unextended_goal_satisfied(const tyr::planning::UnextendedStateBuilderView<Kind>& seed_state,
+                                      const tyr::planning::UnextendedStateBuilderView<Kind>& state) override
+    { return tyr::planning::GoalStrategy<Kind>::is_unextended_goal_satisfied(seed_state, state); }
+};
+
 /// A goal of derived atoms is found by every search: by lazy GBFS once it expands the goal state, by the others once they generate it.
 template<TaskKind Kind>
 void expect_derived_goal_is_found(const tyr::planning::TaskPtr<Kind>& task)
@@ -535,8 +549,7 @@ void expect_derived_goal_is_found(const tyr::planning::TaskPtr<Kind>& task)
         ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
         ASSERT_TRUE(result.plan);
         EXPECT_EQ(result.plan->size(), length);
-        const auto goal = tyr::tests::built_state(result.plan->goal_node());
-        EXPECT_FALSE(tyr::planning::ConjunctiveGoalStrategy<Kind>(context.axiom_evaluator).is_unextended_goal_satisfied(goal, goal).has_value());
+        EXPECT_TRUE(tyr::planning::ConjunctiveGoalStrategy<Kind>(context.axiom_evaluator).reads_derived_atoms());
     };
     for_each_execution_mode(
         [&](size_t num_workers, bool concurrent)
@@ -567,6 +580,11 @@ void expect_derived_goal_is_found(const tyr::planning::TaskPtr<Kind>& task)
     const auto result = tyr::planning::gbfs_lazy::find_solution(*context.environment, *heuristic, options);
     expect_solved(context, result, 2);
     EXPECT_LE(goal->num_tests, 1 + result.statistics.num_queue_pops());
+
+    // A strategy that does not read derived atoms has to test unextended states.
+    auto brfs_options = tyr::planning::brfs::Options<Kind> {};
+    brfs_options.goal_strategy = std::make_shared<UntestedGoalStrategy<Kind>>(context.axiom_evaluator);
+    EXPECT_THROW(tyr::planning::brfs::find_solution(*context.environment, brfs_options), std::logic_error);
 }
 
 template<TaskKind Kind>
@@ -1503,7 +1521,7 @@ void expect_plan_replays(const SearchContext<Kind>& context, const tyr::planning
         repository.find(*successor);
         ASSERT_TRUE(context.successor_generator->applicable(*successor, repository, *context.axiom_evaluator));
         const auto reached = repository.insert(*successor);
-        EXPECT_EQ(urd::built(urd::built(reached.node).state).index, tyr::tests::built_state(labeled_node.node()).pack().index());
+        EXPECT_EQ(reached.node().state().index(), tyr::tests::built_state(labeled_node.node()).pack().index());
         node = tyr::tests::packed<Kind>(labeled_node.node());
     }
     auto goal = tyr::planning::ConjunctiveGoalStrategy<Kind>(context.axiom_evaluator);
@@ -1858,8 +1876,8 @@ TEST(TyrPlanningSearchEngineTest, HappeningsComeNoLaterThanTheNextTimedLiteral)
     {
         auto context = make_search_context(task);
         const auto initial = context.repository->initial_node();
-        auto finished = OwnedNodeBuilderViewList<Kind> {};
-        auto after_literal = OwnedNodeBuilderViewList<Kind> {};
+        auto finished = OwnedUnextendedNodeBuilderViewList<Kind> {};
+        auto after_literal = OwnedUnextendedNodeBuilderViewList<Kind> {};
         for (const auto& start : context.environment->successors(initial))
         {
             if (std::ranges::empty(built_state(start.node()).timeline().open()))

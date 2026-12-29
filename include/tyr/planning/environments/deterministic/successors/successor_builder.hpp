@@ -7,7 +7,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/nodes/node_builder.hpp"
+#include "tyr/planning/nodes/unextended_node_builder.hpp"
 #include "tyr/planning/successors/transition_builder.hpp"
 
 #include <optional>
@@ -28,7 +28,7 @@ template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::Successor<::tyr::DeterministicTag, Kind>, C>
 {
     urd::child<::tyr::planning::TransitionVariant, C> label;
-    urd::child<::tyr::planning::Node<Kind>, C> node;
+    urd::child<::tyr::planning::UnextendedNode<Kind>, C> node;
 
     using fields = urd::Fields<urd::field<"label", &builder::label>, urd::field<"node", &builder::node>>;
 };
@@ -42,7 +42,7 @@ namespace tyr::planning
 template<TaskKind Kind>
 UnextendedStateBuilder<Kind>& state_of(SuccessorBuilder<DeterministicTag, Kind>& successor)
 {
-    const auto* node = std::get_if<urd::built_child<Node<Kind>, StateRepository<Kind>>>(&successor.node);
+    const auto* node = std::get_if<urd::built_child<UnextendedNode<Kind>, StateRepository<Kind>>>(&successor.node);
     if (node == nullptr || !*node)
         throw std::invalid_argument("successors: the successor has no node: making a node of it consumed it.");
     const auto* state = std::get_if<urd::built_child<UnextendedState<Kind>, StateRepository<Kind>>>(&(*node)->state);

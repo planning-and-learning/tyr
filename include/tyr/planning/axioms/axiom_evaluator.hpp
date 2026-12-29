@@ -40,6 +40,8 @@ public:
 
     /// `state`, registered or being built, extended by the derived atoms the axioms give in it (none without axioms).
     [[nodiscard]] OwnedExtendedStateBuilderView<Kind> extend(SharedUnextendedStateBuilderView<Kind> state);
+    /// `node`, its state extended. It must outlive the extended node.
+    [[nodiscard]] OwnedExtendedNodeBuilderView<Kind> extend(const UnextendedNodeBuilderView<Kind>& node);
 
     [[nodiscard]] AxiomEvaluatorPtr<Kind> make_worker() const;
 

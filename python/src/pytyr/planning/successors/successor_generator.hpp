@@ -20,7 +20,7 @@
 #include <tyr/planning/declarations.hpp>
 #include <tyr/planning/environments/deterministic/successors/successor_builder.hpp>
 #include <tyr/planning/environments/successors/successors.hpp>
-#include <tyr/planning/nodes/node_view.hpp>
+#include <tyr/planning/nodes/unextended_node_view.hpp>
 #include <tyr/planning/successors/successor_generator.hpp>
 #include <tyr/planning/successors/transition_view.hpp>
 #include <urd/python/bindings.hpp>

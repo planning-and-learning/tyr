@@ -98,7 +98,7 @@ public:
 
     template<typename EvaluateUnlocked, typename ImproveBestH, typename EmitEvent, typename FinishPriorityLayer>
     ExpansionResult prepare_expansion(const PoppedEntry&,
-                                      const NodeBuilderView<Kind>& node,
+                                      const UnextendedNodeBuilderView<Kind>& node,
                                       const ExtendedStateBuilderView<Kind>& state,
                                       SearchNode& search_node,
                                       Statistics& statistics,
@@ -133,7 +133,7 @@ public:
     }
 
     [[nodiscard]] SuccessorMetadata make_successor_metadata(urd::index<Worker> worker,
-                                                            const NodeBuilderView<Kind>& node,
+                                                            const UnextendedNodeBuilderView<Kind>& node,
                                                             const TransitionLabel<Kind>& transition,
                                                             formalism::Builder& builder) const
     {
@@ -167,7 +167,7 @@ public:
     AcceptanceResult accept_successor(Engine& engine,
                                       WorkerData& worker,
                                       const DeliveryT<Engine>& delivery,
-                                      const NodeBuilderView<Kind>& successor_node,
+                                      const UnextendedNodeBuilderView<Kind>& successor_node,
                                       const StateDelta& delta,
                                       SearchNode& successor_search_node,
                                       bool is_new,
@@ -187,7 +187,7 @@ public:
     }
 
     template<typename Handler>
-    static void on_start_search(Handler& handler, const NodeBuilderView<Kind>& node, ygg::float_t priority)
+    static void on_start_search(Handler& handler, const UnextendedNodeBuilderView<Kind>& node, ygg::float_t priority)
     { handler.on_start_search(node, priority); }
 
     template<typename Handler>

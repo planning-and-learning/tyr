@@ -52,7 +52,7 @@ def _successors(module: ModuleType, task: ground.Task | lifted.Task) -> tuple[li
     nondeterministic: list[Reached] = []
     not_applicable = 0
     frontier = [repository.initial_node()]
-    reached_nodes: list[ground.SharedNodeBuilderView | lifted.SharedNodeBuilderView] = []
+    reached_nodes: list[ground.SharedUnextendedNodeBuilderView | lifted.SharedUnextendedNodeBuilderView] = []
 
     def visit(successor: ground.deterministic.SuccessorBuilder | lifted.deterministic.SuccessorBuilder) -> None:
         nonlocal not_applicable
@@ -71,7 +71,7 @@ def _successors(module: ModuleType, task: ground.Task | lifted.Task) -> tuple[li
         repository.find(successor)
         if not generator.applicable(successor, repository, evaluator):
             return
-        kept = repository.insert(successor).view(repository)
+        kept = repository.insert(successor)
         outcomes = kept.outcomes()
         assert len(outcomes) == 1
         label, node = kept.label(), outcomes[0].node()

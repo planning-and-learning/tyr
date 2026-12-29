@@ -30,6 +30,14 @@ SuccessorView = (
     | lifted.nondeterministic.SuccessorBuilderView
     | lifted.probabilistic.SuccessorBuilderView
     | lifted.general.SuccessorBuilderView
+    | ground.deterministic.OwnedSuccessorBuilderView
+    | ground.nondeterministic.OwnedSuccessorBuilderView
+    | ground.probabilistic.OwnedSuccessorBuilderView
+    | ground.general.OwnedSuccessorBuilderView
+    | lifted.deterministic.OwnedSuccessorBuilderView
+    | lifted.nondeterministic.OwnedSuccessorBuilderView
+    | lifted.probabilistic.OwnedSuccessorBuilderView
+    | lifted.general.OwnedSuccessorBuilderView
 )
 
 
@@ -41,13 +49,35 @@ def _summary(successor: SuccessorView) -> Summary:
 
     The label is its transition: its kind and its action binding.
     """
-    if isinstance(successor, (ground.deterministic.SuccessorBuilderView, lifted.deterministic.SuccessorBuilderView)):
+    if isinstance(
+        successor,
+        (
+            ground.deterministic.SuccessorBuilderView,
+            ground.deterministic.OwnedSuccessorBuilderView,
+            lifted.deterministic.SuccessorBuilderView,
+            lifted.deterministic.OwnedSuccessorBuilderView,
+        ),
+    ):
         sizes = [(1, 1.0)]
     elif isinstance(
-        successor, (ground.nondeterministic.SuccessorBuilderView, lifted.nondeterministic.SuccessorBuilderView)
+        successor,
+        (
+            ground.nondeterministic.SuccessorBuilderView,
+            ground.nondeterministic.OwnedSuccessorBuilderView,
+            lifted.nondeterministic.SuccessorBuilderView,
+            lifted.nondeterministic.OwnedSuccessorBuilderView,
+        ),
     ):
         sizes = [(1, 1.0) for _ in successor.outcomes()]
-    elif isinstance(successor, (ground.probabilistic.SuccessorBuilderView, lifted.probabilistic.SuccessorBuilderView)):
+    elif isinstance(
+        successor,
+        (
+            ground.probabilistic.SuccessorBuilderView,
+            ground.probabilistic.OwnedSuccessorBuilderView,
+            lifted.probabilistic.SuccessorBuilderView,
+            lifted.probabilistic.OwnedSuccessorBuilderView,
+        ),
+    ):
         sizes = [(len(successor.outcomes()), float(sum(outcome.probability() for outcome in successor.outcomes())))]
     else:
         sizes = [
@@ -76,7 +106,7 @@ def _summaries(module: ModuleType, task: ground.Task | lifted.Task) -> list[Summ
         built = len(_summary(successor.view(repository))[1])
         repository.find(successor)
         assert generator.applicable(successor, repository, evaluator)
-        summary = _summary(repository.insert(successor).view(repository))  # its label stored: alike ground and lifted
+        summary = _summary(repository.insert(successor))  # its label stored: alike ground and lifted
         assert len(summary[1]) == built
         result.append(summary)
 

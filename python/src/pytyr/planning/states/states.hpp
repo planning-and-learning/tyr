@@ -81,12 +81,11 @@ void bind_state_repository(nb::module_& m, const std::string& name)
              "successor"_a)
         .def("find", nb::overload_cast<SuccessorBuilder<ProbabilisticTag, Kind>&>(&T::template find<SuccessorBuilder<ProbabilisticTag, Kind>>), "successor"_a)
         .def("find", nb::overload_cast<SuccessorBuilder<GeneralTag, Kind>&>(&T::template find<SuccessorBuilder<GeneralTag, Kind>>), "successor"_a)
-        .def(
-            "insert",
-            [](T& self, SuccessorBuilder<DeterministicTag, Kind>& successor) { return urd::resolve(self.insert(successor), self); },
-            "successor"_a,
-            nb::keep_alive<0, 1>(),
-            "A deterministic successor interned, taken (the one given is left empty), owned (it keeps the repository alive).")
+        .def("insert",
+             nb::overload_cast<SuccessorBuilder<DeterministicTag, Kind>&>(&T::template insert<DeterministicTag>),
+             "successor"_a,
+             nb::keep_alive<0, 1>(),
+             "A successor interned: the successor kept (the one given is left empty).")
         .def("insert",
              nb::overload_cast<SuccessorBuilder<NondeterministicTag, Kind>&>(&T::template insert<NondeterministicTag>),
              "successor"_a,

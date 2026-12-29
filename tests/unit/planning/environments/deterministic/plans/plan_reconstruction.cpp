@@ -29,7 +29,7 @@
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/heuristics/blind.hpp"
 #include "tyr/planning/nodes/node_concepts.hpp"
-#include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/nodes/unextended_node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/states/worker_state_index.hpp"
@@ -87,9 +87,9 @@ class CountingGBFSWorkerEventHandler final : public tyr::planning::gbfs_lazy::Wo
 public:
     explicit CountingGBFSWorkerEventHandler(tyr::planning::Statistics& statistics) : m_statistics(&statistics) {}
 
-    void on_expand_node(const tyr::planning::NodeBuilderView<Kind>&) override { m_statistics->increment_num_expanded(); }
+    void on_expand_node(const tyr::planning::UnextendedNodeBuilderView<Kind>&) override { m_statistics->increment_num_expanded(); }
 
-    void on_accept_successor(const tyr::planning::NodeBuilderView<Kind>&, tyr::planning::TransitionOutcome outcome) override
+    void on_accept_successor(const tyr::planning::UnextendedNodeBuilderView<Kind>&, tyr::planning::TransitionOutcome outcome) override
     {
         if (outcome == tyr::planning::TransitionOutcome::OPENED || outcome == tyr::planning::TransitionOutcome::GOAL)
             m_statistics->increment_num_generated_successors();
@@ -126,7 +126,7 @@ class CountingGBFSEventHandler final : public tyr::planning::gbfs_lazy::EventHan
 public:
     explicit CountingGBFSEventHandler(const tyr::planning::StateRepository<Kind>* caller_repository_) : caller_repository(caller_repository_) {}
 
-    void on_start_search(const tyr::planning::NodeBuilderView<Kind>&, ygg::float_t) override {}
+    void on_start_search(const tyr::planning::UnextendedNodeBuilderView<Kind>&, ygg::float_t) override {}
 
     void on_new_best_h_value(ygg::float_t) override {}
 
@@ -173,9 +173,9 @@ class CountingBrFSWorkerEventHandler final : public tyr::planning::brfs::WorkerE
 public:
     explicit CountingBrFSWorkerEventHandler(tyr::planning::Statistics& statistics) : m_statistics(&statistics) {}
 
-    void on_expand_node(const tyr::planning::NodeBuilderView<Kind>&) override { m_statistics->increment_num_expanded(); }
+    void on_expand_node(const tyr::planning::UnextendedNodeBuilderView<Kind>&) override { m_statistics->increment_num_expanded(); }
 
-    void on_accept_successor(const tyr::planning::NodeBuilderView<Kind>&, tyr::planning::TransitionOutcome outcome) override
+    void on_accept_successor(const tyr::planning::UnextendedNodeBuilderView<Kind>&, tyr::planning::TransitionOutcome outcome) override
     {
         if (outcome == tyr::planning::TransitionOutcome::OPENED || outcome == tyr::planning::TransitionOutcome::GOAL)
             m_statistics->increment_num_generated_successors();
@@ -191,7 +191,7 @@ template<TaskKind Kind>
 class CountingBrFSEventHandler final : public tyr::planning::brfs::EventHandler<Kind>
 {
 public:
-    void on_start_search(const tyr::planning::NodeBuilderView<Kind>&) override { ++num_starts; }
+    void on_start_search(const tyr::planning::UnextendedNodeBuilderView<Kind>&) override { ++num_starts; }
 
     void on_finish_layer(ygg::uint_t layer, const tyr::planning::Statistics& statistics) override
     {
@@ -327,15 +327,16 @@ public:
     {
     }
 
-    void on_expand_node(const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& node) override
+    void on_expand_node(const std::type_identity_t<tyr::planning::UnextendedNodeBuilderView<Kind>>& node) override
     { m_guard->access(m_worker, tyr::tests::built_state(node)); }
 
-    void on_generate_transition(const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& source,
+    void on_generate_transition(const std::type_identity_t<tyr::planning::UnextendedNodeBuilderView<Kind>>& source,
                                 const tyr::planning::TransitionLabel<Kind>&,
-                                const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& target) override
+                                const std::type_identity_t<tyr::planning::UnextendedNodeBuilderView<Kind>>& target) override
     { m_guard->access_transition(m_worker, tyr::tests::built_state(source), tyr::tests::built_state(target)); }
 
-    void on_accept_successor(const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& successor, tyr::planning::TransitionOutcome outcome) override
+    void on_accept_successor(const std::type_identity_t<tyr::planning::UnextendedNodeBuilderView<Kind>>& successor,
+                             tyr::planning::TransitionOutcome outcome) override
     {
         m_guard->access(m_worker, tyr::tests::built_state(successor));
         if (outcome == tyr::planning::TransitionOutcome::DUPLICATE)
@@ -353,7 +354,7 @@ class GuardedBrFSEventHandler final : public tyr::planning::brfs::EventHandler<K
 public:
     explicit GuardedBrFSEventHandler(std::shared_ptr<OwnerAccessGuard<Kind>> guard) : m_guard(std::move(guard)) {}
 
-    void on_start_search(const tyr::planning::NodeBuilderView<Kind>&) override {}
+    void on_start_search(const tyr::planning::UnextendedNodeBuilderView<Kind>&) override {}
 
     void on_finish_layer(ygg::uint_t, const tyr::planning::Statistics&) override {}
 
@@ -413,13 +414,14 @@ class GatedAStarWorkerEventHandler final : public tyr::planning::astar_eager::Wo
 public:
     explicit GatedAStarWorkerEventHandler(AStarGoalGate& gate) : m_gate(&gate) {}
 
-    void on_expand_node(const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& node) override
+    void on_expand_node(const std::type_identity_t<tyr::planning::UnextendedNodeBuilderView<Kind>>& node) override
     {
         if (node.metric() == 1 && !m_gate->cheap_path.try_acquire_for(std::chrono::seconds(5)))
             throw std::runtime_error("Timed out waiting for the expensive goal.");
     }
 
-    void on_accept_successor(const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& successor, tyr::planning::TransitionOutcome outcome) override
+    void on_accept_successor(const std::type_identity_t<tyr::planning::UnextendedNodeBuilderView<Kind>>& successor,
+                             tyr::planning::TransitionOutcome outcome) override
     {
         if (outcome == tyr::planning::TransitionOutcome::GOAL && successor.metric() == 100)
         {
@@ -428,7 +430,8 @@ public:
         }
     }
 
-    void on_expand_goal_node(const tyr::planning::NodeBuilderView<Kind>&) override { m_gate->num_expanded_goals.fetch_add(1, std::memory_order_relaxed); }
+    void on_expand_goal_node(const tyr::planning::UnextendedNodeBuilderView<Kind>&) override
+    { m_gate->num_expanded_goals.fetch_add(1, std::memory_order_relaxed); }
 
 private:
     AStarGoalGate* m_gate;
@@ -438,7 +441,7 @@ template<TaskKind Kind>
 class GatedAStarEventHandler final : public tyr::planning::astar_eager::EventHandler<Kind>
 {
 public:
-    void on_start_search(const tyr::planning::NodeBuilderView<Kind>&, ygg::float_t) override {}
+    void on_start_search(const tyr::planning::UnextendedNodeBuilderView<Kind>&, ygg::float_t) override {}
 
     void on_end_search(tyr::planning::SearchStatus, const tyr::planning::Statistics&) override {}
 
@@ -463,7 +466,7 @@ class LayeredAStarWorkerEventHandler final : public tyr::planning::astar_eager::
 public:
     explicit LayeredAStarWorkerEventHandler(AStarLayerGate& gate) : m_gate(&gate) {}
 
-    void on_expand_node(const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& node) override
+    void on_expand_node(const std::type_identity_t<tyr::planning::UnextendedNodeBuilderView<Kind>>& node) override
     {
         if (node.metric() == 1)
         {
@@ -487,7 +490,7 @@ template<TaskKind Kind>
 class LayeredAStarEventHandler final : public tyr::planning::astar_eager::EventHandler<Kind>
 {
 public:
-    void on_start_search(const tyr::planning::NodeBuilderView<Kind>&, ygg::float_t) override {}
+    void on_start_search(const tyr::planning::UnextendedNodeBuilderView<Kind>&, ygg::float_t) override {}
 
     void on_finish_f_layer(ygg::float_t f_value, const tyr::planning::Statistics&) override { finished_f_layers.push_back(f_value); }
 
@@ -506,14 +509,14 @@ template<TaskKind Kind>
 class ThrowingAStarWorkerEventHandler final : public tyr::planning::astar_eager::WorkerEventHandler<Kind>
 {
 public:
-    void on_expand_node(const tyr::planning::NodeBuilderView<Kind>&) override { throw std::runtime_error("Worker event failure."); }
+    void on_expand_node(const tyr::planning::UnextendedNodeBuilderView<Kind>&) override { throw std::runtime_error("Worker event failure."); }
 };
 
 template<TaskKind Kind>
 class ThrowingAStarEventHandler final : public tyr::planning::astar_eager::EventHandler<Kind>
 {
 public:
-    void on_start_search(const tyr::planning::NodeBuilderView<Kind>&, ygg::float_t) override {}
+    void on_start_search(const tyr::planning::UnextendedNodeBuilderView<Kind>&, ygg::float_t) override {}
 
     void on_end_search(tyr::planning::SearchStatus, const tyr::planning::Statistics&) override {}
 

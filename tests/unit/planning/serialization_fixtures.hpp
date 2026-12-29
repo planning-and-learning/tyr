@@ -19,7 +19,7 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
-#include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/nodes/unextended_node_view.hpp"
 #include "tyr/planning/states/unextended_state_view.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
@@ -92,7 +92,7 @@ void check_runtime_serialization()
     EXPECT_THROW(rejected.tables(), std::logic_error);
     auto dictionaries = ygg::serialization::Dictionaries {};
     dictionaries.template register_table<tyr::planning::UnextendedStateBuilderView<Kind>>("states", "s");
-    dictionaries.template register_table<tyr::planning::NodeBuilderView<Kind>>("nodes", "n");
+    dictionaries.template register_table<tyr::planning::UnextendedNodeBuilderView<Kind>>("nodes", "n");
     // A state is serialized by its fields, the references to its storages, each in a table of its own.
     dictionaries.template register_table<tyr::planning::FactStorageBuilderView<Kind>>("fact_storages", "F");
     dictionaries.template register_table<tyr::planning::NumericStorageBuilderView<Kind>>("numeric_storages", "v");
@@ -109,7 +109,7 @@ void check_runtime_serialization()
     EXPECT_EQ(dictionaries.serialize(plan.start_node()).as_string(), "n0");
     EXPECT_EQ(dictionaries.serialize(plan.successors()[0].node()).as_string(), "n1");
     EXPECT_EQ(dictionaries.serialize(plan.successors()[1].node()).as_string(), "n1");
-    const auto nodes = dictionaries.template table<tyr::planning::NodeBuilderView<Kind>>();
+    const auto nodes = dictionaries.template table<tyr::planning::UnextendedNodeBuilderView<Kind>>();
     ASSERT_EQ(nodes.size(), 2);
     EXPECT_EQ(nodes[0].as_object().at("state").as_string(), "s0");
     EXPECT_EQ(nodes[0].as_object().at("metric").as_double(), plan.start_node().metric());

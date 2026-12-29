@@ -9,7 +9,7 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_builder.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
-#include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/nodes/unextended_node_view.hpp"
 
 #include <cstddef>
 #include <fmt/base.h>

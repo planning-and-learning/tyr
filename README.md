@@ -195,17 +195,17 @@ for open_action in state.timeline().open():  # temporal: the durative actions st
 cost, time, metric = initial_node.total_cost(), initial_node.total_time(), initial_node.metric()
 ```
 
-A state holds no derived atoms. The axiom evaluator extends it by them, for what reads them: heuristics, goal strategies
-and the transitions of a node. An extended state reads like the state, and is not stored: a search extends a state when it
-expands it.
+A state holds no derived atoms. The axiom evaluator extends a node by them, for what reads them: heuristics and goal
+strategies.
 
 ```py
-extended = axiom_evaluator.extend(state.unpack())
+node = axiom_evaluator.extend(initial_node)
 
-for atom in extended.derived_atoms():  # also static_atoms() and fluent_atoms()
+for atom in node.state().derived_atoms():  # also static_atoms() and fluent_atoms()
     name, objects = atom.predicate().name(), [obj.name() for obj in atom.objects()]
 
-h_value = lifted.FFRPGHeuristic(task).evaluate(extended)
+h_value = lifted.FFRPGHeuristic(task).evaluate(node.state())
+deterministic.for_each_successor(node, lambda successor: None)
 ```
 
 Detailed examples are available in the `python/examples` directory:
@@ -322,7 +322,7 @@ for (const auto& successor : by_kind.general)
 ### Generate successors step by step
 
 ```cpp
-auto successors = std::vector<SuccessorBuilder<DeterministicTag, Kind>> {};
+auto successors = std::vector<OwnedSuccessorBuilderView<DeterministicTag, Kind>> {};
 deterministic.for_each_successor(root,
                                  [&](SuccessorBuilder<DeterministicTag, Kind>& successor)
                                  {
@@ -343,7 +343,7 @@ deterministic.for_each_successor(root,
 
 // One known transition (a plan replayed, a chosen action applied): none where it cannot happen.
 for (const auto& kept : successors)
-    auto replayed = deterministic.successor(root, kept.label);
+    auto replayed = deterministic.successor(root, kept.label());
 
 // The steps are the same where nature acts (NatureEnvironment): one visitor serves those environments.
 const auto keep = [&]<NatureEnvironment E>(SuccessorBuilder<E, Kind>& successor)
@@ -368,7 +368,7 @@ general.for_each_successor(root,
 
 // One known transition, as the builder of its kind (a std::variant); none where it cannot happen.
 for (const auto& kept : successors)
-    auto replayed = general.successor(root, kept.label);
+    auto replayed = general.successor(root, kept.label());
 ```
 
 ### Reading a state
@@ -407,16 +407,17 @@ const auto time = root.total_time();
 const auto metric = root.metric();
 ```
 
-Extended by the axioms, a state has its derived atoms too: what heuristics, goal strategies and the successor generator
-read.
+A state holds no derived atoms. The axiom evaluator extends a node by them, for what reads them: heuristics and goal
+strategies.
 
 ```cpp
-const auto extended = axiom_evaluator->extend(state);
+const auto node = axiom_evaluator->extend(root);
 
-for (const auto atom : extended.atoms(formalism::DerivedTag {}))  // also StaticTag and FluentTag
+for (const auto atom : node.state().atoms(formalism::DerivedTag {}))  // also StaticTag and FluentTag
     const auto name = atom.predicate().name().str();
 
-const auto h_value = FFRPGHeuristic<Kind>::create(task)->evaluate(extended);
+const auto h_value = FFRPGHeuristic<Kind>::create(task)->evaluate(node.state());
+deterministic.for_each_successor(node, [](SuccessorBuilder<DeterministicTag, Kind>&) {});
 ```
 
 ## Technical Overview

@@ -34,7 +34,7 @@
 #include <tyr/planning/environments/deterministic/successors/successor_view.hpp>
 #include <tyr/planning/heuristics/blind.hpp>
 #include <tyr/planning/nodes/node_concepts.hpp>
-#include <tyr/planning/nodes/node_view.hpp>
+#include <tyr/planning/nodes/unextended_node_view.hpp>
 #include <tyr/planning/states/state_repository.hpp>
 #include <tyr/planning/strategies/goal.hpp>
 #include <tyr/planning/strategies/pruning.hpp>
@@ -159,7 +159,7 @@ struct ScriptedSolver
 {
     struct Options
     {
-        std::optional<tyr::planning::OwnedNodeBuilderView<GroundTag>> start_node;
+        std::optional<tyr::planning::OwnedUnextendedNodeBuilderView<GroundTag>> start_node;
         tyr::planning::GoalStrategyPtr<GroundTag> goal_strategy;
         tyr::planning::SearchBudget search_budget;
     };
@@ -184,7 +184,8 @@ struct ScriptedSolver
     {
     }
 
-    tyr::planning::OwnedNodeBuilderView<GroundTag> normalize_start_node(std::optional<tyr::planning::OwnedNodeBuilderView<GroundTag>> start_node)
+    tyr::planning::OwnedUnextendedNodeBuilderView<GroundTag>
+    normalize_start_node(std::optional<tyr::planning::OwnedUnextendedNodeBuilderView<GroundTag>> start_node)
     {
         if (!start_node)
             start_node = own_options.start_node;

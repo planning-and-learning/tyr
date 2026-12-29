@@ -11,7 +11,7 @@
 #include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/successor_concepts.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
-#include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/nodes/unextended_node_view.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
@@ -55,17 +55,17 @@ void label_by(Successor& successor, planning::StateRepository<Kind>& repository,
 /// changes to the node's); none where the transition cannot happen (a durative start that could never end, or whose
 /// open actions' over-all conditions fail once applied: the environment keeps only the others).
 template<TaskKind Kind, typename Binding>
-std::optional<planning::NodeBuilder<Kind>> registered_successor(planning::SuccessorGenerator<Kind>& generator,
-                                                                const planning::ApplicableActions<Kind>& actions,
-                                                                Binding binding,
-                                                                planning::StateRepository<Kind>& repository,
-                                                                planning::AxiomEvaluator<Kind>& axiom_evaluator)
+std::optional<planning::UnextendedNodeBuilder<Kind>> registered_successor(planning::SuccessorGenerator<Kind>& generator,
+                                                                          const planning::ApplicableActions<Kind>& actions,
+                                                                          Binding binding,
+                                                                          planning::StateRepository<Kind>& repository,
+                                                                          planning::AxiomEvaluator<Kind>& axiom_evaluator)
 {
     const auto& node = actions.node();
     // Its state a builder of the repository, its parent the node's state.
     auto successor = planning::SuccessorBuilder<tyr::DeterministicTag, Kind> {};
     auto state = repository.state_builder();
-    state->parent = node.state().unpack();
+    state->parent = node.state().unextended();
     urd::builder_of(successor.node, repository.builders()).state = std::move(state);
     if (!generator.generate_successor(actions, binding, repository, successor))
         return std::nullopt;
@@ -81,15 +81,15 @@ std::optional<planning::NodeBuilder<Kind>> registered_successor(planning::Succes
 /// transition, stored.
 template<TaskKind Kind>
 void labeled_successors(planning::SuccessorGenerator<Kind>& generator,
-                        const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
+                        const std::type_identity_t<planning::UnextendedNodeBuilderView<Kind>>& node,
                         const planning::ActionBindingFilter<Kind>& filter,
                         planning::StateRepository<Kind>& repository,
                         planning::AxiomEvaluator<Kind>& axiom_evaluator,
                         planning::SuccessorList<tyr::DeterministicTag, Kind>& out_successors)
 {
     out_successors.clear();
-    const auto extended = axiom_evaluator.extend(node.state().unpack());
-    const auto actions = generator.applicable_actions(node, extended, filter);
+    const auto extended = axiom_evaluator.extend(node);
+    const auto actions = generator.applicable_actions(extended, filter);
     generator.for_each_applicable_action_binding(actions,
                                                  [&](planning::ActionBindingView<Kind> borrowed)
                                                  {
@@ -107,14 +107,14 @@ void labeled_successors(planning::SuccessorGenerator<Kind>& generator,
 /// The applicable bindings `filter` reports, interned.
 template<TaskKind Kind>
 void interned_bindings(planning::SuccessorGenerator<Kind>& generator,
-                       const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
+                       const std::type_identity_t<planning::UnextendedNodeBuilderView<Kind>>& node,
                        const planning::ActionBindingFilter<Kind>& filter,
                        planning::AxiomEvaluator<Kind>& axiom_evaluator,
                        urd::Sequence<formalism::ActionRowView>& out_bindings)
 {
     out_bindings.clear();
-    const auto extended = axiom_evaluator.extend(node.state().unpack());
-    const auto actions = generator.applicable_actions(node, extended, filter);
+    const auto extended = axiom_evaluator.extend(node);
+    const auto actions = generator.applicable_actions(extended, filter);
     generator.for_each_applicable_action_binding(actions,
                                                  [&](planning::ActionBindingView<Kind> binding)
                                                  {

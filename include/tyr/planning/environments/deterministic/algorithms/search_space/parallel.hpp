@@ -186,7 +186,7 @@ private:
                                            repository.find(successor);
                                            if (!environment.successor_generator()->applicable(successor, repository, *environment.axiom_evaluator()))
                                                return true;
-                                           const auto labeled = repository.insert(successor);
+                                           const auto labeled = repository.insert(successor).release();
                                            const auto& node = urd::built(labeled.node);
                                            const auto g_value = compute_successor_g_value(source.g_value, node.metric, action_cost_mode);
                                            if (g_value > target.g_value || !is_target(urd::resolve(node, repository).state().index()))
@@ -214,12 +214,13 @@ private:
 
     /// `node`, its state one of `repository`, as a node of the caller's repository, built.
     template<TaskKind Kind>
-    static NodeBuilder<Kind> materialize(const TrajectoryNode<Kind>& node, const StateRepository<Kind>& repository, StateRepository<Kind>& caller_repository)
+    static UnextendedNodeBuilder<Kind>
+    materialize(const TrajectoryNode<Kind>& node, const StateRepository<Kind>& repository, StateRepository<Kind>& caller_repository)
     {
-        return NodeBuilder<Kind> { .state = caller_repository.insert(urd::resolve(*repository.registered_state(node.state), repository)),
-                                   .metric = node.g_value,
-                                   .total_cost = node.accumulators.total_cost,
-                                   .total_time = node.accumulators.total_time };
+        return UnextendedNodeBuilder<Kind> { .state = caller_repository.insert(urd::resolve(*repository.registered_state(node.state), repository)),
+                                             .metric = node.g_value,
+                                             .total_cost = node.accumulators.total_cost,
+                                             .total_time = node.accumulators.total_time };
     }
 };
 

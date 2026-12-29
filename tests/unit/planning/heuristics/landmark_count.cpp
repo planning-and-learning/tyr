@@ -79,7 +79,7 @@ void expect_count_along_random_paths(const std::filesystem::path& domain_file, c
         auto holds = std::vector<std::vector<bool>> {};
         auto visited = std::set<ygg::uint_t> {};
         auto parent = std::optional<tyr::planning::UnextendedStateView<Kind>> {};
-        auto nodes = OwnedNodeBuilderViewList<Kind> {};
+        auto nodes = OwnedUnextendedNodeBuilderViewList<Kind> {};
         nodes.push_back(initial_node);
         while (!nodes.empty() && holds.size() < 20)
         {

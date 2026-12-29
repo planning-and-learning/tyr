@@ -11,7 +11,7 @@
 #include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/general/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/successor_view.hpp"
-#include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/nodes/unextended_node_view.hpp"
 #include "tyr/planning/states/state_symbol_repository.hpp"
 #include "tyr/planning/states/unextended_state_view.hpp"
 
@@ -84,7 +84,7 @@ void register_initial_successor_tables(ygg::serialization::Dictionaries& diction
                                                             urd::builder<planning::OutcomeNode<tyr::ProbabilisticTag, Kind>, Repository>>>(
         "probabilistic_outcomes",
         "V");
-    dictionaries.template register_table<planning::NodeBuilderView<Kind>>("nodes", "N");
+    dictionaries.template register_table<planning::UnextendedNodeBuilderView<Kind>>("nodes", "N");
     // A state and its storages, built (as the generator writes them).
     dictionaries.template register_table<planning::UnextendedStateBuilderView<Kind>>("states", "s");
     dictionaries.template register_table<planning::FactStorageBuilderView<Kind>>("fact_storages", "F");

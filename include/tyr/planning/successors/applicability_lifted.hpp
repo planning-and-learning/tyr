@@ -40,7 +40,7 @@
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/nodes/unextended_node_view.hpp"
 #include "tyr/planning/states/unextended_state_builder.hpp"
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/applicability_lifted_decl.hpp"

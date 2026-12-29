@@ -18,7 +18,7 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/nodes/node_concepts.hpp"
-#include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/nodes/unextended_node_view.hpp"
 #include "tyr/planning/programs/lifted/action.hpp"
 #include "tyr/planning/programs/rpg.hpp"
 #include "tyr/planning/states/state_delta.hpp"
@@ -229,36 +229,36 @@ void expect_schema_queries_match_filtered_successors()
     };
     const auto num_action_bindings = count_action_bindings(task);
     const auto states_before_streaming = state_repository->template size<::tyr::planning::UnextendedState<Kind>>();
-    auto packed_nodes = tyr::tests::OwnedNodeBuilderViewList<Kind> {};
+    auto packed_nodes = tyr::tests::OwnedUnextendedNodeBuilderViewList<Kind> {};
     auto streamed_states = urd::Sequence<std::pair<tyr::planning::UnextendedStateBuilder<Kind>, ygg::float_t>> {};
     size_t streamed = 0;
     // The storage of the successors' builder: the callback's successors share one builder.
     const void* successor_storage = nullptr;
-    EXPECT_TRUE(tyr::tests::for_each_successor_node(*source,
-                                                    initial_node,
-                                                    {},
-                                                    callback_storage,
-                                                    *axiom_evaluator,
-                                                    [&](const auto& successor)
-                                                    {
-                                                        static_assert(
-                                                            std::same_as<std::remove_cvref_t<decltype(successor)>, tyr::planning::OwnedNodeBuilderView<Kind>>);
-                                                        if (successor_storage)
-                                                        {
-                                                            EXPECT_EQ(&urd::record(tyr::tests::built_state(successor).numeric_storage()), successor_storage);
-                                                        }
-                                                        successor_storage = &urd::record(tyr::tests::built_state(successor).numeric_storage());
-                                                        if constexpr (Building)
-                                                        {
-                                                            auto copy = tyr::tests::heap_state_builder<Kind>();
-                                                            copy.assign(tyr::tests::built_state(successor));
-                                                            streamed_states.emplace_back(std::move(copy), successor.metric());
-                                                        }
-                                                        else
-                                                            packed_nodes.emplace_back(tyr::planning::keyed_node<Kind>(successor), state_repository.get());
-                                                        ++streamed;
-                                                        return true;
-                                                    }));
+    EXPECT_TRUE(tyr::tests::for_each_successor_node(
+        *source,
+        initial_node,
+        {},
+        callback_storage,
+        *axiom_evaluator,
+        [&](const auto& successor)
+        {
+            static_assert(std::same_as<std::remove_cvref_t<decltype(successor)>, tyr::planning::OwnedUnextendedNodeBuilderView<Kind>>);
+            if (successor_storage)
+            {
+                EXPECT_EQ(&urd::record(tyr::tests::built_state(successor).numeric_storage()), successor_storage);
+            }
+            successor_storage = &urd::record(tyr::tests::built_state(successor).numeric_storage());
+            if constexpr (Building)
+            {
+                auto copy = tyr::tests::heap_state_builder<Kind>();
+                copy.assign(tyr::tests::built_state(successor));
+                streamed_states.emplace_back(std::move(copy), successor.metric());
+            }
+            else
+                packed_nodes.emplace_back(tyr::planning::keyed_node<Kind>(successor), state_repository.get());
+            ++streamed;
+            return true;
+        }));
     ASSERT_EQ(streamed, 4);
     EXPECT_EQ(count_action_bindings(task), num_action_bindings);
     if constexpr (Building)
@@ -316,7 +316,7 @@ void expect_schema_queries_match_filtered_successors()
         {
             SCOPED_TRACE(action.name().str());
             auto expected_successors = urd::Sequence<tyr::planning::SuccessorBuilderView<tyr::DeterministicTag, Kind>> {};
-            auto expected_nodes = urd::Sequence<tyr::planning::NodeBuilderView<Kind>> {};
+            auto expected_nodes = urd::Sequence<tyr::planning::UnextendedNodeBuilderView<Kind>> {};
             auto expected_bindings = urd::Sequence<tyr::formalism::ActionRowView> {};
             for (const auto& successor : all_successors)
                 if (tyr::tests::label_binding(successor.label()).relation().index() == action.index())

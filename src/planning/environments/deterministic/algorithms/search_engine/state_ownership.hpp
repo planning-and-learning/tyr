@@ -24,7 +24,7 @@ template<TaskKind Kind>
 struct PreparedTarget
 {
     urd::index<Worker> owner;
-    NodeBuilder<Kind> node;
+    UnextendedNodeBuilder<Kind> node;
     /// The process owning the state, if not this one (`owner` is then its worker there); the state is not registered.
     std::optional<size_t> remote_rank;
 };
@@ -74,10 +74,10 @@ public:
         if (global < m_first_worker || global >= m_first_worker + num_workers)
             return PreparedTarget {
                 urd::index<Worker>(static_cast<ygg::uint_t>(global % num_workers)),
-                NodeBuilder<Kind> { .state = std::move(target),
-                                    .metric = metric,
-                                    .total_cost = accumulators.total_cost,
-                                    .total_time = accumulators.total_time },
+                UnextendedNodeBuilder<Kind> { .state = std::move(target),
+                                              .metric = metric,
+                                              .total_cost = accumulators.total_cost,
+                                              .total_time = accumulators.total_time },
                 global / num_workers,
             };
         const auto owner = urd::index<Worker>(static_cast<ygg::uint_t>(global - m_first_worker));
@@ -104,7 +104,10 @@ public:
         assert(repository.shares_storage_with(*engine.worker(owner).state_repository));
         return PreparedTarget {
             owner,
-            NodeBuilder<Kind> { .state = std::move(target), .metric = metric, .total_cost = accumulators.total_cost, .total_time = accumulators.total_time },
+            UnextendedNodeBuilder<Kind> { .state = std::move(target),
+                                          .metric = metric,
+                                          .total_cost = accumulators.total_cost,
+                                          .total_time = accumulators.total_time },
             std::nullopt,
         };
     }
@@ -185,7 +188,10 @@ public:
         const auto state_owner = owner(target->index, num_workers);
         return PreparedTarget {
             state_owner,
-            NodeBuilder<Kind> { .state = std::move(target), .metric = metric, .total_cost = accumulators.total_cost, .total_time = accumulators.total_time },
+            UnextendedNodeBuilder<Kind> { .state = std::move(target),
+                                          .metric = metric,
+                                          .total_cost = accumulators.total_cost,
+                                          .total_time = accumulators.total_time },
             std::nullopt,
         };
     }

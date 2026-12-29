@@ -212,7 +212,7 @@ public:
 
     /// The initial node: the task's initial state, registered, and its metric, read through this repository (its builder
     /// taken out with release()).
-    [[nodiscard]] OwnedNodeBuilderView<Kind> initial_node();
+    [[nodiscard]] OwnedUnextendedNodeBuilderView<Kind> initial_node();
 
     // Successors of any environment: the steps the services share.
 
@@ -237,9 +237,10 @@ public:
     /// Interning a successor of any environment, its states: those that did not fail and have no
     /// index yet registered (a state with an index is registered or was found; one stored as its changes to its parent
     /// where it can: insert of a state); its label is its own (a transition is stored nowhere). The successor is taken
-    /// (urd::take): the one given is left empty, fit to be filled again.
+    /// (urd::take): the one given is left empty, fit to be filled again. Read through this repository, which must
+    /// outlive it.
     template<EnvironmentTag E>
-    SuccessorBuilder<E, Kind> insert(SuccessorBuilder<E, Kind>& successor);
+    OwnedSuccessorBuilderView<E, Kind> insert(SuccessorBuilder<E, Kind>& successor);
 
 private:
     friend class ygg::formalism::KeyedRepository<StateRepository>;

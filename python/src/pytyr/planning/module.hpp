@@ -13,6 +13,7 @@
 // it here, so that no source returns a view without it.
 #include <urd/elements/child.hpp>
 #include <urd/python/owner.hpp>
+#include <variant>
 
 namespace nb = nanobind;
 
@@ -44,12 +45,16 @@ void bind_successor_serialization();
 template<EnvironmentTag E, TaskKind Kind>
 void bind_environment_successor_serialization();
 
-/// A node as Python passes one where a node is taken: a builder's view (or one that owns or shares it: a subclass).
+/// A node as Python passes one where a node is taken: a builder's view (or one that owns or shares it, which converts).
 template<TaskKind Kind>
-using NodeForm = urd::child_view<Node<Kind>, StateRepository<Kind>>;
+using NodeForm = urd::child_view<UnextendedNode<Kind>, StateRepository<Kind>>;
+
+/// A node as Python passes one to enumerate its transitions: one extended already, or not.
+template<TaskKind Kind>
+using SourceForm = std::variant<ExtendedNodeBuilderView<Kind>, NodeForm<Kind>>;
 
 /// A state as Python passes one where a state is taken: its interned view, or a builder's view (or one that owns or shares
-/// it: a subclass).
+/// it, which converts).
 template<TaskKind Kind>
 using StateForm = urd::child_view<UnextendedState<Kind>, StateRepository<Kind>>;
 

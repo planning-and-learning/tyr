@@ -6,7 +6,7 @@
 
 #include "tyr/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/nodes/node_builder.hpp"
+#include "tyr/planning/nodes/unextended_node_builder.hpp"
 
 #include <urd/elements/children.hpp>
 #include <urd/elements/pack.hpp>
@@ -20,7 +20,7 @@ namespace urd
 template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::OutcomeNode<::tyr::NondeterministicTag, Kind>, C>
 {
-    urd::child<::tyr::planning::Node<Kind>, C> node;
+    urd::child<::tyr::planning::UnextendedNode<Kind>, C> node;
     bool failed;
 
     using fields = urd::Fields<urd::field<"node", &builder::node>, urd::field<"failed", &builder::failed>>;

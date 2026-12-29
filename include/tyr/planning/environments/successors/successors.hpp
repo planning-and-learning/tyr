@@ -14,7 +14,7 @@
 #include "tyr/planning/environments/successors/successor_builder.hpp"
 #include "tyr/planning/environments/successors/successor_view.hpp"
 #include "tyr/planning/nodes/metric.hpp"
-#include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/nodes/unextended_node_view.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/states/unextended_state_view.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"

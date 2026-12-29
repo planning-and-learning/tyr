@@ -18,7 +18,7 @@
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/heuristics/heuristic.hpp"
 #include "tyr/planning/nodes/metric.hpp"
-#include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/nodes/unextended_node_view.hpp"
 #include "tyr/planning/require_same_task.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/states/unextended_state_builder.hpp"
@@ -254,7 +254,8 @@ private:
         m_start_node_repository(environment.state_repository().get()),
         m_start_state(environment.axiom_evaluator()->extend(start_node().state().unpack())),
         m_execution(options.random_seed),
-        m_workers(environment, heuristic, options, m_event_handler)
+        m_workers(environment, heuristic, options, m_event_handler),
+        m_goal_reads_derived_atoms(worker(urd::index<Worker>(0)).goal_strategy->reads_derived_atoms())
     { require_same_task<Kind>("find_solution(...): the heuristic belongs to a different task.", *environment.state_repository(), heuristic); }
 
     SearchResult<Kind> run(Environment<DeterministicTag, Kind>& environment)
@@ -381,7 +382,8 @@ private:
     { return m_execution.prepare_start_state(*this, start_node().state().unpack()); }
 
     /// The start node, its state registered in the caller's repository.
-    [[nodiscard]] NodeBuilderView<Kind> start_node() const noexcept { return NodeBuilderView<Kind>(&m_start_node, m_start_node_repository); }
+    [[nodiscard]] UnextendedNodeBuilderView<Kind> start_node() const noexcept
+    { return UnextendedNodeBuilderView<Kind>(&m_start_node, m_start_node_repository); }
 
     template<typename Callback>
     bool improve_best_h(ygg::float_t h_value, Callback&& callback)
@@ -397,7 +399,7 @@ private:
 
     bool expand_one(WorkerData& worker)
     {
-        auto prepared = std::optional<NodeBuilder<Kind>> {};
+        auto prepared = std::optional<UnextendedNodeBuilder<Kind>> {};
         // The state of `prepared`, extended: the axioms are evaluated in the states expanded, not in those generated.
         auto extended = std::optional<OwnedExtendedStateBuilderView<Kind>> {};
         auto claimed = false;
@@ -426,19 +428,19 @@ private:
                         extended.emplace(
                             worker.axiom_evaluator->extend(SharedUnextendedStateBuilderView<Kind>::unowned(*decoded, worker.state_repository.get())));
                         if constexpr (SearchPolicy::tests_derived_goals_on_expansion)
-                            is_goal = is_derived_goal(worker, *extended);
+                            is_goal = m_goal_reads_derived_atoms && worker.goal_strategy->is_dynamic_goal_satisfied(m_start_state, *extended);
                         return decoded;
                     });
                 // Incoming successors can relax this node while its immutable state is being decoded.
                 auto& search_node = worker.search_node(entry.state);
                 if (!m_execution.running() || is_stale(search_node.status))
                     return;
-                auto node = NodeBuilder<Kind>();
+                auto node = UnextendedNodeBuilder<Kind>();
                 node.state = std::move(state);
                 node.metric = search_node.g_value;
                 node.total_cost = search_node.accumulators.total_cost;
                 node.total_time = search_node.accumulators.total_time;
-                const auto node_view = NodeBuilderView<Kind>(&node, worker.state_repository.get());
+                const auto node_view = UnextendedNodeBuilderView<Kind>(&node, worker.state_repository.get());
 
                 if (is_goal)
                 {
@@ -472,7 +474,10 @@ private:
         m_execution.notify_if_stopped(*this);
         if (prepared && m_execution.running())
         {
-            expand_successors(worker, NodeBuilderView<Kind>(&*prepared, worker.state_repository.get()), *extended);
+            const auto* repository = worker.state_repository.get();
+            const auto node = SharedUnextendedNodeBuilderView<Kind>::unowned(*prepared, repository);
+            const auto extended_node = ExtendedNodeBuilder<Kind> { .unextended = node, .state = std::move(extended) };
+            expand_successors(worker, ExtendedNodeBuilderView<Kind>(&extended_node, repository));
         }
         m_execution.finish_expansion(*this);
         return true;
@@ -482,7 +487,7 @@ private:
     template<typename EvaluateHeuristic>
     AcceptanceResult accept_successor(WorkerData& worker, const Delivery& delivery, const StateDelta& delta, EvaluateHeuristic&& evaluate_heuristic)
     {
-        const auto successor_node = NodeBuilderView<Kind>(&delivery.node, worker.state_repository.get());
+        const auto successor_node = UnextendedNodeBuilderView<Kind>(&delivery.node, worker.state_repository.get());
         auto& successor_search_node = worker.search_node(successor_node.state().index());
 
         const auto is_new = successor_search_node.status == SearchNodeStatus::NEW;
@@ -508,7 +513,7 @@ private:
     template<typename EmitTransition, typename Open>
     AcceptanceResult accept_new_successor(WorkerData& worker,
                                           const Delivery& delivery,
-                                          const NodeBuilderView<Kind>& successor_node,
+                                          const UnextendedNodeBuilderView<Kind>& successor_node,
                                           const StateDelta& delta,
                                           SearchNode& successor_search_node,
                                           bool is_new,
@@ -551,7 +556,10 @@ private:
     }
 
     /// Reports the transition from `source` by `label` to `successor` to `worker`'s event handler.
-    void emit_generated(WorkerData& worker, const NodeBuilderView<Kind>& source, const TransitionLabel<Kind>& label, const NodeBuilderView<Kind>& successor)
+    void emit_generated(WorkerData& worker,
+                        const UnextendedNodeBuilderView<Kind>& source,
+                        const TransitionLabel<Kind>& label,
+                        const UnextendedNodeBuilderView<Kind>& successor)
     {
         call_worker_event(worker, [&](auto& handler) { handler.on_generate_transition(source, label, successor); });
     }
@@ -561,28 +569,21 @@ private:
     template<typename Extend>
     bool is_generated_goal(WorkerData& worker, const UnextendedStateBuilderView<Kind>& state, Extend&& extend)
     {
-        if (const auto satisfied = worker.goal_strategy->is_unextended_goal_satisfied(m_start_state.unextended(), state))
-            return *satisfied;
+        if (!m_goal_reads_derived_atoms)
+            return worker.goal_strategy->is_unextended_goal_satisfied(m_start_state.unextended(), state);
         if constexpr (SearchPolicy::tests_derived_goals_on_expansion)
             return false;
         else
             return worker.goal_strategy->is_dynamic_goal_satisfied(m_start_state, std::forward<Extend>(extend)());
     }
 
-    /// Whether `state`, which `worker` expands, is a goal state that is_generated_goal could not tell.
-    bool is_derived_goal(WorkerData& worker, const ExtendedStateBuilderView<Kind>& state)
-    {
-        return !worker.goal_strategy->is_unextended_goal_satisfied(m_start_state.unextended(), state.unextended()).has_value()
-               && worker.goal_strategy->is_dynamic_goal_satisfied(m_start_state, state);
-    }
-
     /// Whether `delivery`'s parent is the start state.
     bool parent_is_start(const Delivery& delivery) const noexcept
     { return delivery.metadata.parent.worker == m_start.worker && delivery.metadata.parent.state == m_start.state; }
 
-    /// Expands `node`, its state extended (`state`): each transition's deterministic successor state as the generator writes it (its binding borrowed,
+    /// Expands `node`: each transition's deterministic successor state as the generator writes it (its binding borrowed,
     /// never interned), routed within the enumeration; shuffled, the transitions are arranged first.
-    void expand_successors(WorkerData& worker, const NodeBuilderView<Kind>& node, const ExtendedStateBuilderView<Kind>& state)
+    void expand_successors(WorkerData& worker, const ExtendedNodeBuilderView<Kind>& node)
     {
         auto options = SuccessorOptions<Kind> {};
         options.stop = [this] { return !m_execution.running(); };
@@ -595,11 +596,11 @@ private:
         {
             // The label the enumeration built, and the state taken out of the successor's node (it gets a fresh one next).
             const auto transition = TransitionLabel<Kind>(&urd::built(successor.label), &node.context());
-            auto metadata = worker.search.make_successor_metadata(m_execution.global_worker(worker.index), node, transition, worker.builder);
+            auto metadata = worker.search.make_successor_metadata(m_execution.global_worker(worker.index), node.unextended(), transition, worker.builder);
             auto& target = urd::built(successor.node);
             return m_execution.route(*this,
                                      worker,
-                                     node,
+                                     node.unextended(),
                                      std::move(std::get<UnextendedStateBuilderHandle<Kind>>(target.state)),
                                      target.metric,
                                      accumulators_of(successor),
@@ -607,10 +608,10 @@ private:
                                      std::move(metadata))
                    != AcceptanceResult::TERMINAL;
         };
-        worker.environment.for_each_successor(node, state, std::ref(route), options);
+        worker.environment.for_each_successor(node, std::ref(route), options);
     }
 
-    void solve(WorkerData& worker, const NodeBuilderView<Kind>& node)
+    void solve(WorkerData& worker, const UnextendedNodeBuilderView<Kind>& node)
     {
         const auto goal = WorkerStateIndex<Kind> { m_execution.global_worker(worker.index), node.state().index() };
         if (m_execution.consider_goal(goal, node.metric(), SearchPolicy::terminate_on_goal))
@@ -691,13 +692,15 @@ private:
     const Options* m_options;
     EventHandlerPtrT<SearchPolicy> m_event_handler;
     std::chrono::steady_clock::time_point m_search_start_time_point;
-    NodeBuilder<Kind> m_start_node;
+    UnextendedNodeBuilder<Kind> m_start_node;
     const StateRepository<Kind>* m_start_node_repository;
     /// The start node's state, extended: what the goal strategies are seeded by.
     OwnedExtendedStateBuilderView<Kind> m_start_state;
     WorkerStateIndex<Kind> m_start {};
     ExecutionPolicy m_execution;
     Workers m_workers;
+    /// Whether states are tested for the goal extended (GoalStrategy::reads_derived_atoms).
+    bool m_goal_reads_derived_atoms;
     SearchResult<Kind> m_result;
     bool m_statistics_snapshotted { false };
 };

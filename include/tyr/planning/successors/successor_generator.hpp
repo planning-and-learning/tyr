@@ -9,7 +9,8 @@
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
-#include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/nodes/extended_node_view.hpp"
+#include "tyr/planning/nodes/unextended_node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/applicability_decl.hpp"
@@ -46,19 +47,19 @@ inline formalism::ActionRowView intern(formalism::Repository& /*repository*/, fo
 inline formalism::ActionRowView intern(formalism::Repository& repository, formalism::ActionRowBuilderView binding, formalism::Builder& builder)
 { return repository.insert(binding, builder).first; }
 
-/// What a node's transitions read of it: its state extended (`state`, which the context borrows), and its accumulators.
+/// What a node's transitions read of it: its state, and its accumulators.
 template<TaskKind Kind>
-ExtendedStateContext<Kind> state_context_of(const NodeBuilderView<Kind>& node, const std::type_identity_t<ExtendedStateBuilderView<Kind>>& state)
-{ return ExtendedStateContext<Kind>(*node.context().task(), state, node.accumulators()); }
+ExtendedStateContext<Kind> state_context_of(const ExtendedNodeBuilderView<Kind>& node)
+{ return ExtendedStateContext<Kind>(*node.context().task(), node.state(), node.accumulators()); }
 
 template<TaskKind Kind>
 class SuccessorGenerator;
 
 /// The actions of a node's state as a successor generator evaluated them (SuccessorGenerator::applicable_actions): the
-/// node, its state extended, the filter it evaluated them with (its action, or all actions), and, in the lifted generator, the facts its
+/// node, the filter it evaluated them with (its action, or all actions), and, in the lifted generator, the facts its
 /// applicable-action program derives when they are first enumerated (the applicable bindings), which only this handle
 /// reads. The generator's worker holds one evaluation at a time: it is the generator's until the handle goes
-/// (a second evaluation while one is held throws std::logic_error). The node and its extended state must
+/// (a second evaluation while one is held throws std::logic_error). The node must
 /// outlive it, and not change while it is held.
 template<TaskKind Kind>
 class ApplicableActions
@@ -70,10 +71,7 @@ public:
     ApplicableActions& operator=(ApplicableActions&&) = delete;
     ~ApplicableActions();
 
-    [[nodiscard]] const NodeBuilderView<Kind>& node() const noexcept { return m_node; }
-
-    /// The node's state, extended.
-    [[nodiscard]] const ExtendedStateBuilderView<Kind>& state() const noexcept { return m_state; }
+    [[nodiscard]] const ExtendedNodeBuilderView<Kind>& node() const noexcept { return m_node; }
 
     [[nodiscard]] const ActionBindingFilter<Kind>& filter() const noexcept { return m_filter; }
 
@@ -83,14 +81,12 @@ private:
     using Evaluation = typename SuccessorGenerator<Kind>::Evaluation;
 
     ApplicableActions(SuccessorGenerator<Kind>& generator,
-                      const NodeBuilderView<Kind>& node,
-                      const ExtendedStateBuilderView<Kind>& state,
+                      const ExtendedNodeBuilderView<Kind>& node,
                       ActionBindingFilter<Kind> filter,
                       urd::handle<Evaluation> evaluation) noexcept;
 
     SuccessorGenerator<Kind>* m_generator;
-    NodeBuilderView<Kind> m_node;
-    ExtendedStateBuilderView<Kind> m_state;
+    ExtendedNodeBuilderView<Kind> m_node;
     ActionBindingFilter<Kind> m_filter;
     /// The generator's evaluation it holds (a slot of its evaluations, given back when it is gone).
     urd::handle<Evaluation> m_evaluation;
@@ -107,8 +103,7 @@ private:
     struct Impl;
     /// What applicable_actions computes for a node, held by its ApplicableActions (several may be alive at once).
     struct Evaluation;
-    using Source = NodeBuilderView<Kind>;
-    using State = ExtendedStateBuilderView<Kind>;
+    using Source = ExtendedNodeBuilderView<Kind>;
     using Builder = UnextendedStateBuilder<Kind>;
 
     explicit SuccessorGenerator(std::unique_ptr<Impl> impl) noexcept;
@@ -125,12 +120,12 @@ public:
     SuccessorGenerator(SuccessorGenerator&&) = delete;
     SuccessorGenerator& operator=(SuccessorGenerator&&) = delete;
 
-    // A node's state is given extended (`state`: AxiomEvaluator::extend): conditions read derived atoms.
+    // A node is given extended (AxiomEvaluator::extend): conditions read derived atoms.
 
     /// Evaluates the actions of `node`'s state that `filter` names (its action, or all; its accept and stop apply when
     /// they are enumerated): what enumerating, checking and applying them read. A foreign state or schema throws
     /// invalid_argument; an evaluation while this generator holds another throws logic_error.
-    [[nodiscard]] ApplicableActions<Kind> applicable_actions(const Source& node, const State& state, ActionBindingFilter<Kind> filter = {});
+    [[nodiscard]] ApplicableActions<Kind> applicable_actions(const Source& node, ActionBindingFilter<Kind> filter = {});
 
     /// Checks full applicability in the state of `actions` without interning the offered binding. The borrowed object row
     /// must resolve to this task's canonical owners. Foreign schemas or objects, wrong arity, a schema `actions` were not
@@ -174,15 +169,10 @@ public:
 
     /// The deterministic successor of ending the open durative action at position `open` among the node's (false if its
     /// end condition does not hold, or it cannot be scheduled).
-    bool generate_end_successor(const Source& node,
-                                const State& state,
-                                std::uint32_t open,
-                                const StateRepository<Kind>& repository,
-                                SuccessorBuilder<DeterministicTag, Kind>& out);
+    bool generate_end_successor(const Source& node, std::uint32_t open, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out);
 
     /// As generate_end_successor, recorded into `recorder`.
     bool generate_end_successor(const Source& node,
-                                const State& state,
                                 std::uint32_t open,
                                 const StateRepository<Kind>& repository,
                                 SuccessorBuilder<DeterministicTag, Kind>& out,
@@ -190,21 +180,19 @@ public:
 
     /// The deterministic successor of the next timed initial literals (false once all happened, or if they cannot be
     /// scheduled).
-    bool generate_timed_literal_successor(const Source& node,
-                                          const State& state,
-                                          const StateRepository<Kind>& repository,
-                                          SuccessorBuilder<DeterministicTag, Kind>& out);
+    bool generate_timed_literal_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out);
 
     /// As generate_timed_literal_successor, recorded into `recorder`.
     bool generate_timed_literal_successor(const Source& node,
-                                          const State& state,
                                           const StateRepository<Kind>& repository,
                                           SuccessorBuilder<DeterministicTag, Kind>& out,
                                           ScheduleRecorder& recorder);
 
     /// The deterministic successor of the task's initial outcomes from `node`, the initial node (one outcome: a task with
     /// probabilistic initial effects is not deterministic, std::logic_error).
-    bool generate_initial_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out);
+    bool generate_initial_successor(const UnextendedNodeBuilderView<Kind>& node,
+                                    const StateRepository<Kind>& repository,
+                                    SuccessorBuilder<DeterministicTag, Kind>& out);
 
     // Successors with outcomes, over happenings: applying an instantaneous action binding, starting a durative one, ending
     // an open one, or the next timed initial literals; their times stay flexible within the state's temporal network. An
@@ -221,19 +209,18 @@ public:
     /// The successor of ending the open durative action at position `open` among the node's (no distributions if its end
     /// condition does not hold, or it cannot be scheduled).
     template<NatureEnvironment E>
-    void
-    generate_end_successor(const Source& node, const State& state, std::uint32_t open, const StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& out);
+    void generate_end_successor(const Source& node, std::uint32_t open, const StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& out);
 
     /// The successor of the next timed initial literals (no distributions once all happened, or if they cannot be
     /// scheduled).
     template<NatureEnvironment E>
-    void generate_timed_literal_successor(const Source& node, const State& state, const StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& out);
+    void generate_timed_literal_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& out);
 
     /// The successor of the task's initial outcomes from `node`, the initial node (PPDDL's probabilistic initial effects:
     /// an outcome per joint pick of the effects' outcomes, its probability their product). Not checked here that `node` is
     /// the initial node (that needs the axiom evaluator): the environment's successor checks it.
     template<NatureEnvironment E>
-    void generate_initial_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& out);
+    void generate_initial_successor(const UnextendedNodeBuilderView<Kind>& node, const StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& out);
 
     [[nodiscard]] SuccessorGeneratorPtr<Kind> make_worker() const;
 
@@ -276,7 +263,6 @@ private:
 
     template<typename Recording>
     bool write_end_successor(const Source& node,
-                             const State& state,
                              std::uint32_t open,
                              const StateRepository<Kind>& repository,
                              SuccessorBuilder<DeterministicTag, Kind>& out,
@@ -284,7 +270,6 @@ private:
 
     template<typename Recording>
     bool write_timed_literal_successor(const Source& node,
-                                       const State& state,
                                        const StateRepository<Kind>& repository,
                                        SuccessorBuilder<DeterministicTag, Kind>& out,
                                        Recording& recording);

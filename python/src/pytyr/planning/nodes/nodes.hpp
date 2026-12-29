@@ -8,7 +8,7 @@
 
 #include <nanobind/nanobind.h>
 #include <tyr/planning/declarations.hpp>
-#include <tyr/planning/nodes/node_view.hpp>
+#include <tyr/planning/nodes/unextended_node_view.hpp>
 #include <tyr/planning/states/state_repository.hpp>
 #include <urd/python/bindings.hpp>
 #include <urd/python/owner.hpp>
@@ -21,8 +21,11 @@ namespace tyr::planning
 template<TaskKind Kind>
 void bind_nodes(nb::module_& m)
 {
-    urd::python::bind_builder_kind<Node<Kind>, StateRepository<Kind>>(m);
-    urd::python::bind_view<SharedNodeBuilderView<Kind>>(m);
+    urd::python::bind_builder_kind<UnextendedNode<Kind>, StateRepository<Kind>>(m);
+    urd::python::bind_view<SharedUnextendedNodeBuilderView<Kind>>(m);
+    // An extended node is made by AxiomEvaluator.extend only: its views.
+    urd::python::bind_view<ExtendedNodeBuilderView<Kind>>(m);
+    urd::python::bind_view<OwnedExtendedNodeBuilderView<Kind>>(m);
     bind_node_serialization<Kind>();
 }
 

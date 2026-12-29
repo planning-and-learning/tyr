@@ -15,7 +15,7 @@
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/heuristics/lmcut.hpp"
 #include "tyr/planning/nodes/metric.hpp"
-#include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/nodes/unextended_node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
@@ -152,8 +152,8 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
     local.label = tyr::tests::transition_of(*repository, action);
     EXPECT_TRUE(generator->generate_successor(tyr::tests::actions_for(*generator, initial, action).actions, action, *repository, local));
     repository->find(local);
-    auto local_labeled = repository->insert(local);
-    const auto local_node = urd::resolve(std::move(urd::built(local_labeled.node)), *repository);
+    const auto local_labeled = repository->insert(local);
+    const auto local_node = urd::built_view(local_labeled.node());
 
     const auto compatibility_node = tyr::tests::get_successor_node(*generator, initial, action, *repository, *axiom_evaluator);
     EXPECT_EQ(local_node, compatibility_node);
@@ -164,10 +164,10 @@ void expect_state_routing(const tyr::planning::TaskPtr<Kind>& task)
     swap(*owner_state, *remote_state);
     EXPECT_EQ(dist_hash.hash(urd::resolve(*owner_state, *worker_repository)), remote_hash);
     worker_repository->insert(*owner_state);
-    const auto owner_node = urd::resolve(tyr::planning::NodeBuilder<Kind> { .state = std::move(owner_state),
-                                                                            .metric = remote_metric,
-                                                                            .total_cost = remote_accumulators.total_cost,
-                                                                            .total_time = remote_accumulators.total_time },
+    const auto owner_node = urd::resolve(tyr::planning::UnextendedNodeBuilder<Kind> { .state = std::move(owner_state),
+                                                                                      .metric = remote_metric,
+                                                                                      .total_cost = remote_accumulators.total_cost,
+                                                                                      .total_time = remote_accumulators.total_time },
                                          *worker_repository);
     EXPECT_EQ(owner_node.metric(), compatibility_node.metric());
     EXPECT_EQ(repository->template size<::tyr::planning::UnextendedState<Kind>>(), source_states_after_local_registration);

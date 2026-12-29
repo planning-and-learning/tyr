@@ -15,8 +15,8 @@
 
 #include <concepts>
 #include <memory>
-#include <optional>
 #include <ranges>
+#include <stdexcept>
 #include <urd/elements/index.hpp>
 #include <utility>
 #include <yggdrasil/core/config.hpp>
@@ -42,11 +42,14 @@ public:
     /// Of an extended state, whose state is registered or being built (not registered yet).
     virtual bool is_dynamic_goal_satisfied(const ExtendedStateBuilderView<Kind>& seed_state, const ExtendedStateBuilderView<Kind>& state) = 0;
 
-    /// As is_dynamic_goal_satisfied, before `state` is extended: none where the goal reads derived atoms. A search tests the
-    /// states it generates by it, and extends only those it cannot tell.
-    virtual std::optional<bool> is_unextended_goal_satisfied([[maybe_unused]] const UnextendedStateBuilderView<Kind>& seed_state,
-                                                             [[maybe_unused]] const UnextendedStateBuilderView<Kind>& state)
-    { return std::nullopt; }
+    /// Whether the goal reads derived atoms, the same for every state: a search asks once. One that does not is tested by
+    /// is_unextended_goal_satisfied, without evaluating the axioms.
+    [[nodiscard]] virtual bool reads_derived_atoms() const { return true; }
+
+    /// As is_dynamic_goal_satisfied, of states not extended: for a goal that does not read derived atoms only.
+    virtual bool is_unextended_goal_satisfied([[maybe_unused]] const UnextendedStateBuilderView<Kind>& seed_state,
+                                              [[maybe_unused]] const UnextendedStateBuilderView<Kind>& state)
+    { throw std::logic_error("GoalStrategy: a strategy that does not read derived atoms must implement is_unextended_goal_satisfied."); }
 
 protected:
     GoalStrategy(const GoalStrategy&) = default;
@@ -72,12 +75,10 @@ public:
     bool is_dynamic_goal_satisfied(const ExtendedStateBuilderView<Kind>&, const ExtendedStateBuilderView<Kind>& state) override
     { return reaches_goal(m_goal, ExtendedStateContext<Kind> { *m_axioms->task(), state }, *m_axioms); }
 
-    std::optional<bool> is_unextended_goal_satisfied(const UnextendedStateBuilderView<Kind>&, const UnextendedStateBuilderView<Kind>& state) override
-    {
-        if (!std::ranges::empty(m_goal.literals(formalism::DerivedTag {})))
-            return std::nullopt;
-        return reaches_goal(m_goal, StateContext<Kind> { *m_axioms->task(), state }, *m_axioms);
-    }
+    [[nodiscard]] bool reads_derived_atoms() const override { return !std::ranges::empty(m_goal.literals(formalism::DerivedTag {})); }
+
+    bool is_unextended_goal_satisfied(const UnextendedStateBuilderView<Kind>&, const UnextendedStateBuilderView<Kind>& state) override
+    { return reaches_goal(m_goal, StateContext<Kind> { *m_axioms->task(), state }, *m_axioms); }
 
 private:
     AxiomEvaluatorPtr<Kind> m_axioms;
@@ -99,10 +100,10 @@ public:
     bool is_dynamic_goal_satisfied(const ExtendedStateBuilderView<Kind>& seed_state, const ExtendedStateBuilderView<Kind>& state) override
     { return satisfies(ExtendedStateContext<Kind> { *m_task, seed_state }, ExtendedStateContext<Kind> { *m_task, state }); }
 
-    std::optional<bool> is_unextended_goal_satisfied(const UnextendedStateBuilderView<Kind>& seed_state, const UnextendedStateBuilderView<Kind>& state) override
+    [[nodiscard]] bool reads_derived_atoms() const override { return !std::ranges::empty(m_goal.literals(formalism::DerivedTag {})); }
+
+    bool is_unextended_goal_satisfied(const UnextendedStateBuilderView<Kind>& seed_state, const UnextendedStateBuilderView<Kind>& state) override
     {
-        if (!std::ranges::empty(m_goal.literals(formalism::DerivedTag {})))
-            return std::nullopt;
         return satisfies(StateContext<Kind> { *m_task, seed_state }, StateContext<Kind> { *m_task, state });
     }
 
@@ -156,8 +157,9 @@ public:
 
     bool is_dynamic_goal_satisfied(const ExtendedStateBuilderView<Kind>&, const ExtendedStateBuilderView<Kind>&) override { return false; }
 
-    std::optional<bool> is_unextended_goal_satisfied(const UnextendedStateBuilderView<Kind>&, const UnextendedStateBuilderView<Kind>&) override
-    { return false; }
+    [[nodiscard]] bool reads_derived_atoms() const override { return false; }
+
+    bool is_unextended_goal_satisfied(const UnextendedStateBuilderView<Kind>&, const UnextendedStateBuilderView<Kind>&) override { return false; }
 };
 
 }

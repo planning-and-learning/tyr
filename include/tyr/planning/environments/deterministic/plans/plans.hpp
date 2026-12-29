@@ -23,20 +23,22 @@ namespace tyr::planning
 /// condition, or the last node does not reach the goal (as a search checks it: ConjunctiveGoalStrategy). A temporal plan
 /// gets its schedule (schedule_plan), which validates it.
 template<TaskKind Kind>
-PlanBuilder<DeterministicTag, Kind>
-replay_plan(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<Kind>& initial, std::span<const formalism::ActionRowView> actions);
+PlanBuilder<DeterministicTag, Kind> replay_plan(Environment<DeterministicTag, Kind>& environment,
+                                                const UnextendedNodeBuilderView<Kind>& initial,
+                                                std::span<const formalism::ActionRowView> actions);
 
 /// The plan from `initial` through known transitions (applications, starts, ends and timed initial literals), each stored and its successor registered,
 /// validated and scheduled as replay_plan over actions.
 template<TaskKind Kind>
-PlanBuilder<DeterministicTag, Kind>
-replay_transitions(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<Kind>& initial, std::span<const TransitionLabel<Kind>> transitions);
+PlanBuilder<DeterministicTag, Kind> replay_transitions(Environment<DeterministicTag, Kind>& environment,
+                                                       const UnextendedNodeBuilderView<Kind>& initial,
+                                                       std::span<const TransitionLabel<Kind>> transitions);
 
 /// Likewise, through successors' labels (each stored in the environment's state repository: std::invalid_argument for
 /// a label of a successor's own, not stored yet).
 template<TaskKind Kind>
 PlanBuilder<DeterministicTag, Kind> replay_transitions(Environment<DeterministicTag, Kind>& environment,
-                                                       const NodeBuilderView<Kind>& initial,
+                                                       const UnextendedNodeBuilderView<Kind>& initial,
                                                        std::span<const TransitionVariantChildView<Kind>> transitions);
 
 /// Gives a temporal plan its schedule (plan.times, plan.durations): its labels stepped through again from its start node

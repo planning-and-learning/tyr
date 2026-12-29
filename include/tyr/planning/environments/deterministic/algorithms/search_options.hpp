@@ -22,7 +22,7 @@ struct SearchOptions
 {
     /// Optional initial node. It must belong to this task; search materializes it in the caller repository while
     /// preserving its metric (breadth-first search restarts unit depth at zero).
-    std::optional<OwnedNodeBuilderView<Kind>> start_node = std::nullopt;
+    std::optional<OwnedUnextendedNodeBuilderView<Kind>> start_node = std::nullopt;
     EventHandlerPtr event_handler = nullptr;
     PruningStrategyPtr<Kind> pruning_strategy = nullptr;
     GoalStrategyPtr<Kind> goal_strategy = nullptr;

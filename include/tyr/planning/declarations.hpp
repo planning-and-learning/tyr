@@ -170,13 +170,13 @@ using TimelineBuilderView = urd::borrowed_view<Timeline, StateSymbolRepository, 
 template<TaskKind Kind>
 using TaskPtr = std::shared_ptr<Task<Kind>>;
 
-/// The tag of a search node, a builder only (no record: stored nowhere): NodeBuilder<Kind>
+/// The tag of a search node, a builder only (no record: stored nowhere): UnextendedNodeBuilder<Kind>
 /// holds its state as a child (its key where it is registered and kept, built where it is made: node_builder.hpp), its
 /// metric and its accumulators.
 template<TaskKind Kind>
-struct Node
+struct UnextendedNode
 {
-    static constexpr std::string_view name = "Node";
+    static constexpr std::string_view name = "UnextendedNode";
     using storage = urd::builder_only;
 };
 
@@ -197,6 +197,15 @@ template<TaskKind Kind>
 struct ExtendedState
 {
     static constexpr std::string_view name = "ExtendedState";
+    using storage = urd::builder_only;
+};
+
+/// The tag of an extended node, a builder only (stored nowhere): a node and its state extended (AxiomEvaluator::extend).
+/// What a node's transitions are found from.
+template<TaskKind Kind>
+struct ExtendedNode
+{
+    static constexpr std::string_view name = "ExtendedNode";
     using storage = urd::builder_only;
 };
 
@@ -315,7 +324,7 @@ using StateRepositoryTypes = boost::mp11::mp_list<Successor<NondeterministicTag,
                                                   OutcomeNode<GeneralTag, Kind>,
                                                   Plan<DeterministicTag, Kind>,
                                                   Successor<DeterministicTag, Kind>,
-                                                  Node<Kind>,
+                                                  UnextendedNode<Kind>,
                                                   TransitionVariant,
                                                   ActionTransition,
                                                   EndTransition,
@@ -401,7 +410,7 @@ using UnextendedStateView = urd::index_view<UnextendedState<Kind>, StateReposito
 /// A node (its builder: its state by its key or built), borrowed and read through its state repository; likewise a
 /// successor (its node a child: read as the view of its builder).
 template<TaskKind Kind>
-using NodeBuilder = urd::builder<Node<Kind>, StateRepository<Kind>>;
+using UnextendedNodeBuilder = urd::builder<UnextendedNode<Kind>, StateRepository<Kind>>;
 /// A transition a node offers: a transition built (borrowed: valid during the callback that receives it), read through
 /// the state repository it is built in.
 /// A transition's builder (a builder only), read through the state repository it is built in.
@@ -414,15 +423,23 @@ using TransitionLabel = urd::borrowed_view<TransitionVariant, StateRepository<Ki
 template<TaskKind Kind>
 using TransitionVariantChildView = urd::child_view<TransitionVariant, StateRepository<Kind>>;
 template<TaskKind Kind>
-using NodeBuilderView = urd::borrowed_view<Node<Kind>, StateRepository<Kind>, NodeBuilder<Kind>>;
+using UnextendedNodeBuilderView = urd::borrowed_view<UnextendedNode<Kind>, StateRepository<Kind>, UnextendedNodeBuilder<Kind>>;
 /// A node owned (its builder by value) and read through its repository, which must outlive it: a node handed out on its
 /// own, or kept apart from a search (a start node given, a goal node found: its state by its key, keyed_node).
 template<TaskKind Kind>
-using OwnedNodeBuilderView = urd::owning_view<Node<Kind>, StateRepository<Kind>, NodeBuilder<Kind>>;
+using OwnedUnextendedNodeBuilderView = urd::owning_view<UnextendedNode<Kind>, StateRepository<Kind>, UnextendedNodeBuilder<Kind>>;
 
 /// A node's builder shared (unpack(): a builder's view the builder itself, unowned).
 template<TaskKind Kind>
-using SharedNodeBuilderView = urd::shared_view<Node<Kind>, StateRepository<Kind>, NodeBuilder<Kind>>;
+using SharedUnextendedNodeBuilderView = urd::shared_view<UnextendedNode<Kind>, StateRepository<Kind>, UnextendedNodeBuilder<Kind>>;
+/// An extended node: its builder, held by value (it shares the node it extends), the view that borrows it and the one that
+/// owns it, read through the node's state repository.
+template<TaskKind Kind>
+using ExtendedNodeBuilder = urd::builder<ExtendedNode<Kind>, StateRepository<Kind>>;
+template<TaskKind Kind>
+using ExtendedNodeBuilderView = urd::borrowed_view<ExtendedNode<Kind>, StateRepository<Kind>, ExtendedNodeBuilder<Kind>>;
+template<TaskKind Kind>
+using OwnedExtendedNodeBuilderView = urd::owning_view<ExtendedNode<Kind>, StateRepository<Kind>, ExtendedNodeBuilder<Kind>>;
 /// A plan of environment E (a builder only: it has no record and is stored nowhere), borrowed or owned, read through
 /// the state repository of its task.
 template<EnvironmentTag E, TaskKind Kind>

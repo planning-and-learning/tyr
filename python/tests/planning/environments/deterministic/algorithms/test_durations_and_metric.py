@@ -83,9 +83,9 @@ def test_a_timed_when_applies_at_the_end_where_its_start_part_held() -> None:
 
 def test_no_happening_comes_later_than_the_next_timed_literal() -> None:
     environment = _environment(TASKS / "timed-mutex/domain_deadline.pddl", TASKS / "timed-mutex/deadline-2.pddl")
-    node: lifted.NodeBuilderView = environment.state_repository().initial_node()
+    node: lifted.UnextendedNodeBuilderView = environment.state_repository().initial_node()
 
-    def successor(transition: type) -> lifted.NodeBuilderView:
+    def successor(transition: type) -> lifted.UnextendedNodeBuilderView:
         return next(s.node() for s in environment.successors(node) if isinstance(s.label().variant(), transition))
 
     def ends() -> bool:

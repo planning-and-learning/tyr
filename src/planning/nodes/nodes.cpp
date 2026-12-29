@@ -5,7 +5,7 @@
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/nodes/metric.hpp"
-#include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/nodes/unextended_node_view.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/tasks/task.hpp"
 
@@ -20,16 +20,18 @@ namespace tyr::planning
 // StateRepository::initial_node is defined here, beside what computes a node's metric (its accumulators the task's
 // initial ones): the repository's other members are in state_repository.cpp.
 template<TaskKind Kind>
-OwnedNodeBuilderView<Kind> StateRepository<Kind>::initial_node()
+OwnedUnextendedNodeBuilderView<Kind> StateRepository<Kind>::initial_node()
 {
     auto state = this->initial_state();
     const auto accumulators = initial_accumulators(*task());
     const auto metric = evaluate_metric(StateContext<Kind> { *this, *state, accumulators });
-    return urd::resolve(
-        NodeBuilder<Kind> { .state = std::move(state), .metric = metric, .total_cost = accumulators.total_cost, .total_time = accumulators.total_time },
-        *this);
+    return urd::resolve(UnextendedNodeBuilder<Kind> { .state = std::move(state),
+                                                      .metric = metric,
+                                                      .total_cost = accumulators.total_cost,
+                                                      .total_time = accumulators.total_time },
+                        *this);
 }
 
-template OwnedNodeBuilderView<GroundTag> StateRepository<GroundTag>::initial_node();
-template OwnedNodeBuilderView<LiftedTag> StateRepository<LiftedTag>::initial_node();
+template OwnedUnextendedNodeBuilderView<GroundTag> StateRepository<GroundTag>::initial_node();
+template OwnedUnextendedNodeBuilderView<LiftedTag> StateRepository<LiftedTag>::initial_node();
 }

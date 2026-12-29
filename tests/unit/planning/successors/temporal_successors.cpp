@@ -12,7 +12,7 @@
 #include "tyr/planning/environments/general/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/environment.hpp"
 #include "tyr/planning/environments/successors/successor_view.hpp"
-#include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/nodes/unextended_node_view.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
@@ -102,7 +102,7 @@ Label label_of(const Reading& transition)
 
 /// A node read through its repository.
 template<TaskKind Kind>
-planning::NodeBuilderView<Kind> view_of(const planning::NodeBuilder<Kind>& node, const planning::StateRepository<Kind>& repository)
+planning::UnextendedNodeBuilderView<Kind> view_of(const planning::UnextendedNodeBuilder<Kind>& node, const planning::StateRepository<Kind>& repository)
 { return urd::resolve(node, repository); }
 
 /// A task's services, and its deterministic and general environments over them.
@@ -125,7 +125,7 @@ struct Services
     }
 
     /// The task's initial node, its builder taken out.
-    planning::NodeBuilder<Kind> initial_node() { return repository->initial_node().release(); }
+    planning::UnextendedNodeBuilder<Kind> initial_node() { return repository->initial_node().release(); }
 };
 
 /// Calls `reached` with the node of each outcome of `successor` (a general environment's successor of any kind) that did
@@ -155,7 +155,7 @@ void for_each_reached(S& successor, Reached reached)
 /// Calls `callback` with each applicable successor of `node` in the general environment, its outcome states closed under
 /// the axioms and registered (a node of one is moved out of it); false from `callback` stops.
 template<TaskKind Kind, typename Callback>
-void for_each_registered_successor(Services<Kind>& services, const planning::NodeBuilder<Kind>& node, Callback callback)
+void for_each_registered_successor(Services<Kind>& services, const planning::UnextendedNodeBuilder<Kind>& node, Callback callback)
 {
     services.general.for_each_successor(view_of(node, *services.repository),
                                         [&]<typename S>(S& successor)
@@ -164,7 +164,7 @@ void for_each_registered_successor(Services<Kind>& services, const planning::Nod
                                             services.repository->find(successor);
                                             if (!services.generator->applicable(successor, *services.repository, *services.axiom_evaluator))
                                                 return true;
-                                            auto interned = services.repository->insert(successor);
+                                            auto interned = services.repository->insert(successor).release();
                                             return callback(interned);
                                         });
 }
@@ -182,13 +182,13 @@ std::pair<urd::Sequence<urd::Sequence<Label>>, std::optional<std::size_t>> explo
     auto goal_depth = std::optional<std::size_t>();
     auto seen = urd::Set<urd::index<planning::UnextendedState<Kind>>, urd::sorted> {};
     seen.insert(view_of(initial, *state_repository).state().index());
-    auto layer = urd::Sequence<planning::NodeBuilder<Kind>>();
+    auto layer = urd::Sequence<planning::UnextendedNodeBuilder<Kind>>();
     layer.push_back(std::move(initial));
     const auto goal = task->task().goal();
     for (std::size_t depth = 0; depth < max_depth && !layer.empty(); ++depth)
     {
         auto labels = urd::Sequence<Label>();
-        auto next = urd::Sequence<planning::NodeBuilder<Kind>>();
+        auto next = urd::Sequence<planning::UnextendedNodeBuilder<Kind>>();
         for (const auto& node : layer)
             for_each_registered_successor(services,
                                           node,
@@ -196,7 +196,7 @@ std::pair<urd::Sequence<urd::Sequence<Label>>, std::optional<std::size_t>> explo
                                           {
                                               labels.push_back(label_of(urd::resolve(std::as_const(successor), std::as_const(*state_repository)).label()));
                                               for_each_reached<Kind>(successor,
-                                                                     [&](const planning::NodeBuilder<Kind>& reached)
+                                                                     [&](const planning::UnextendedNodeBuilder<Kind>& reached)
                                                                      {
                                                                          if (seen.insert(view_of(reached, *state_repository).state().index()).second)
                                                                              next.push_back(urd::clone(reached));
@@ -208,8 +208,8 @@ std::pair<urd::Sequence<urd::Sequence<Label>>, std::optional<std::size_t>> explo
         for (const auto& node : next)
         {
             const auto view = view_of(node, *state_repository);
-            const auto state = services.axiom_evaluator->extend(view.state().unpack());
-            if (!goal_depth && planning::is_applicable(goal, planning::state_context_of(view, state)))
+            const auto extended = services.axiom_evaluator->extend(view);
+            if (!goal_depth && planning::is_applicable(goal, planning::state_context_of<Kind>(extended)))
                 goal_depth = depth + 1;
         }
         layer = std::move(next);
@@ -264,16 +264,16 @@ TEST(TyrTests, TemporalTransitionsOfABenchmark)
 
 /// Applies the first transition `matches(label)` accepts, its first outcome: the successor node.
 template<TaskKind Kind, typename Matches>
-std::optional<planning::NodeBuilder<Kind>> step(Services<Kind>& services, const planning::NodeBuilder<Kind>& node, Matches matches)
+std::optional<planning::UnextendedNodeBuilder<Kind>> step(Services<Kind>& services, const planning::UnextendedNodeBuilder<Kind>& node, Matches matches)
 {
-    auto result = std::optional<planning::NodeBuilder<Kind>>();
+    auto result = std::optional<planning::UnextendedNodeBuilder<Kind>>();
     for_each_registered_successor(services,
                                   node,
                                   [&]<typename S>(S& successor)
                                   {
                                       if (matches(label_of(urd::resolve(std::as_const(successor), std::as_const(*services.repository)).label())))
                                           for_each_reached<Kind>(successor,
-                                                                 [&](const planning::NodeBuilder<Kind>& reached)
+                                                                 [&](const planning::UnextendedNodeBuilder<Kind>& reached)
                                                                  {
                                                                      if (!result)
                                                                          result = urd::clone(reached);
@@ -330,7 +330,7 @@ template<TaskKind Kind>
 urd::Sequence<double> run(const planning::TaskPtr<Kind>& task, const urd::Sequence<std::pair<Step, std::string>>& labels)
 {
     auto services = Services<Kind>(task);
-    auto nodes = urd::Sequence<planning::NodeBuilder<Kind>>();
+    auto nodes = urd::Sequence<planning::UnextendedNodeBuilder<Kind>>();
     nodes.push_back(services.initial_node());
     for (const auto& [kind, name] : labels)
     {
@@ -471,7 +471,7 @@ using Reached = std::tuple<Step, std::string, std::uint32_t, std::uint32_t, ygg:
 /// The deterministic successors of `node` that can happen (the four steps: find, extend, applicable, insert), and the
 /// labels of those that cannot (an open over-all condition fails).
 template<TaskKind Kind>
-std::pair<urd::Sequence<Reached>, urd::Sequence<Label>> deterministic_successors(Services<Kind>& services, const planning::NodeBuilder<Kind>& node)
+std::pair<urd::Sequence<Reached>, urd::Sequence<Label>> deterministic_successors(Services<Kind>& services, const planning::UnextendedNodeBuilder<Kind>& node)
 {
     auto reached = urd::Sequence<Reached>();
     auto failed = urd::Sequence<Label>();
@@ -487,9 +487,9 @@ std::pair<urd::Sequence<Reached>, urd::Sequence<Label>> deterministic_successors
                                                       return;
                                                   }
                                                   const auto labeled = services.repository->insert(successor);
-                                                  const auto& reached_node = urd::built(labeled.node);
+                                                  const auto reached_node = labeled.node();
                                                   const auto& [kind, name, open] = label;
-                                                  reached.emplace_back(kind, name, open, urd::built(reached_node.state).index.value, reached_node.metric);
+                                                  reached.emplace_back(kind, name, open, reached_node.state().index().value, reached_node.metric());
                                               });
     std::ranges::sort(reached);
     std::ranges::sort(failed);
@@ -499,7 +499,7 @@ std::pair<urd::Sequence<Reached>, urd::Sequence<Label>> deterministic_successors
 /// The general environment's successors of `node` (each deterministic in a task without oneof and probabilistic
 /// effects), in the same form.
 template<TaskKind Kind>
-urd::Sequence<Reached> general_successors(Services<Kind>& services, const planning::NodeBuilder<Kind>& node)
+urd::Sequence<Reached> general_successors(Services<Kind>& services, const planning::UnextendedNodeBuilder<Kind>& node)
 {
     auto reached = urd::Sequence<Reached>();
     for_each_registered_successor(services,
@@ -530,13 +530,13 @@ template<TaskKind Kind>
 void expect_deterministic_temporal_successors(const planning::TaskPtr<Kind>& task)
 {
     auto services = Services<Kind>(task);
-    auto layer = urd::Sequence<planning::NodeBuilder<Kind>>();
+    auto layer = urd::Sequence<planning::UnextendedNodeBuilder<Kind>>();
     layer.push_back(services.initial_node());
     auto seen = urd::Set<std::uint32_t, urd::sorted> {};
     auto any_failed = false;
     for (std::size_t depth = 0; depth < 4 && !layer.empty(); ++depth)
     {
-        auto next = urd::Sequence<planning::NodeBuilder<Kind>>();
+        auto next = urd::Sequence<planning::UnextendedNodeBuilder<Kind>>();
         for (const auto& node : layer)
         {
             const auto [deterministic, failed] = deterministic_successors(services, node);

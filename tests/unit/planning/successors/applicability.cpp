@@ -17,7 +17,7 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/nodes/node_concepts.hpp"
-#include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/nodes/unextended_node_view.hpp"
 #include "tyr/planning/programs/lifted/action.hpp"
 #include "tyr/planning/programs/rpg.hpp"
 #include "tyr/planning/states/state_delta.hpp"
@@ -52,9 +52,10 @@
 #include <yggdrasil/formalism/row_view.hpp>
 
 template<typename Kind>
-concept HasBindingQuery = requires(tyr::planning::SuccessorGenerator<Kind>& generator, const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& node) {
-    generator.get_applicable_action_bindings(node);
-};
+concept HasBindingQuery =
+    requires(tyr::planning::SuccessorGenerator<Kind>& generator, const std::type_identity_t<tyr::planning::UnextendedNodeBuilderView<Kind>>& node) {
+        generator.get_applicable_action_bindings(node);
+    };
 
 static_assert(std::same_as<tyr::planning::ActionBindingView<tyr::GroundTag>, tyr::formalism::ActionRowView>);
 static_assert(std::same_as<tyr::planning::ActionBindingView<tyr::LiftedTag>, tyr::formalism::ActionRowBuilderView>);
@@ -247,7 +248,7 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaQueriesRefreshDerivedPredicatesAc
     const auto enabled_node = tyr::tests::get_successor_node(*source, initial_node, bindings.front(), *state_repository, *axiom_evaluator);
 
     for (const auto& source_node :
-         std::array<tyr::planning::NodeBuilderView<tyr::LiftedTag>, 5> { initial_node, initial_node, enabled_node, enabled_node, initial_node })
+         std::array<tyr::planning::UnextendedNodeBuilderView<tyr::LiftedTag>, 5> { initial_node, initial_node, enabled_node, enabled_node, initial_node })
     {
         for (auto* generator : { source.get(), worker.get() })
         {

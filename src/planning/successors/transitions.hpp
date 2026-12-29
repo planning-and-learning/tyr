@@ -18,7 +18,7 @@
 #include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/grounder.hpp"
 #include "tyr/formalism/planning/initial_outcome_view.hpp"
-#include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/nodes/unextended_node_view.hpp"
 #include "tyr/planning/require_same_task.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
 #include "tyr/planning/successors/applicability.hpp"
@@ -133,10 +133,10 @@ void read_action(Impl& impl, formalism::Binder<Kind> binder, formalism::ActionVa
     TransitionPolicy<Kind, Impl>::visit_action(impl, action, [&](const auto& owner) { read_effects<Kind>(impl, binder, action, owner); });
 }
 
-/// Throws std::invalid_argument where `node`'s state belongs to another task than the generator's.
+/// Throws std::invalid_argument where the states of `repository` belong to another task than the generator's.
 template<TaskKind Kind, MadeForTask<Kind> Impl>
-void validate_task(const Impl& impl, const NodeBuilderView<Kind>& node)
-{ require_same_task<Kind>("SuccessorGenerator: state belongs to a different task.", impl, node.context()); }
+void validate_task(const Impl& impl, const StateRepository<Kind>& repository)
+{ require_same_task<Kind>("SuccessorGenerator: state belongs to a different task.", impl, repository); }
 
 /**
  * Ending
@@ -407,11 +407,11 @@ outcome_set(Impl& impl, formalism::Binder<Kind> binder, formalism::ActionVariant
 /// Whether `binding` applies in `node`'s state: its action's condition holds, and the effects that fire in it neither
 /// conflict nor are undefined (FiredEffects: collect).
 template<TaskKind Kind, typename Impl, ActionBindingOf<Kind> Binding>
-bool binding_applies(Impl& impl, const NodeBuilderView<Kind>& node, const ExtendedStateBuilderView<Kind>& source_state, Binding binding)
+bool binding_applies(Impl& impl, const ExtendedNodeBuilderView<Kind>& node, Binding binding)
 {
     auto& workspace = impl.evaluator.transitions;
     const auto binder = TransitionPolicy<Kind, Impl>::binder(impl);
-    const auto state_context = state_context_of(node, source_state);
+    const auto state_context = state_context_of(node);
     const auto part = bind_action<Kind>(impl, binder, binding);
     if (!holds(binder, formalism::condition_of(part.action), state_context))
         return false;
@@ -584,8 +584,7 @@ bool prepare_start(Impl& impl,
 /// the duration its bounds fix), its timed effects whose start part holds are enabled.
 template<TaskKind Kind, typename Impl, ActionBindingOf<Kind> Binding, ScheduleRecording Recording, SuccessorOut<Kind> Out>
 void action_transition(Impl& impl,
-                       const NodeBuilderView<Kind>& node,
-                       const ExtendedStateBuilderView<Kind>& source_state,
+                       const ExtendedNodeBuilderView<Kind>& node,
                        const StateRepository<Kind>& repository,
                        Binding binding,
                        Recording& recording,
@@ -594,7 +593,7 @@ void action_transition(Impl& impl,
     using Policy = TransitionPolicy<Kind, Impl>;
     auto& workspace = impl.evaluator.transitions;
     const auto binder = Policy::binder(impl);
-    const auto state_context = state_context_of(node, source_state);
+    const auto state_context = state_context_of(node);
     const auto part = bind_action<Kind>(impl, binder, binding);
     const auto action = part.action;
 
@@ -760,15 +759,14 @@ void end_open_action(Impl& impl,
 /// reads its over-all condition up to here. ?duration is the duration its start fixed.
 template<TaskKind Kind, typename Impl, ScheduleRecording Recording, SuccessorOut<Kind> Out>
 void end_transition(Impl& impl,
-                    const NodeBuilderView<Kind>& node,
-                    const ExtendedStateBuilderView<Kind>& source_state,
+                    const ExtendedNodeBuilderView<Kind>& node,
                     const StateRepository<Kind>& repository,
                     std::uint32_t open,
                     Recording& recording,
                     Out& out)
 {
     const auto binder = TransitionPolicy<Kind, Impl>::binder(impl);
-    const auto state_context = state_context_of(node, source_state);
+    const auto state_context = state_context_of(node);
     with_open<Kind>(impl,
                     binder,
                     *node.context().task()->repository(),
@@ -783,7 +781,7 @@ void end_transition(Impl& impl,
 /// their values; nothing else changes, its accumulators the node's. A task without probabilistic initial effects has one
 /// outcome, the node's state. Its label is the initial transition.
 template<TaskKind Kind, SuccessorOut<Kind> Out>
-void initial_transition(const NodeBuilderView<Kind>& node, const StateRepository<Kind>& repository, Out& out)
+void initial_transition(const UnextendedNodeBuilderView<Kind>& node, const StateRepository<Kind>& repository, Out& out)
 {
     const auto& task = *node.context().task();
     auto& fdr = *task.fdr_context();

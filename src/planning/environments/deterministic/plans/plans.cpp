@@ -21,7 +21,7 @@
 #include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/nodes/metric.hpp"
-#include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/nodes/unextended_node_view.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/states/timeline_parts.hpp"
 #include "tyr/planning/successors/applicability.hpp"
@@ -52,7 +52,7 @@ namespace
 /// std::invalid_argument otherwise, prefixed by `what`.
 template<TaskKind Kind, typename Transition>
 SuccessorBuilder<DeterministicTag, Kind> step(Environment<DeterministicTag, Kind>& environment,
-                                              const NodeBuilderView<Kind>& node,
+                                              const UnextendedNodeBuilderView<Kind>& node,
                                               const Transition& transition,
                                               ScheduleRecorder& recorder,
                                               std::string_view what)
@@ -73,7 +73,7 @@ template<TaskKind Kind>
 class PlanSchedule
 {
 public:
-    PlanSchedule(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<Kind>& start) :
+    PlanSchedule(Environment<DeterministicTag, Kind>& environment, const UnextendedNodeBuilderView<Kind>& start) :
         m_temporal(formalism::is_temporal(environment.successor_generator()->task()->task())),
         m_recorder(environment.state_repository()->buffers().template draw<ScheduleRecorder>())
     {
@@ -91,10 +91,10 @@ public:
 
     /// Gives `plan`, stepped through to `goal`, its schedule: each step's time and duration at the earliest schedule, and
     /// its metric there (total-time the schedule's makespan: a later step may delay an earlier one).
-    void finish(PlanBuilder<DeterministicTag, Kind>& plan, const NodeBuilderView<Kind>& goal, AxiomEvaluator<Kind>& axioms, std::string_view what)
+    void finish(PlanBuilder<DeterministicTag, Kind>& plan, const UnextendedNodeBuilderView<Kind>& goal, AxiomEvaluator<Kind>& axioms, std::string_view what)
     {
-        const auto state = axioms.extend(goal.state().unpack());
-        auto context = state_context_of(goal, state);
+        const auto extended = axioms.extend(goal);
+        auto context = state_context_of<Kind>(extended);
         const auto& task = context.task();
         const auto condition = task.task().goal();
         if (!is_statically_applicable(condition, task.static_state()) || !reaches_goal(condition, context, axioms))
@@ -169,7 +169,7 @@ private:
 /// each successor registered; validated and scheduled as replay_plan says.
 template<TaskKind Kind, typename TransitionOf>
 PlanBuilder<DeterministicTag, Kind>
-replay(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<Kind>& initial, std::size_t count, const TransitionOf& transition)
+replay(Environment<DeterministicTag, Kind>& environment, const UnextendedNodeBuilderView<Kind>& initial, std::size_t count, const TransitionOf& transition)
 {
     auto& states = *environment.state_repository();
     auto plan = PlanBuilder<DeterministicTag, Kind>();
@@ -180,7 +180,7 @@ replay(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<K
     for (std::size_t i = 0; i < count; ++i)
     {
         auto successor = step(environment, node, transition(i), schedule.recorder(), "replay_plan");
-        auto& labeled = urd::builder_of(plan.successors.emplace_back(), states.builders()) = states.insert(successor);
+        auto& labeled = urd::builder_of(plan.successors.emplace_back(), states.builders()) = states.insert(successor).release();
         node = urd::resolve(urd::built(labeled.node), std::as_const(states));
     }
     schedule.finish(plan, node, *environment.axiom_evaluator(), "replay_plan");
@@ -190,7 +190,7 @@ replay(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<K
 
 template<TaskKind Kind>
 PlanBuilder<DeterministicTag, Kind>
-replay_plan(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<Kind>& initial, std::span<const formalism::ActionRowView> actions)
+replay_plan(Environment<DeterministicTag, Kind>& environment, const UnextendedNodeBuilderView<Kind>& initial, std::span<const formalism::ActionRowView> actions)
 {
     auto& states = *environment.state_repository();
     // Each step's label built in turn, valid for its step: the successor keeps a label of its own.
@@ -206,15 +206,16 @@ replay_plan(Environment<DeterministicTag, Kind>& environment, const NodeBuilderV
 }
 
 template<TaskKind Kind>
-PlanBuilder<DeterministicTag, Kind>
-replay_transitions(Environment<DeterministicTag, Kind>& environment, const NodeBuilderView<Kind>& initial, std::span<const TransitionLabel<Kind>> transitions)
+PlanBuilder<DeterministicTag, Kind> replay_transitions(Environment<DeterministicTag, Kind>& environment,
+                                                       const UnextendedNodeBuilderView<Kind>& initial,
+                                                       std::span<const TransitionLabel<Kind>> transitions)
 {
     return replay(environment, initial, transitions.size(), [&](std::size_t i) { return transitions[i]; });
 }
 
 template<TaskKind Kind>
 PlanBuilder<DeterministicTag, Kind> replay_transitions(Environment<DeterministicTag, Kind>& environment,
-                                                       const NodeBuilderView<Kind>& initial,
+                                                       const UnextendedNodeBuilderView<Kind>& initial,
                                                        std::span<const TransitionVariantChildView<Kind>> transitions)
 {
     return replay(environment, initial, transitions.size(), [&](std::size_t i) { return transitions[i]; });
@@ -240,16 +241,17 @@ void schedule_plan(Environment<DeterministicTag, Kind>& environment, PlanBuilder
 template void schedule_plan(Environment<DeterministicTag, GroundTag>&, PlanBuilder<DeterministicTag, GroundTag>&);
 template void schedule_plan(Environment<DeterministicTag, LiftedTag>&, PlanBuilder<DeterministicTag, LiftedTag>&);
 template PlanBuilder<DeterministicTag, GroundTag>
-replay_plan(Environment<DeterministicTag, GroundTag>&, const NodeBuilderView<GroundTag>&, std::span<const formalism::ActionRowView>);
+replay_plan(Environment<DeterministicTag, GroundTag>&, const UnextendedNodeBuilderView<GroundTag>&, std::span<const formalism::ActionRowView>);
 template PlanBuilder<DeterministicTag, LiftedTag>
-replay_plan(Environment<DeterministicTag, LiftedTag>&, const NodeBuilderView<LiftedTag>&, std::span<const formalism::ActionRowView>);
+replay_plan(Environment<DeterministicTag, LiftedTag>&, const UnextendedNodeBuilderView<LiftedTag>&, std::span<const formalism::ActionRowView>);
 template PlanBuilder<DeterministicTag, GroundTag>
-replay_transitions(Environment<DeterministicTag, GroundTag>&, const NodeBuilderView<GroundTag>&, std::span<const TransitionLabel<GroundTag>>);
+replay_transitions(Environment<DeterministicTag, GroundTag>&, const UnextendedNodeBuilderView<GroundTag>&, std::span<const TransitionLabel<GroundTag>>);
 template PlanBuilder<DeterministicTag, LiftedTag>
-replay_transitions(Environment<DeterministicTag, LiftedTag>&, const NodeBuilderView<LiftedTag>&, std::span<const TransitionLabel<LiftedTag>>);
-template PlanBuilder<DeterministicTag, GroundTag>
-replay_transitions(Environment<DeterministicTag, GroundTag>&, const NodeBuilderView<GroundTag>&, std::span<const TransitionVariantChildView<GroundTag>>);
-template PlanBuilder<DeterministicTag, LiftedTag>
-replay_transitions(Environment<DeterministicTag, LiftedTag>&, const NodeBuilderView<LiftedTag>&, std::span<const TransitionVariantChildView<LiftedTag>>);
-
+replay_transitions(Environment<DeterministicTag, LiftedTag>&, const UnextendedNodeBuilderView<LiftedTag>&, std::span<const TransitionLabel<LiftedTag>>);
+template PlanBuilder<DeterministicTag, GroundTag> replay_transitions(Environment<DeterministicTag, GroundTag>&,
+                                                                     const UnextendedNodeBuilderView<GroundTag>&,
+                                                                     std::span<const TransitionVariantChildView<GroundTag>>);
+template PlanBuilder<DeterministicTag, LiftedTag> replay_transitions(Environment<DeterministicTag, LiftedTag>&,
+                                                                     const UnextendedNodeBuilderView<LiftedTag>&,
+                                                                     std::span<const TransitionVariantChildView<LiftedTag>>);
 }

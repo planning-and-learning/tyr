@@ -23,7 +23,8 @@ namespace tyr::planning
 {
 
 template<TaskKind Kind>
-NodeBuilder<Kind> normalize_start_node(const Environment<DeterministicTag, Kind>& environment, const std::optional<OwnedNodeBuilderView<Kind>>& start_node)
+UnextendedNodeBuilder<Kind> normalize_start_node(const Environment<DeterministicTag, Kind>& environment,
+                                                 const std::optional<OwnedUnextendedNodeBuilderView<Kind>>& start_node)
 {
     auto& state_repository = *environment.state_repository();
     const auto& task = *state_repository.task();
@@ -41,7 +42,7 @@ NodeBuilder<Kind> normalize_start_node(const Environment<DeterministicTag, Kind>
     const auto next = urd::built(source_state->timeline).next_timed_literal.value;
     if (next < literals.size() && formalism::FloatCmp<ygg::float_t>::gt(start_node->total_time(), literals[next].time()))
         throw std::invalid_argument("normalize_start_node(...): start node total time passes a timed initial literal its state has not seen.");
-    auto node = NodeBuilder<Kind>();
+    auto node = UnextendedNodeBuilder<Kind>();
     node.state = state_repository.insert(urd::resolve(*source_state, source));
     node.metric = metric;
     node.total_cost = start_node->total_cost();
@@ -49,8 +50,8 @@ NodeBuilder<Kind> normalize_start_node(const Environment<DeterministicTag, Kind>
     return node;
 }
 
-template NodeBuilder<GroundTag> normalize_start_node(const Environment<DeterministicTag, GroundTag>& environment,
-                                                     const std::optional<OwnedNodeBuilderView<GroundTag>>& start_node);
-template NodeBuilder<LiftedTag> normalize_start_node(const Environment<DeterministicTag, LiftedTag>& environment,
-                                                     const std::optional<OwnedNodeBuilderView<LiftedTag>>& start_node);
+template UnextendedNodeBuilder<GroundTag> normalize_start_node(const Environment<DeterministicTag, GroundTag>& environment,
+                                                               const std::optional<OwnedUnextendedNodeBuilderView<GroundTag>>& start_node);
+template UnextendedNodeBuilder<LiftedTag> normalize_start_node(const Environment<DeterministicTag, LiftedTag>& environment,
+                                                               const std::optional<OwnedUnextendedNodeBuilderView<LiftedTag>>& start_node);
 }

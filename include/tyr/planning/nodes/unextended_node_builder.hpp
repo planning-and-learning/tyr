@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#ifndef TYR_PLANNING_NODES_NODE_BUILDER_HPP_
-#define TYR_PLANNING_NODES_NODE_BUILDER_HPP_
+#ifndef TYR_PLANNING_NODES_UNEXTENDED_NODE_BUILDER_HPP_
+#define TYR_PLANNING_NODES_UNEXTENDED_NODE_BUILDER_HPP_
 
 #include "tyr/declarations.hpp"
 #include "tyr/planning/accumulators.hpp"
@@ -23,7 +23,7 @@ namespace urd
 /// its accumulators. The functions that make nodes make them with their states built (state builders of their
 /// repository's pool); a node kept apart from them holds its state's key (keyed_node).
 template<::tyr::TaskKind Kind, typename C>
-struct builder<::tyr::planning::Node<Kind>, C>
+struct builder<::tyr::planning::UnextendedNode<Kind>, C>
 {
     urd::child<::tyr::planning::UnextendedState<Kind>, C> state;
     ygg::float_t metric;
@@ -42,34 +42,37 @@ namespace tyr::planning
 /// A node that holds its state by its key (a registered state): what is kept of a node apart from the search that made it
 /// (a start node, a goal node, a step of a trajectory).
 template<TaskKind Kind>
-NodeBuilder<Kind> keyed_node(urd::index<UnextendedState<Kind>> state, ygg::float_t metric, Accumulators accumulators = {})
-{ return NodeBuilder<Kind> { .state = state, .metric = metric, .total_cost = accumulators.total_cost, .total_time = accumulators.total_time }; }
+UnextendedNodeBuilder<Kind> keyed_node(urd::index<UnextendedState<Kind>> state, ygg::float_t metric, Accumulators accumulators = {})
+{ return UnextendedNodeBuilder<Kind> { .state = state, .metric = metric, .total_cost = accumulators.total_cost, .total_time = accumulators.total_time }; }
 
 /// The node a view of one reads, kept beyond it: its state by its key (registered), its metric and its accumulators.
 template<TaskKind Kind, typename V>
-NodeBuilder<Kind> keyed_node(const V& node)
+UnextendedNodeBuilder<Kind> keyed_node(const V& node)
 { return keyed_node<Kind>(node.state().index(), node.metric(), node.accumulators()); }
 
 /// The node of `state` (a view of it: registered, or being built), with metric `metric` and accumulators `accumulators`:
 /// the state copied into a builder of its repository's pool, its index as it is. A source the successor generator reads,
 /// of a state no node holds.
 template<TaskKind Kind, UnextendedStateViewConcept<Kind> S>
-NodeBuilder<Kind> node(const S& state, ygg::float_t metric = 0, Accumulators accumulators = {})
+UnextendedNodeBuilder<Kind> node(const S& state, ygg::float_t metric = 0, Accumulators accumulators = {})
 {
     auto built = state.context().state_builder();
     built->assign(state);
-    return NodeBuilder<Kind> { .state = std::move(built), .metric = metric, .total_cost = accumulators.total_cost, .total_time = accumulators.total_time };
+    return UnextendedNodeBuilder<Kind> { .state = std::move(built),
+                                         .metric = metric,
+                                         .total_cost = accumulators.total_cost,
+                                         .total_time = accumulators.total_time };
 }
 
 /// The node a view of one reads (its state registered), its state built: the registered state's builder from the node's
 /// repository (its index kept), its metric and its accumulators. What a plan holds: every node of a plan built.
 template<TaskKind Kind, typename V>
-NodeBuilder<Kind> built_node(const V& node)
+UnextendedNodeBuilder<Kind> built_node(const V& node)
 {
-    return NodeBuilder<Kind> { .state = node.context().registered_state(node.state().index()),
-                               .metric = node.metric(),
-                               .total_cost = node.total_cost(),
-                               .total_time = node.total_time() };
+    return UnextendedNodeBuilder<Kind> { .state = node.context().registered_state(node.state().index()),
+                                         .metric = node.metric(),
+                                         .total_cost = node.total_cost(),
+                                         .total_time = node.total_time() };
 }
 }
 

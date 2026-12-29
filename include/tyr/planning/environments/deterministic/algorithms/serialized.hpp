@@ -40,7 +40,7 @@ template<TaskKind Kind, std::copy_constructible Stats = tyr::planning::Statistic
 struct Options
 {
     /// Optional initial node for the first subsearch; when a subsearch runs, it must belong to the subsolver's task.
-    std::optional<OwnedNodeBuilderView<Kind>> start_node = std::nullopt;
+    std::optional<OwnedUnextendedNodeBuilderView<Kind>> start_node = std::nullopt;
     EventHandlerPtr<Kind, Stats> event_handler = nullptr;
     GoalStrategyPtr<Kind> subgoal_strategy = nullptr;
     GoalStrategyPtr<Kind> goal_strategy = nullptr;
@@ -58,7 +58,7 @@ namespace detail
 /// built), its start node built (built_node) and its steps moved into it, each a builder of the repository's pool.
 template<TaskKind Kind>
 OwnedPlanBuilderView<DeterministicTag, Kind>
-make_plan(const StateRepository<Kind>& repository, const OwnedNodeBuilderView<Kind>& start, SuccessorList<DeterministicTag, Kind> steps)
+make_plan(const StateRepository<Kind>& repository, const OwnedUnextendedNodeBuilderView<Kind>& start, SuccessorList<DeterministicTag, Kind> steps)
 {
     auto plan = PlanBuilder<DeterministicTag, Kind>();
     urd::builder_of(plan.start_node, repository.builders()) = built_node<Kind>(start);
@@ -69,7 +69,7 @@ make_plan(const StateRepository<Kind>& repository, const OwnedNodeBuilderView<Ki
 }
 
 template<TaskKind Kind>
-SearchResult<Kind> make_empty_result(const OwnedNodeBuilderView<Kind>& start_node, SearchStatus status)
+SearchResult<Kind> make_empty_result(const OwnedUnextendedNodeBuilderView<Kind>& start_node, SearchStatus status)
 {
     auto result = SearchResult<Kind> {};
     result.status = status;
@@ -85,7 +85,7 @@ concept PlanBuilderViewConcept = urd::RecordView<V> && std::same_as<urd::record_
 /// built, the node one of the solver's repository; the last is kept in `current_node`. Its metric continues
 /// `current_node`'s, whether the subsearch started from that one (A*, GBFS) or from 0 (BrFS).
 template<TaskKind Kind, SolverConcept<Kind> Solver, PlanBuilderViewConcept<DeterministicTag, Kind> Subplan>
-void append_plan(Solver& solver, const Subplan& subplan, OwnedNodeBuilderView<Kind>& current_node, SuccessorList<DeterministicTag, Kind>& successors)
+void append_plan(Solver& solver, const Subplan& subplan, OwnedUnextendedNodeBuilderView<Kind>& current_node, SuccessorList<DeterministicTag, Kind>& successors)
 {
     auto& repository = solver.state_repository();
     const auto offset = current_node.metric() - subplan.start_node().metric();
@@ -105,12 +105,12 @@ void append_plan(Solver& solver, const Subplan& subplan, OwnedNodeBuilderView<Ki
 template<TaskKind Kind>
 struct ReachedSubgoal
 {
-    OwnedNodeBuilderView<Kind> node;
+    OwnedUnextendedNodeBuilderView<Kind> node;
     size_t plan_position;
 };
 
 template<TaskKind Kind>
-std::optional<size_t> find_reached_subgoal(const urd::Sequence<ReachedSubgoal<Kind>>& reached_subgoals, const OwnedNodeBuilderView<Kind>& node)
+std::optional<size_t> find_reached_subgoal(const urd::Sequence<ReachedSubgoal<Kind>>& reached_subgoals, const OwnedUnextendedNodeBuilderView<Kind>& node)
 {
     for (const auto& reached_subgoal : reached_subgoals)
     {
@@ -125,7 +125,7 @@ std::optional<size_t> find_reached_subgoal(const urd::Sequence<ReachedSubgoal<Ki
 template<TaskKind Kind>
 bool is_dynamic_goal_satisfied(GoalStrategy<Kind>& strategy,
                                const std::type_identity_t<ExtendedStateBuilderView<Kind>>& seed,
-                               const OwnedNodeBuilderView<Kind>& node,
+                               const OwnedUnextendedNodeBuilderView<Kind>& node,
                                AxiomEvaluator<Kind>& axiom_evaluator)
 {
     const auto state = axiom_evaluator.extend(node.state().unpack());
@@ -290,7 +290,7 @@ struct Solver
     Subsolver subsolver;
     Options<Kind> options;
 
-    OwnedNodeBuilderView<Kind> normalize_start_node(std::optional<OwnedNodeBuilderView<Kind>> start_node)
+    OwnedUnextendedNodeBuilderView<Kind> normalize_start_node(std::optional<OwnedUnextendedNodeBuilderView<Kind>> start_node)
     {
         if (!start_node)
             start_node = options.start_node;

@@ -28,11 +28,11 @@ from pytyr.planning.lifted import (
     GoalCountHeuristic,
     GoalStrategy,
     Heuristic,
-    NodeBuilderView,
     PruningStrategy,
     StateRepository,
     SuccessorGenerator,
     Task,
+    UnextendedNodeBuilderView,
     UnextendedStateBuilderView,
 )
 from pytyr.planning.lifted.deterministic import Environment, PlanBuilderView
@@ -99,7 +99,8 @@ class CustomGoalStrategy(GoalStrategy):
     def is_dynamic_goal_satisfied(self, seed_state: ExtendedStateBuilderView, state: ExtendedStateBuilderView) -> bool:
         """Is checked for every generated state, extended by the axioms.
 
-        Implement is_unextended_goal_satisfied as well where the derived atoms are not needed, to save the axioms.
+        For a goal without derived atoms, return False from reads_derived_atoms and implement
+        is_unextended_goal_satisfied: it is checked instead, without evaluating the axioms.
         """
         raise NotImplementedError
 
@@ -112,7 +113,7 @@ class CustomEventHandler(EventHandler):
     """
 
     @override
-    def on_start_search(self, node: NodeBuilderView, f_value: float) -> None:
+    def on_start_search(self, node: UnextendedNodeBuilderView, f_value: float) -> None:
         pass
 
     @override

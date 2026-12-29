@@ -14,7 +14,7 @@
 #include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/nodes/node_concepts.hpp"
-#include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/nodes/unextended_node_view.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
@@ -51,7 +51,7 @@ auto built_state(const V& node)
 
 /// The state of a node a holder holds built (a successor's, a plan's: urd::built_view), likewise.
 template<TaskKind Kind, typename... Vs>
-planning::SharedUnextendedStateBuilderView<Kind> built_state(const urd::child_view<planning::Node<Kind>, Vs...>& node)
+planning::SharedUnextendedStateBuilderView<Kind> built_state(const urd::child_view<planning::UnextendedNode<Kind>, Vs...>& node)
 { return built_state(urd::built_view(node)); }
 
 /// A state extended by the axioms of its task: what a test hands a heuristic or a goal strategy.
@@ -65,24 +65,24 @@ template<typename V>
 auto extended_state(const V& node)
 { return extended_state(built_state(node)); }
 
-/// The applicable actions `filter` lets through in a node's state, and that state extended, which they read.
+/// The applicable actions `filter` lets through in a node, and that node extended, which they read.
 template<TaskKind Kind>
 struct EvaluatedActions
 {
-    planning::OwnedExtendedStateBuilderView<Kind> state;
+    planning::OwnedExtendedNodeBuilderView<Kind> node;
     planning::ApplicableActions<Kind> actions;
 
     EvaluatedActions(planning::SuccessorGenerator<Kind>& generator,
-                     const planning::NodeBuilderView<Kind>& node,
+                     const planning::UnextendedNodeBuilderView<Kind>& unextended,
                      planning::AxiomEvaluator<Kind>& axiom_evaluator,
                      planning::ActionBindingFilter<Kind> filter = {}) :
-        state(axiom_evaluator.extend(node.state().unpack())),
-        actions(generator.applicable_actions(node, state, std::move(filter)))
+        node(axiom_evaluator.extend(unextended)),
+        actions(generator.applicable_actions(node, std::move(filter)))
     {
     }
 
     EvaluatedActions(planning::SuccessorGenerator<Kind>& generator,
-                     const planning::NodeBuilderView<Kind>& node,
+                     const planning::UnextendedNodeBuilderView<Kind>& node,
                      planning::ActionBindingFilter<Kind> filter = {}) :
         EvaluatedActions(generator, node, *planning::AxiomEvaluator<Kind>::create(generator.task()), std::move(filter))
     {
@@ -106,7 +106,7 @@ urd::built_child<planning::TransitionVariant, planning::StateRepository<Kind>> t
 template<TaskKind Kind>
 planning::OwnedSuccessorBuilderView<tyr::DeterministicTag, Kind> labeled_successor(planning::StateRepository<Kind>& repository,
                                                                                    formalism::ActionRowView binding,
-                                                                                   const std::type_identity_t<planning::NodeBuilderView<Kind>>& node)
+                                                                                   const std::type_identity_t<planning::UnextendedNodeBuilderView<Kind>>& node)
 {
     auto labeled = planning::SuccessorBuilder<tyr::DeterministicTag, Kind> {};
     labeled.label = transition_of(repository, binding);
@@ -215,7 +215,7 @@ planning::StateRepository<Kind>& repository_of(const Unregistered<Kind>& storage
 { return *storage.repository; }
 
 template<TaskKind Kind>
-using OwnedNodeBuilderViewList = urd::Sequence<planning::OwnedNodeBuilderView<Kind>>;
+using OwnedUnextendedNodeBuilderViewList = urd::Sequence<planning::OwnedUnextendedNodeBuilderView<Kind>>;
 template<TaskKind Kind>
 using OwnedSuccessorBuilderViewList = urd::Sequence<planning::OwnedSuccessorBuilderView<tyr::DeterministicTag, Kind>>;
 
@@ -240,7 +240,7 @@ void register_state(planning::StateRepository<Kind>& repository, planning::Unext
 /// The applicable actions of `binding`'s schema in `node`'s state, evaluated for it alone.
 template<TaskKind Kind, typename Binding>
 EvaluatedActions<Kind>
-actions_for(planning::SuccessorGenerator<Kind>& generator, const std::type_identity_t<planning::NodeBuilderView<Kind>>& node, Binding binding)
+actions_for(planning::SuccessorGenerator<Kind>& generator, const std::type_identity_t<planning::UnextendedNodeBuilderView<Kind>>& node, Binding binding)
 { return { generator, node, planning::ActionBindingFilter<Kind> { .action = formalism::action_of(binding), .accept = {}, .stop = {} } }; }
 
 /// Calls `callback` with each binding of `actions` that has a successor: the generator reports those whose effects are
@@ -258,7 +258,7 @@ bool for_each_valid_binding(planning::SuccessorGenerator<Kind>& generator, const
 /// enumeration).
 template<TaskKind Kind, typename Callback>
 bool for_each_borrowed_binding(planning::SuccessorGenerator<Kind>& generator,
-                               const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
+                               const std::type_identity_t<planning::UnextendedNodeBuilderView<Kind>>& node,
                                const planning::ActionBindingFilter<Kind>& filter,
                                const Callback& callback)
 {
@@ -292,18 +292,19 @@ formalism::ConjunctiveConditionView<GroundTag> ground_condition(const planning::
 
 /// check_action_binding of `binding` alone (actions_for).
 template<TaskKind Kind, typename Binding>
-planning::ActionBindingStatus
-check_action_binding(planning::SuccessorGenerator<Kind>& generator, const std::type_identity_t<planning::NodeBuilderView<Kind>>& node, Binding binding)
+planning::ActionBindingStatus check_action_binding(planning::SuccessorGenerator<Kind>& generator,
+                                                   const std::type_identity_t<planning::UnextendedNodeBuilderView<Kind>>& node,
+                                                   Binding binding)
 { return generator.check_action_binding(actions_for(generator, node, binding).actions, binding); }
 
 template<TaskKind Kind, typename Binding>
-planning::NodeBuilder<Kind> successor_builder(planning::SuccessorGenerator<Kind>& generator,
-                                              const planning::ApplicableActions<Kind>& actions,
-                                              Binding binding,
-                                              planning::StateRepository<Kind>& repository)
+planning::UnextendedNodeBuilder<Kind> successor_builder(planning::SuccessorGenerator<Kind>& generator,
+                                                        const planning::ApplicableActions<Kind>& actions,
+                                                        Binding binding,
+                                                        planning::StateRepository<Kind>& repository)
 {
     auto state = repository.state_builder();
-    state->parent = actions.node().state().unpack();
+    state->parent = actions.node().state().unextended();
     auto successor = successor_into<Kind>(repository, std::move(state));
     if (!generator.generate_successor(actions, binding, repository, successor))
         throw std::invalid_argument("successor: the transition cannot happen.");
@@ -315,10 +316,10 @@ planning::NodeBuilder<Kind> successor_builder(planning::SuccessorGenerator<Kind>
 }
 
 template<TaskKind Kind, typename Binding>
-planning::NodeBuilder<Kind> successor_builder(planning::SuccessorGenerator<Kind>& generator,
-                                              const planning::ApplicableActions<Kind>& actions,
-                                              Binding binding,
-                                              const Unregistered<Kind>& storage)
+planning::UnextendedNodeBuilder<Kind> successor_builder(planning::SuccessorGenerator<Kind>& generator,
+                                                        const planning::ApplicableActions<Kind>& actions,
+                                                        Binding binding,
+                                                        const Unregistered<Kind>& storage)
 {
     auto successor = successor_into<Kind>(*storage.repository, storage.repository->state_builder());
     if (!generator.generate_successor(actions, binding, *storage.repository, successor))
@@ -327,11 +328,11 @@ planning::NodeBuilder<Kind> successor_builder(planning::SuccessorGenerator<Kind>
 }
 
 template<TaskKind Kind, typename Binding, typename Storage>
-planning::OwnedNodeBuilderView<Kind> get_successor_node(planning::SuccessorGenerator<Kind>& generator,
-                                                        const planning::ApplicableActions<Kind>& actions,
-                                                        Binding binding,
-                                                        Storage& storage,
-                                                        planning::AxiomEvaluator<Kind>& axiom_evaluator)
+planning::OwnedUnextendedNodeBuilderView<Kind> get_successor_node(planning::SuccessorGenerator<Kind>& generator,
+                                                                  const planning::ApplicableActions<Kind>& actions,
+                                                                  Binding binding,
+                                                                  Storage& storage,
+                                                                  planning::AxiomEvaluator<Kind>& axiom_evaluator)
 {
     validate_storage(generator, storage, axiom_evaluator);
     return urd::resolve(successor_builder(generator, actions, binding, storage), repository_of<Kind>(storage));
@@ -339,11 +340,11 @@ planning::OwnedNodeBuilderView<Kind> get_successor_node(planning::SuccessorGener
 
 /// get_successor_node of `binding` alone (actions_for).
 template<TaskKind Kind, typename Binding, typename Storage>
-planning::OwnedNodeBuilderView<Kind> get_successor_node(planning::SuccessorGenerator<Kind>& generator,
-                                                        const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
-                                                        Binding binding,
-                                                        Storage& storage,
-                                                        planning::AxiomEvaluator<Kind>& axiom_evaluator)
+planning::OwnedUnextendedNodeBuilderView<Kind> get_successor_node(planning::SuccessorGenerator<Kind>& generator,
+                                                                  const std::type_identity_t<planning::UnextendedNodeBuilderView<Kind>>& node,
+                                                                  Binding binding,
+                                                                  Storage& storage,
+                                                                  planning::AxiomEvaluator<Kind>& axiom_evaluator)
 { return get_successor_node(generator, actions_for(generator, node, binding).actions, binding, storage, axiom_evaluator); }
 
 /// Like get_successor_node, labeled by `binding`, interned.
@@ -363,33 +364,34 @@ planning::OwnedSuccessorBuilderView<tyr::DeterministicTag, Kind> get_labeled_suc
 
 /// get_labeled_successor_node of `binding` alone (actions_for).
 template<TaskKind Kind, typename Binding, typename Storage>
-planning::OwnedSuccessorBuilderView<tyr::DeterministicTag, Kind> get_labeled_successor_node(planning::SuccessorGenerator<Kind>& generator,
-                                                                                            const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
-                                                                                            Binding binding,
-                                                                                            Storage& storage,
-                                                                                            planning::AxiomEvaluator<Kind>& axiom_evaluator)
+planning::OwnedSuccessorBuilderView<tyr::DeterministicTag, Kind>
+get_labeled_successor_node(planning::SuccessorGenerator<Kind>& generator,
+                           const std::type_identity_t<planning::UnextendedNodeBuilderView<Kind>>& node,
+                           Binding binding,
+                           Storage& storage,
+                           planning::AxiomEvaluator<Kind>& axiom_evaluator)
 { return get_labeled_successor_node(generator, actions_for(generator, node, binding).actions, binding, storage, axiom_evaluator); }
 
 template<TaskKind Kind, typename Binding>
-planning::OwnedNodeBuilderView<Kind> get_packed_successor_node(planning::SuccessorGenerator<Kind>& generator,
-                                                               const planning::ApplicableActions<Kind>& actions,
-                                                               Binding binding,
-                                                               planning::StateRepository<Kind>& repository,
-                                                               planning::AxiomEvaluator<Kind>& axiom_evaluator)
+planning::OwnedUnextendedNodeBuilderView<Kind> get_packed_successor_node(planning::SuccessorGenerator<Kind>& generator,
+                                                                         const planning::ApplicableActions<Kind>& actions,
+                                                                         Binding binding,
+                                                                         planning::StateRepository<Kind>& repository,
+                                                                         planning::AxiomEvaluator<Kind>& axiom_evaluator)
 { return urd::resolve(planning::keyed_node<Kind>(get_successor_node(generator, actions, binding, repository, axiom_evaluator)), repository); }
 
 template<TaskKind Kind, typename Binding>
-planning::OwnedNodeBuilderView<Kind> get_packed_successor_node(planning::SuccessorGenerator<Kind>& generator,
-                                                               const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
-                                                               Binding binding,
-                                                               planning::StateRepository<Kind>& repository,
-                                                               planning::AxiomEvaluator<Kind>& axiom_evaluator)
+planning::OwnedUnextendedNodeBuilderView<Kind> get_packed_successor_node(planning::SuccessorGenerator<Kind>& generator,
+                                                                         const std::type_identity_t<planning::UnextendedNodeBuilderView<Kind>>& node,
+                                                                         Binding binding,
+                                                                         planning::StateRepository<Kind>& repository,
+                                                                         planning::AxiomEvaluator<Kind>& axiom_evaluator)
 { return get_packed_successor_node(generator, actions_for(generator, node, binding).actions, binding, repository, axiom_evaluator); }
 
-/// Calls `callback` with the successor (an OwnedNodeBuilderView) of each applicable binding `filter` reports.
+/// Calls `callback` with the successor (an OwnedUnextendedNodeBuilderView) of each applicable binding `filter` reports.
 template<TaskKind Kind, typename Storage, typename Callback>
 bool for_each_successor_node(planning::SuccessorGenerator<Kind>& generator,
-                             const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
+                             const std::type_identity_t<planning::UnextendedNodeBuilderView<Kind>>& node,
                              const planning::ActionBindingFilter<Kind>& filter,
                              Storage& storage,
                              planning::AxiomEvaluator<Kind>& axiom_evaluator,
@@ -407,7 +409,7 @@ bool for_each_successor_node(planning::SuccessorGenerator<Kind>& generator,
 /// Like for_each_successor_node, each successor labeled by its binding, interned (an OwnedLabeledNodeBuilderView).
 template<TaskKind Kind, typename Storage, typename Callback>
 bool for_each_labeled_successor_node(planning::SuccessorGenerator<Kind>& generator,
-                                     const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
+                                     const std::type_identity_t<planning::UnextendedNodeBuilderView<Kind>>& node,
                                      const planning::ActionBindingFilter<Kind>& filter,
                                      Storage& storage,
                                      planning::AxiomEvaluator<Kind>& axiom_evaluator,
@@ -430,11 +432,11 @@ bool for_each_labeled_successor_node(planning::SuccessorGenerator<Kind>& generat
 
 template<TaskKind Kind, typename Storage>
 void get_successor_nodes(planning::SuccessorGenerator<Kind>& generator,
-                         const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
+                         const std::type_identity_t<planning::UnextendedNodeBuilderView<Kind>>& node,
                          const planning::ActionBindingFilter<Kind>& filter,
                          Storage& storage,
                          planning::AxiomEvaluator<Kind>& axiom_evaluator,
-                         OwnedNodeBuilderViewList<Kind>& out_nodes)
+                         OwnedUnextendedNodeBuilderViewList<Kind>& out_nodes)
 {
     out_nodes.clear();
     for_each_successor_node(generator,
@@ -442,7 +444,7 @@ void get_successor_nodes(planning::SuccessorGenerator<Kind>& generator,
                             filter,
                             storage,
                             axiom_evaluator,
-                            [&](planning::OwnedNodeBuilderView<Kind> successor)
+                            [&](planning::OwnedUnextendedNodeBuilderView<Kind> successor)
                             {
                                 out_nodes.push_back(std::move(successor));
                                 return true;
@@ -450,20 +452,20 @@ void get_successor_nodes(planning::SuccessorGenerator<Kind>& generator,
 }
 
 template<TaskKind Kind, typename Storage>
-OwnedNodeBuilderViewList<Kind> get_successor_nodes(planning::SuccessorGenerator<Kind>& generator,
-                                                   const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
-                                                   const planning::ActionBindingFilter<Kind>& filter,
-                                                   Storage& storage,
-                                                   planning::AxiomEvaluator<Kind>& axiom_evaluator)
+OwnedUnextendedNodeBuilderViewList<Kind> get_successor_nodes(planning::SuccessorGenerator<Kind>& generator,
+                                                             const std::type_identity_t<planning::UnextendedNodeBuilderView<Kind>>& node,
+                                                             const planning::ActionBindingFilter<Kind>& filter,
+                                                             Storage& storage,
+                                                             planning::AxiomEvaluator<Kind>& axiom_evaluator)
 {
-    auto result = OwnedNodeBuilderViewList<Kind> {};
+    auto result = OwnedUnextendedNodeBuilderViewList<Kind> {};
     get_successor_nodes(generator, node, filter, storage, axiom_evaluator, result);
     return result;
 }
 
 template<TaskKind Kind, typename Storage>
 void get_labeled_successor_nodes(planning::SuccessorGenerator<Kind>& generator,
-                                 const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
+                                 const std::type_identity_t<planning::UnextendedNodeBuilderView<Kind>>& node,
                                  const planning::ActionBindingFilter<Kind>& filter,
                                  Storage& storage,
                                  planning::AxiomEvaluator<Kind>& axiom_evaluator,
@@ -484,7 +486,7 @@ void get_labeled_successor_nodes(planning::SuccessorGenerator<Kind>& generator,
 
 template<TaskKind Kind, typename Storage>
 OwnedSuccessorBuilderViewList<Kind> get_labeled_successor_nodes(planning::SuccessorGenerator<Kind>& generator,
-                                                                const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
+                                                                const std::type_identity_t<planning::UnextendedNodeBuilderView<Kind>>& node,
                                                                 const planning::ActionBindingFilter<Kind>& filter,
                                                                 Storage& storage,
                                                                 planning::AxiomEvaluator<Kind>& axiom_evaluator)
@@ -495,19 +497,19 @@ OwnedSuccessorBuilderViewList<Kind> get_labeled_successor_nodes(planning::Succes
 }
 
 template<TaskKind Kind>
-OwnedNodeBuilderViewList<Kind> get_kept_successor_nodes(planning::SuccessorGenerator<Kind>& generator,
-                                                        const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
-                                                        const planning::ActionBindingFilter<Kind>& filter,
-                                                        planning::StateRepository<Kind>& repository,
-                                                        planning::AxiomEvaluator<Kind>& axiom_evaluator)
+OwnedUnextendedNodeBuilderViewList<Kind> get_kept_successor_nodes(planning::SuccessorGenerator<Kind>& generator,
+                                                                  const std::type_identity_t<planning::UnextendedNodeBuilderView<Kind>>& node,
+                                                                  const planning::ActionBindingFilter<Kind>& filter,
+                                                                  planning::StateRepository<Kind>& repository,
+                                                                  planning::AxiomEvaluator<Kind>& axiom_evaluator)
 {
-    auto result = OwnedNodeBuilderViewList<Kind> {};
+    auto result = OwnedUnextendedNodeBuilderViewList<Kind> {};
     for_each_successor_node(generator,
                             node,
                             filter,
                             repository,
                             axiom_evaluator,
-                            [&](const planning::OwnedNodeBuilderView<Kind>& successor)
+                            [&](const planning::OwnedUnextendedNodeBuilderView<Kind>& successor)
                             {
                                 result.emplace_back(planning::keyed_node<Kind>(successor), &repository);
                                 return true;
@@ -536,7 +538,7 @@ using ActionBindings = urd::Sequence<formalism::ActionRowView>;
 
 template<TaskKind Kind, typename Callback>
 bool for_each_applicable_action_binding(planning::SuccessorGenerator<Kind>& generator,
-                                        const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
+                                        const std::type_identity_t<planning::UnextendedNodeBuilderView<Kind>>& node,
                                         const planning::ActionBindingFilter<Kind>& filter,
                                         const Callback& callback)
 {
@@ -549,7 +551,7 @@ bool for_each_applicable_action_binding(planning::SuccessorGenerator<Kind>& gene
 
 template<TaskKind Kind>
 void get_applicable_action_bindings(planning::SuccessorGenerator<Kind>& generator,
-                                    const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
+                                    const std::type_identity_t<planning::UnextendedNodeBuilderView<Kind>>& node,
                                     const planning::ActionBindingFilter<Kind>& filter,
                                     ActionBindings& out_bindings)
 {
@@ -566,7 +568,7 @@ void get_applicable_action_bindings(planning::SuccessorGenerator<Kind>& generato
 
 template<TaskKind Kind>
 ActionBindings get_applicable_action_bindings(planning::SuccessorGenerator<Kind>& generator,
-                                              const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
+                                              const std::type_identity_t<planning::UnextendedNodeBuilderView<Kind>>& node,
                                               const planning::ActionBindingFilter<Kind>& filter)
 {
     auto result = ActionBindings {};
@@ -610,18 +612,18 @@ try_get_applicable_action_binding(planning::SuccessorGenerator<Kind>& generator,
 /// try_get_applicable_action_binding of `binding` alone (actions_for).
 template<TaskKind Kind, typename Binding>
 ActionBindingResult try_get_applicable_action_binding(planning::SuccessorGenerator<Kind>& generator,
-                                                      const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
+                                                      const std::type_identity_t<planning::UnextendedNodeBuilderView<Kind>>& node,
                                                       Binding binding)
 { return try_get_applicable_action_binding(generator, actions_for(generator, node, binding).actions, binding); }
 
 /// A node of `repository` owned on its own: the initial node, or a copy of a node (one kept by its state's key).
 template<TaskKind Kind>
-planning::OwnedNodeBuilderView<Kind> owned_initial_node(planning::StateRepository<Kind>& repository)
+planning::OwnedUnextendedNodeBuilderView<Kind> owned_initial_node(planning::StateRepository<Kind>& repository)
 { return repository.initial_node(); }
 
 /// The initial node of `repository`, kept by its state's key, with metric `metric` (a search's start node).
 template<TaskKind Kind>
-planning::OwnedNodeBuilderView<Kind> packed_initial_node(planning::StateRepository<Kind>& repository, ygg::float_t metric)
+planning::OwnedUnextendedNodeBuilderView<Kind> packed_initial_node(planning::StateRepository<Kind>& repository, ygg::float_t metric)
 {
     const auto initial = owned_initial_node(repository);
     // Its total-cost the metric (a task without one), so that its successors' metrics continue it.
@@ -631,39 +633,40 @@ planning::OwnedNodeBuilderView<Kind> packed_initial_node(planning::StateReposito
 /// A node of `state` (any view of it: registered or not) with metric `metric`: the state copied into a builder of its
 /// repository's pool, its index as it is.
 template<TaskKind Kind>
-planning::OwnedNodeBuilderView<Kind> node_of_state(const std::type_identity_t<planning::UnextendedStateBuilderView<Kind>>& state, ygg::float_t metric)
+planning::OwnedUnextendedNodeBuilderView<Kind> node_of_state(const std::type_identity_t<planning::UnextendedStateBuilderView<Kind>>& state, ygg::float_t metric)
 {
     auto builder = state.context().state_builder();
     builder->assign(state);
-    return urd::resolve(planning::NodeBuilder<Kind> { .state = std::move(builder), .metric = metric, .total_cost = metric, .total_time = 0 }, state.context());
+    return urd::resolve(planning::UnextendedNodeBuilder<Kind> { .state = std::move(builder), .metric = metric, .total_cost = metric, .total_time = 0 },
+                        state.context());
 }
 
 /// A node kept by its state's key, its state built: the registered state's builder from its repository, its metric and
 /// accumulators as they are.
 template<TaskKind Kind>
-planning::OwnedNodeBuilderView<Kind> unpacked(const planning::OwnedNodeBuilderView<Kind>& node)
+planning::OwnedUnextendedNodeBuilderView<Kind> unpacked(const planning::OwnedUnextendedNodeBuilderView<Kind>& node)
 { return urd::resolve(planning::built_node<Kind>(node), node.context()); }
 
 /// A node of `repository` (one kept by its state's key) owned on its own, its state built from the repository (unpacked).
 template<TaskKind Kind>
-planning::OwnedNodeBuilderView<Kind> owned_node(const planning::StateRepository<Kind>& repository, const planning::NodeBuilder<Kind>& node)
-{ return unpacked<Kind>(planning::OwnedNodeBuilderView<Kind>(node, &repository)); }
+planning::OwnedUnextendedNodeBuilderView<Kind> owned_node(const planning::StateRepository<Kind>& repository, const planning::UnextendedNodeBuilder<Kind>& node)
+{ return unpacked<Kind>(planning::OwnedUnextendedNodeBuilderView<Kind>(node, &repository)); }
 
 /// A node of a builder kept apart from it by its state's key (keyed_node: a start or goal node a search takes or reports).
 template<TaskKind Kind>
-planning::OwnedNodeBuilderView<Kind> packed(const std::type_identity_t<planning::NodeBuilderView<Kind>>& node)
+planning::OwnedUnextendedNodeBuilderView<Kind> packed(const std::type_identity_t<planning::UnextendedNodeBuilderView<Kind>>& node)
 { return urd::resolve(planning::keyed_node<Kind>(node), node.context()); }
 
 /// A node a holder holds built (a successor's, a plan's), kept likewise.
 template<TaskKind Kind, typename... Vs>
-planning::OwnedNodeBuilderView<Kind> packed(const urd::child_view<planning::Node<Kind>, Vs...>& node)
+planning::OwnedUnextendedNodeBuilderView<Kind> packed(const urd::child_view<planning::UnextendedNode<Kind>, Vs...>& node)
 { return packed<Kind>(urd::built_view(node)); }
 
 /// The plan from `start` through the successors `steps` (labeled_successor), each copied into a builder of `start`'s
 /// repository's pool.
 template<TaskKind Kind>
 planning::OwnedPlanBuilderView<tyr::DeterministicTag, Kind>
-make_plan(const std::type_identity_t<planning::NodeBuilderView<Kind>>& start,
+make_plan(const std::type_identity_t<planning::UnextendedNodeBuilderView<Kind>>& start,
           std::initializer_list<planning::OwnedSuccessorBuilderView<tyr::DeterministicTag, Kind>> steps)
 {
     const auto& repository = start.context();

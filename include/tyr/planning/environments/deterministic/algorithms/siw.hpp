@@ -23,7 +23,7 @@ template<TaskKind Kind>
 struct Options
 {
     /// Optional initial node for the first serialized IW subsearch; when a subsearch runs, it must belong to the underlying solver's task.
-    std::optional<OwnedNodeBuilderView<Kind>> start_node = std::nullopt;
+    std::optional<OwnedUnextendedNodeBuilderView<Kind>> start_node = std::nullopt;
     EventHandlerPtr<Kind> event_handler = nullptr;
     GoalStrategyPtr<Kind> subgoal_strategy = nullptr;
     GoalStrategyPtr<Kind> goal_strategy = nullptr;
@@ -57,7 +57,7 @@ public:
     /// Whether its searches run over several processes.
     [[nodiscard]] bool is_distributed() const noexcept { return m_iw_solver.is_distributed(); }
 
-    OwnedNodeBuilderView<Kind> normalize_start_node(std::optional<OwnedNodeBuilderView<Kind>> start_node)
+    OwnedUnextendedNodeBuilderView<Kind> normalize_start_node(std::optional<OwnedUnextendedNodeBuilderView<Kind>> start_node)
     {
         if (!start_node)
             start_node = m_options.start_node;

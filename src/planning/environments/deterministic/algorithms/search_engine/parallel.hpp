@@ -294,7 +294,7 @@ public:
     template<typename Engine, typename WorkerData>
     AcceptanceResult route(Engine& engine,
                            WorkerData& sender,
-                           const NodeBuilderView<Kind>& source,
+                           const UnextendedNodeBuilderView<Kind>& source,
                            BuilderPtr target,
                            ygg::float_t metric,
                            const Accumulators& accumulators,
@@ -316,7 +316,7 @@ public:
         auto& receiver = engine.worker(prepared.owner);
         prepared.node.metric = g_value;
         // The source and the label stay with the sender: it reports the transition, the owner what becomes of the successor.
-        engine.emit_generated(sender, source, action, NodeBuilderView<Kind>(&prepared.node, &repository));
+        engine.emit_generated(sender, source, action, UnextendedNodeBuilderView<Kind>(&prepared.node, &repository));
         const auto& state = *std::get<UnextendedStateBuilderHandle<Kind>>(prepared.node.state);
         auto pending = PendingDelivery { { keyed_node<Kind>(state.index, g_value, accumulators), std::move(metadata) }, state.delta };
 
@@ -595,7 +595,7 @@ private:
     template<typename Engine, typename WorkerData, typename PreparedTarget>
     AcceptanceResult deliver_remote(Engine& engine,
                                     WorkerData& sender,
-                                    const NodeBuilderView<Kind>& source,
+                                    const UnextendedNodeBuilderView<Kind>& source,
                                     const TransitionLabel<Kind>& action,
                                     PreparedTarget& prepared,
                                     ygg::float_t g_value,
@@ -606,7 +606,7 @@ private:
         sender.statistics.increment_num_generated_candidates(true);
         prepared.node.metric = g_value;
         // ponytail: reported before its owner registers it, which can find it cannot happen.
-        engine.emit_generated(sender, source, action, NodeBuilderView<Kind>(&prepared.node, &repository));
+        engine.emit_generated(sender, source, action, UnextendedNodeBuilderView<Kind>(&prepared.node, &repository));
         if (!running())
             return AcceptanceResult::TERMINAL;
 

@@ -100,7 +100,7 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
             ground.deterministic.Environment(generator, repository, evaluator), ground.deterministic.brfs.Options()
         )
         state_type = ground.UnextendedStateBuilderView
-        node_type = ground.NodeBuilderView
+        node_type = ground.UnextendedNodeBuilderView
     else:
         repository = lifted.StateRepository(task)
         evaluator = lifted.AxiomEvaluator(task)
@@ -109,7 +109,7 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
             lifted.deterministic.Environment(generator, repository, evaluator), lifted.deterministic.brfs.Options()
         )
         state_type = lifted.UnextendedStateBuilderView
-        node_type = lifted.NodeBuilderView
+        node_type = lifted.UnextendedNodeBuilderView
     assert result.status == SearchStatus.SOLVED
     plan = result.plan
     assert plan is not None

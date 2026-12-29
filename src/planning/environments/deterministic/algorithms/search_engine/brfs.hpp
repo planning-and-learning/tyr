@@ -125,7 +125,7 @@ public:
 
     template<typename EvaluateUnlocked, typename ImproveBestH, typename EmitEvent, typename FinishPriorityLayer>
     ExpansionResult prepare_expansion(const PoppedEntry& entry,
-                                      const NodeBuilderView<Kind>& node,
+                                      const UnextendedNodeBuilderView<Kind>& node,
                                       const ExtendedStateBuilderView<Kind>& /*state*/,
                                       SearchNode& search_node,
                                       Statistics& statistics,
@@ -142,14 +142,14 @@ public:
     }
 
     static SuccessorMetadata
-    make_successor_metadata(urd::index<Worker> worker, const NodeBuilderView<Kind>& node, const TransitionLabel<Kind>&, formalism::Builder&)
+    make_successor_metadata(urd::index<Worker> worker, const UnextendedNodeBuilderView<Kind>& node, const TransitionLabel<Kind>&, formalism::Builder&)
     { return SuccessorMetadata { WorkerStateIndex<Kind> { worker, node.state().index() }, node.metric() }; }
 
     template<typename Engine, typename WorkerData, typename EvaluateHeuristic, typename EmitTransition>
     AcceptanceResult accept_successor(Engine& engine,
                                       WorkerData& worker,
                                       const DeliveryT<Engine>& delivery,
-                                      const NodeBuilderView<Kind>& successor_node,
+                                      const UnextendedNodeBuilderView<Kind>& successor_node,
                                       const StateDelta& delta,
                                       SearchNode& successor_search_node,
                                       bool is_new,
@@ -170,7 +170,7 @@ public:
     static constexpr bool synchronize_priority_layers(const Options& options) noexcept { return ModePolicy::synchronize_priority_layers(options); }
 
     template<typename Handler>
-    static void on_start_search(Handler& handler, const NodeBuilderView<Kind>& node, ygg::float_t)
+    static void on_start_search(Handler& handler, const UnextendedNodeBuilderView<Kind>& node, ygg::float_t)
     { handler.on_start_search(node); }
 
     template<typename Handler>

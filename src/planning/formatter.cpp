@@ -53,7 +53,7 @@
 #include "tyr/planning/environments/successors/outcome_node_view.hpp"
 #include "tyr/planning/environments/successors/successor_builder.hpp"
 #include "tyr/planning/environments/successors/successor_view.hpp"
-#include "tyr/planning/nodes/node_builder.hpp"
+#include "tyr/planning/nodes/unextended_node_builder.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/states/storages/ground/state_layout.hpp"

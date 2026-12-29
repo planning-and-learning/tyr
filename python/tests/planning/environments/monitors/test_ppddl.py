@@ -77,7 +77,7 @@ def test_a_probabilistic_initial_state_is_the_initial_distribution(module: Modul
         round(heads * face, 6) for heads in (0.6, 0.4) for face in (0.2, 0.3, 0.5)
     )
     stored = environment.state_repository().insert(initial)
-    assert len(stored.view(environment.state_repository()).outcomes()) == 6
+    assert len(stored.outcomes()) == 6
     with pytest.raises(ValueError, match="deterministic"):
         module.deterministic.Environment(*_services(module, task))
 

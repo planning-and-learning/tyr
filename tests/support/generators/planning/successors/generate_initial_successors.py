@@ -81,7 +81,7 @@ def register_tables(module: ModuleType, dictionaries: Dictionaries) -> None:
     dictionaries.register_table(module.general.OutcomeNodeBuilderView, "outcomes", "O")
     dictionaries.register_table(module.nondeterministic.OutcomeNodeBuilderView, "nondeterministic_outcomes", "U")
     dictionaries.register_table(module.probabilistic.OutcomeNodeBuilderView, "probabilistic_outcomes", "V")
-    dictionaries.register_table(module.NodeBuilderView, "nodes", "N")
+    dictionaries.register_table(module.UnextendedNodeBuilderView, "nodes", "N")
     # A state and its storages, built (as the generator writes them).
     dictionaries.register_table(module.UnextendedStateBuilderView, "states", "s")
     dictionaries.register_table(module.FactStorageBuilderView, "fact_storages", "F")

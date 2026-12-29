@@ -9,7 +9,6 @@
 #include <nanobind/nanobind.h>
 #include <nanobind/stl/shared_ptr.h>
 #include <nanobind/trampoline.h>
-#include <optional>
 #include <string>
 #include <tyr/planning/declarations.hpp>
 #include <tyr/planning/states/unextended_state_view.hpp>
@@ -36,7 +35,9 @@ public:
     bool is_dynamic_goal_satisfied(const ExtendedStateBuilderView<Kind>& seed_state, const ExtendedStateBuilderView<Kind>& state) override
     { NB_OVERRIDE_PURE(is_dynamic_goal_satisfied, seed_state, state); }
 
-    std::optional<bool> is_unextended_goal_satisfied(const UnextendedStateBuilderView<Kind>& seed_state, const UnextendedStateBuilderView<Kind>& state) override
+    [[nodiscard]] bool reads_derived_atoms() const override { NB_OVERRIDE(reads_derived_atoms); }
+
+    bool is_unextended_goal_satisfied(const UnextendedStateBuilderView<Kind>& seed_state, const UnextendedStateBuilderView<Kind>& state) override
     { NB_OVERRIDE(is_unextended_goal_satisfied, seed_state, state); }
 };
 
@@ -56,12 +57,15 @@ void bind_goal_strategy(nb::module_& m, const std::string& name)
              "state"_a,
              "Of extended states (AxiomEvaluator.extend). A search calls it with views it owns, valid during the call: keep the state of one "
              "by copying it (state.unextended().clone()).")
+        .def("reads_derived_atoms",
+             &T::reads_derived_atoms,
+             "Whether the goal reads derived atoms (True by default), the same for every state: a search asks once. One that does not is tested "
+             "by is_unextended_goal_satisfied, without evaluating the axioms.")
         .def("is_unextended_goal_satisfied",
              &T::is_unextended_goal_satisfied,
              "seed_state"_a,
              "state"_a,
-             "As is_dynamic_goal_satisfied, before `state` is extended: None (the default) where the goal reads derived atoms. A search tests "
-             "the states it generates by it, and extends only those it cannot tell.");
+             "As is_dynamic_goal_satisfied, of states not extended: for a goal that does not read derived atoms only.");
 }
 
 template<TaskKind Kind>

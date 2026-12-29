@@ -24,7 +24,7 @@
 #include <tyr/planning/environments/successors/environment.hpp>
 #include <tyr/planning/environments/successors/successor_view.hpp>
 #include <tyr/planning/environments/successors/successors.hpp>
-#include <tyr/planning/nodes/node_view.hpp>
+#include <tyr/planning/nodes/unextended_node_view.hpp>
 #include <tyr/planning/states/state_repository.hpp>
 #include <tyr/planning/successors/successor_generator.hpp>
 #include <tyr/planning/successors/transition_view.hpp>
@@ -33,10 +33,21 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
+#include <variant>
 #include <yggdrasil/formatting/formatter.hpp>
 
 namespace tyr::planning
 {
+
+/// `visit` of `node`, as the view C++ enumerates its transitions from: extended already, or not.
+template<TaskKind Kind, typename Visit>
+auto visit_source(const SourceForm<Kind>& node, const Visit& visit)
+{
+    if (const auto* extended = std::get_if<ExtendedNodeBuilderView<Kind>>(&node))
+        return visit(*extended);
+    const auto unextended = urd::unpacked(std::get<NodeForm<Kind>>(node));
+    return visit(UnextendedNodeBuilderView<Kind>(unextended));
+}
 
 /// The options of an enumeration from Python's keywords (SuccessorOptions): the action to keep to, a test each candidate
 /// binding passes first, a callable that arranges the transitions once all are known (given their labels, it returns the
@@ -108,7 +119,8 @@ void bind_nature_environment(nb::module_& m)
         .def("axiom_evaluator", &Env::axiom_evaluator)
         .def(
             "successors",
-            [](Env& self, const NodeForm<Kind>& node, bool insert) { return self.successors(urd::unpacked(node), insert); },
+            [](Env& self, const SourceForm<Kind>& node, bool insert)
+            { return visit_source<Kind>(node, [&](const auto& from) { return self.successors(from, insert); }); },
             "node"_a,
             "insert"_a = true,
             "Every step at once: the successors of the transitions that can happen; "
@@ -116,22 +128,21 @@ void bind_nature_environment(nb::module_& m)
         .def(
             "for_each_successor",
             [](Env& self,
-               const NodeForm<Kind>& node,
+               const SourceForm<Kind>& node,
                const nb::typed<nb::callable, std::optional<bool>(S&)>& visit,
                std::optional<formalism::ActionVariantView<LiftedTag>> action,
                const std::optional<nb::typed<nb::callable, bool(ActionBindingView<Kind>)>>& accept,
                const std::optional<nb::typed<nb::callable, urd::Sequence<std::size_t>(urd::Sequence<TransitionLabel<Kind>>)>>& arrange,
                const std::optional<nb::typed<nb::callable, bool()>>& stop)
             {
-                return self.for_each_successor(
-                    urd::unpacked(node),
-                    [&](S& successor)
-                    {
-                        // Kept alive with the environment (its services), which a value read from it, kept past the call, needs.
-                        const auto result = visit(nb::cast(&successor, nb::rv_policy::reference_internal, nb::find(&self)));
-                        return result.is_none() || nb::cast<bool>(result);
-                    },
-                    options_of<Kind>(action, accept, arrange, stop));
+                const auto callback = [&](S& successor)
+                {
+                    // Kept alive with the environment (its services), which a value read from it, kept past the call, needs.
+                    const auto result = visit(nb::cast(&successor, nb::rv_policy::reference_internal, nb::find(&self)));
+                    return result.is_none() || nb::cast<bool>(result);
+                };
+                const auto options = options_of<Kind>(action, accept, arrange, stop);
+                return visit_source<Kind>(node, [&](const auto& from) { return self.for_each_successor(from, callback, options); });
             },
             "node"_a,
             "visit"_a,
@@ -140,7 +151,8 @@ void bind_nature_environment(nb::module_& m)
             "arrange"_a = nb::none(),
             "stop"_a = nb::none(),
             "Calls `visit` with each successor (the enumeration's builder, reused: valid during the call). A `visit` that "
-            "returns None continues; one that returns False stops.")
+            "returns None continues; one that returns False stops. "
+            "The axioms are evaluated in a node's state unless it is given extended already (AxiomEvaluator.extend).")
         .def(
             "successor",
             [](Env& self, const NodeForm<Kind>& node, const TransitionLabel<Kind>& transition) { return self.successor(urd::unpacked(node), transition); },
@@ -189,7 +201,8 @@ void bind_general_environment(nb::module_& m)
         .def("axiom_evaluator", &Env::axiom_evaluator)
         .def(
             "successors",
-            [](Env& self, const NodeForm<Kind>& node, bool insert) { return self.successors(urd::unpacked(node), insert); },
+            [](Env& self, const SourceForm<Kind>& node, bool insert)
+            { return visit_source<Kind>(node, [&](const auto& from) { return self.successors(from, insert); }); },
             "node"_a,
             "insert"_a = true,
             nb::keep_alive<0, 1>(),
@@ -198,21 +211,20 @@ void bind_general_environment(nb::module_& m)
         .def(
             "for_each_successor",
             [](Env& self,
-               const NodeForm<Kind>& node,
+               const SourceForm<Kind>& node,
                const nb::typed<nb::callable, std::optional<bool>(GeneralSuccessorRef<Kind>)>& visit,
                std::optional<formalism::ActionVariantView<LiftedTag>> action,
                const std::optional<nb::typed<nb::callable, bool(ActionBindingView<Kind>)>>& accept,
                const std::optional<nb::typed<nb::callable, bool()>>& stop)
             {
-                return self.for_each_successor(
-                    urd::unpacked(node),
-                    [&](auto& successor)
-                    {
-                        // Kept alive with the environment (its services), which a value read from it, kept past the call, needs.
-                        const auto result = visit(nb::cast(&successor, nb::rv_policy::reference_internal, nb::find(&self)));
-                        return result.is_none() || nb::cast<bool>(result);
-                    },
-                    filter_of<Kind>(action, accept, stop));
+                const auto callback = [&](auto& successor)
+                {
+                    // Kept alive with the environment (its services), which a value read from it, kept past the call, needs.
+                    const auto result = visit(nb::cast(&successor, nb::rv_policy::reference_internal, nb::find(&self)));
+                    return result.is_none() || nb::cast<bool>(result);
+                };
+                const auto options = filter_of<Kind>(action, accept, stop);
+                return visit_source<Kind>(node, [&](const auto& from) { return self.for_each_successor(from, callback, options); });
             },
             "node"_a,
             "visit"_a,
@@ -220,7 +232,8 @@ void bind_general_environment(nb::module_& m)
             "accept"_a = nb::none(),
             "stop"_a = nb::none(),
             "Calls `visit` with each successor as the builder of its kind (the enumeration's, reused: valid during the call). A "
-            "`visit` that returns None continues; one that returns False stops.")
+            "`visit` that returns None continues; one that returns False stops. "
+            "The axioms are evaluated in a node's state unless it is given extended already (AxiomEvaluator.extend).")
         .def(
             "successor",
             [](Env& self, const NodeForm<Kind>& node, const TransitionLabel<Kind>& transition) { return self.successor(urd::unpacked(node), transition); },

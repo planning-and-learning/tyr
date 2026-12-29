@@ -20,7 +20,7 @@
 #include "tyr/formalism/planning/timed_literal_view.hpp"
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/planning/accumulators.hpp"
-#include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/nodes/unextended_node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_symbol_repository.hpp"
 #include "tyr/planning/states/temporal_network_builder.hpp"
@@ -282,7 +282,7 @@ private:
 /// over-all part fails). The total-time the successor accumulates is the makespan. Written into `out`.
 template<TaskKind Kind, typename Workspace, typename Monitor, typename Recording, typename Out>
 void timed_literal_transition(Workspace& workspace,
-                              const NodeBuilderView<Kind>& node,
+                              const UnextendedNodeBuilderView<Kind>& node,
                               const StateRepository<Kind>& repository,
                               Monitor monitor,
                               Recording& recording,

@@ -20,7 +20,7 @@ Two types say which states have derived atoms, so that the compiler checks it:
 
 | Unextended | Extended |
 |---|---|
-| state repository, nodes, plans, search spaces | successor generation from a state |
+| state repository, plans, search spaces | successor generation from a node |
 | duplicate detection, `StateDelta`, novelty | heuristics |
 | metric (it reads numeric values only) | goals and conditions over derived atoms |
 | parallel search's messages and state routing | over-all conditions of a temporal task |
@@ -34,8 +34,10 @@ Two types say which states have derived atoms, so that the compiler checks it:
 - **Extending does not copy.** An extended state shares the unextended one and owns a pooled builder of derived atoms.
 - **Derived atoms are not kept.** Who needs them again extends again. No map from states to derived atoms: that would be a
   cache.
-- **Successor generation gets the extended state** from its caller: the generator has no axiom evaluator. `Environment` has
-  all three services and does it for its callers.
+- **A node is extended like its state.** `ExtendedNode` is an `UnextendedNode` and its state extended, also never stored:
+  `AxiomEvaluator::extend` makes either.
+- **Successor generation gets the extended node** from its caller: the generator has no axiom evaluator. `Environment` has
+  all three services: it takes an extended node, or extends the one it is given.
 - **Goals.** A goal without derived atoms is tested on the unextended state when it is generated. One with derived atoms is
   tested by lazy greedy search when it expands the state, before the heuristic; by the others when they generate it. A* and
   its heuristic share that one extension. A goal strategy says whether it reads derived atoms; the default is yes.

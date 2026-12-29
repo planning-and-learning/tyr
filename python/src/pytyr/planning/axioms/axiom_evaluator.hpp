@@ -33,7 +33,13 @@ void bind_axiom_evaluator(nb::module_& m, const std::string& name)
             [](T& self, const StateForm<Kind>& state) { return self.extend(urd::unpacked(state)); },
             "state"_a,
             nb::keep_alive<0, 2>(),
-            "The state extended by the derived atoms that the axioms give in it.");
+            "The state extended by the derived atoms that the axioms give in it.")
+        .def(
+            "extend",
+            [](T& self, const NodeForm<Kind>& node) { return self.extend(urd::unpacked(node)); },
+            "node"_a,
+            nb::keep_alive<0, 2>(),
+            "The node, its state extended.");
 }
 
 }  // namespace tyr::planning

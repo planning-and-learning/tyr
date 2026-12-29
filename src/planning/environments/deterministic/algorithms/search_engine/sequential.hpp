@@ -154,7 +154,7 @@ public:
     template<typename Engine, typename WorkerData>
     AcceptanceResult route(Engine& engine,
                            WorkerData& worker,
-                           const NodeBuilderView<Kind>& source,
+                           const UnextendedNodeBuilderView<Kind>& source,
                            UnextendedStateBuilderHandle<Kind> target,
                            ygg::float_t metric,
                            const Accumulators& accumulators,
@@ -163,8 +163,10 @@ public:
     {
         if (!detail::register_successor_state(*worker.successor_generator, *worker.state_repository, *worker.axiom_evaluator, *target))
             return AcceptanceResult::DISCARDED;
-        auto node =
-            NodeBuilder<Kind> { .state = std::move(target), .metric = metric, .total_cost = accumulators.total_cost, .total_time = accumulators.total_time };
+        auto node = UnextendedNodeBuilder<Kind> { .state = std::move(target),
+                                                  .metric = metric,
+                                                  .total_cost = accumulators.total_cost,
+                                                  .total_time = accumulators.total_time };
         const auto g_value = compute_successor_g_value(metadata.source_g_value, node.metric, engine.m_options->cost_mode);
         if (!std::isfinite(g_value))
             throw std::runtime_error("find_solution(...): successor path cost is not finite.");
@@ -172,7 +174,7 @@ public:
         worker.statistics.increment_num_generated_candidates(false);
         node.metric = g_value;
         const auto delivery = DeliveryT<Engine> { std::move(node), std::move(metadata) };
-        engine.emit_generated(worker, source, action, NodeBuilderView<Kind>(&delivery.node, worker.state_repository.get()));
+        engine.emit_generated(worker, source, action, UnextendedNodeBuilderView<Kind>(&delivery.node, worker.state_repository.get()));
         return engine.accept_successor(
             worker,
             delivery,
