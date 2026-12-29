@@ -17,7 +17,7 @@ template<TaskKind Kind>
 struct WorkerStateIndex
 {
     urd::index<Worker> worker;
-    urd::index<State<Kind>> state;
+    urd::index<UnextendedState<Kind>> state;
 
     [[nodiscard]] bool is_max() const noexcept { return worker.is_none() && state.is_none(); }
 

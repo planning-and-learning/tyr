@@ -24,9 +24,9 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/programs/lifted/action.hpp"
-#include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
+#include "tyr/planning/states/unextended_state_builder.hpp"
 #include "tyr/planning/successors/applicability_lifted.hpp"
 #include "tyr/planning/successors/firing.hpp"
 #include "tyr/planning/successors/ground/match_tree/match_tree.hpp"
@@ -57,7 +57,7 @@ namespace tyr::planning
 namespace
 {
 using Source = NodeBuilderView<LiftedTag>;
-using Builder = StateBuilder<LiftedTag>;
+using Builder = UnextendedStateBuilder<LiftedTag>;
 using Bindings = urd::Sequence<formalism::ActionRowView>;
 using BindingData = urd::builder<ygg::Row<formalism::ActionVariant<LiftedTag>>, formalism::Repository>;
 }
@@ -234,19 +234,20 @@ struct SuccessorGenerator<LiftedTag>::Impl
 
     /// Computes into `evaluation` the facts of the node's state: with the filter's action's schema program, or with the
     /// full program for all actions (SuccessorGenerator::applicable_actions; they are read through its handle).
-    void evaluate(Evaluation& evaluation, const Source& node, const ActionBindingFilter<LiftedTag>& filter);
+    void evaluate(Evaluation& evaluation, const Source& node, const State& state, const ActionBindingFilter<LiftedTag>& filter);
 
     /// `evaluation` the one transitions read.
     void select(Evaluation& evaluation) { evaluator.current = &evaluation; }
 
     /// Whether the condition of `binding`'s action holds in `node`'s state.
-    bool condition_holds(const Source& node, ActionBindingView<LiftedTag> binding);
+    bool condition_holds(const Source& node, const State& state, ActionBindingView<LiftedTag> binding);
 
     /// Calls `callback` with each applicable binding (a builder drawn per enumeration) of the evaluated facts: of the
     /// action, or of all actions.
     template<typename Accept, typename Callback, typename Stop>
     bool for_each_applicable_action_binding(Evaluation& evaluation,
                                             const Source& node,
+                                            const State& state,
                                             std::optional<formalism::ActionVariantView<LiftedTag>> action,
                                             Accept accept,
                                             Callback callback,
@@ -256,6 +257,7 @@ struct SuccessorGenerator<LiftedTag>::Impl
 
     bool for_each_applicable_action_binding(Evaluation& evaluation,
                                             const Source& node,
+                                            const State& state,
                                             const ActionBindingFilter<LiftedTag>& filter,
                                             const std::function<bool(ActionBindingView<LiftedTag>)>& callback);
 
@@ -302,12 +304,11 @@ SuccessorGenerator<LiftedTag>::Impl::Evaluator::Evaluator(const Definition& defi
                                                     datalog::create_schedulers(schema.strata, schema.listeners, schema.program.context(), schema.program) });
 }
 
-void SuccessorGenerator<LiftedTag>::Impl::evaluate(Evaluation& evaluation, const Source& node, const ActionBindingFilter<LiftedTag>& filter)
+void SuccessorGenerator<LiftedTag>::Impl::evaluate(Evaluation& evaluation, const Source& node, const State& state, const ActionBindingFilter<LiftedTag>& filter)
 {
     validate_task<LiftedTag>(*this, node);
     auto* schema = filter.action ? &schema_evaluator(*filter.action) : nullptr;
-    const auto source_state = node.state().unpack();
-    const auto state_context = state_context_of(node, source_state);
+    const auto state_context = state_context_of(node, state);
     auto& workspace = evaluation.workspace;
     workspace.reset_evaluation();
 
@@ -321,10 +322,9 @@ void SuccessorGenerator<LiftedTag>::Impl::evaluate(Evaluation& evaluation, const
         datalog::ProgramExecutionContext<LiftedTag>::from_reset_workspace(workspace, schema ? schema->schedulers : evaluation.schedulers));
 }
 
-bool SuccessorGenerator<LiftedTag>::Impl::condition_holds(const Source& node, ActionBindingView<LiftedTag> binding)
+bool SuccessorGenerator<LiftedTag>::Impl::condition_holds(const Source& node, const State& state, ActionBindingView<LiftedTag> binding)
 {
-    const auto source_state = node.state().unpack();
-    const auto state_context = state_context_of(node, source_state);
+    const auto state_context = state_context_of(node, state);
     formalism::bind(evaluator.monitor_grounder, binding.get<urd::index<formalism::Object>>());
     return is_applicable(formalism::condition_of(formalism::action_of(binding)),
                          ApplicabilityContext { state_context, evaluator.monitor_grounder, *definition->task->fdr_context() });
@@ -333,6 +333,7 @@ bool SuccessorGenerator<LiftedTag>::Impl::condition_holds(const Source& node, Ac
 template<typename Accept, typename Callback, typename Stop>
 bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(Evaluation& evaluation,
                                                                              [[maybe_unused]] const Source& node,
+                                                                             [[maybe_unused]] const State& state,
                                                                              std::optional<formalism::ActionVariantView<LiftedTag>> action,
                                                                              Accept accept,
                                                                              Callback callback,
@@ -368,7 +369,7 @@ bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(Eva
             if (!accept(scratch_binding))
                 continue;
 
-            assert(condition_holds(node, urd::resolve(scratch_binding, *definition->task->repository()))
+            assert(condition_holds(node, state, urd::resolve(scratch_binding, *definition->task->repository()))
                    && "ApplicableActionProgram emitted an action binding whose condition is not satisfied.");
             if (!callback(scratch_binding))
                 return false;
@@ -392,6 +393,7 @@ std::optional<ActionBindingStatus> SuccessorGenerator<LiftedTag>::Impl::admit(fo
 
 bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(Evaluation& evaluation,
                                                                              const Source& node,
+                                                                             const State& state,
                                                                              const ActionBindingFilter<LiftedTag>& filter,
                                                                              const std::function<bool(ActionBindingView<LiftedTag>)>& callback)
 {
@@ -399,6 +401,7 @@ bool SuccessorGenerator<LiftedTag>::Impl::for_each_applicable_action_binding(Eva
     return for_each_applicable_action_binding(
         evaluation,
         node,
+        state,
         filter.action,
         [&](auto& binding) { return !filter.accept || filter.accept(urd::resolve(binding, repository)); },
         [&](auto& binding) { return callback(urd::resolve(binding, repository)); },
@@ -470,7 +473,7 @@ struct TransitionPolicy<LiftedTag, Impl>
                                         formalism::Binder<LiftedTag> binder,
                                         formalism::ActionVariantView<LiftedTag> /*action*/,
                                         const MappingConditionalEffect& effect,
-                                        const StateContext<LiftedTag>& /*state*/,
+                                        const ExtendedStateContext<LiftedTag>& /*state*/,
                                         Apply apply)
     { impl.for_each_firing_binding(*impl.evaluator.current, binder, effect, apply); }
 
@@ -529,6 +532,7 @@ SuccessorGenerator<LiftedTag>::generate_successor<NondeterministicTag, formalism
                                                                                                         const StateRepository<LiftedTag>& repository,
                                                                                                         SuccessorBuilder<NondeterministicTag, LiftedTag>& out);
 template void SuccessorGenerator<LiftedTag>::generate_end_successor<NondeterministicTag>(const Source& node,
+                                                                                         const State& state,
                                                                                          std::uint32_t open,
                                                                                          const StateRepository<LiftedTag>& repository,
                                                                                          SuccessorBuilder<NondeterministicTag, LiftedTag>& out);
@@ -545,6 +549,7 @@ SuccessorGenerator<LiftedTag>::generate_successor<ProbabilisticTag, formalism::A
                                                                                                      const StateRepository<LiftedTag>& repository,
                                                                                                      SuccessorBuilder<ProbabilisticTag, LiftedTag>& out);
 template void SuccessorGenerator<LiftedTag>::generate_end_successor<ProbabilisticTag>(const Source& node,
+                                                                                      const State& state,
                                                                                       std::uint32_t open,
                                                                                       const StateRepository<LiftedTag>& repository,
                                                                                       SuccessorBuilder<ProbabilisticTag, LiftedTag>& out);
@@ -560,6 +565,7 @@ template void SuccessorGenerator<LiftedTag>::generate_successor<GeneralTag, form
                                                                                                              const StateRepository<LiftedTag>& repository,
                                                                                                              SuccessorBuilder<GeneralTag, LiftedTag>& out);
 template void SuccessorGenerator<LiftedTag>::generate_end_successor<GeneralTag>(const Source& node,
+                                                                                const State& state,
                                                                                 std::uint32_t open,
                                                                                 const StateRepository<LiftedTag>& repository,
                                                                                 SuccessorBuilder<GeneralTag, LiftedTag>& out);

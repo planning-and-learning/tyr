@@ -20,13 +20,13 @@ struct ParentStatePolicy;
 template<TaskKind Kind>
 struct ParentStatePolicy<Kind, SequentialSearch>
 {
-    using Type = urd::index<State<Kind>>;
+    using Type = urd::index<UnextendedState<Kind>>;
 
     static constexpr Type no_parent() noexcept { return Type(); }
 
     static constexpr Type make_parent(WorkerStateIndex<Kind> parent) noexcept { return parent.state; }
 
-    static ygg::float_t evaluate(Heuristic<Kind>& heuristic, Type parent, const StateBuilderView<Kind>& state)
+    static ygg::float_t evaluate(Heuristic<Kind>& heuristic, Type parent, const ExtendedStateBuilderView<Kind>& state)
     { return parent.is_none() ? heuristic.evaluate(state) : heuristic.evaluate_from(urd::resolve(parent, state.context()), state); }
 };
 
@@ -35,11 +35,11 @@ struct ParentStatePolicy<Kind, ParallelSearch>
 {
     using Type = WorkerStateIndex<Kind>;
 
-    static constexpr Type no_parent() noexcept { return Type { urd::index<Worker>(), urd::index<State<Kind>>() }; }
+    static constexpr Type no_parent() noexcept { return Type { urd::index<Worker>(), urd::index<UnextendedState<Kind>>() }; }
 
     static constexpr Type make_parent(WorkerStateIndex<Kind> parent) noexcept { return parent; }
 
-    static ygg::float_t evaluate(Heuristic<Kind>& heuristic, Type /*parent*/, const StateBuilderView<Kind>& state) { return heuristic.evaluate(state); }
+    static ygg::float_t evaluate(Heuristic<Kind>& heuristic, Type /*parent*/, const ExtendedStateBuilderView<Kind>& state) { return heuristic.evaluate(state); }
 };
 
 }

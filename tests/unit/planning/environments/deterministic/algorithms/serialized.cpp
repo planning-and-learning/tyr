@@ -93,14 +93,16 @@ public:
         return true;
     }
 
-    bool is_dynamic_goal_satisfied(const tyr::planning::StateBuilderView<GroundTag>&, const tyr::planning::StateBuilderView<GroundTag>&) override
+    bool is_dynamic_goal_satisfied(const tyr::planning::ExtendedStateBuilderView<GroundTag>&,
+                                   const tyr::planning::ExtendedStateBuilderView<GroundTag>&) override
     { return false; }
 };
 
 class SatisfiedGoalStrategy : public NeverSatisfiedGoalStrategy
 {
 public:
-    bool is_dynamic_goal_satisfied(const tyr::planning::StateBuilderView<GroundTag>&, const tyr::planning::StateBuilderView<GroundTag>&) override
+    bool is_dynamic_goal_satisfied(const tyr::planning::ExtendedStateBuilderView<GroundTag>&,
+                                   const tyr::planning::ExtendedStateBuilderView<GroundTag>&) override
     { return true; }
 };
 
@@ -115,7 +117,7 @@ class TrackingGoalStrategy : public NeverSatisfiedGoalStrategy
 public:
     size_t num_static_calls = 0;
     urd::Sequence<const tyr::planning::StateRepository<GroundTag>*> seed_repositories;
-    urd::Sequence<urd::index<tyr::planning::State<GroundTag>>> seed_indices;
+    urd::Sequence<urd::index<tyr::planning::UnextendedState<GroundTag>>> seed_indices;
 
     bool is_static_goal_satisfied(const tyr::planning::Task<GroundTag>&) override
     {
@@ -123,10 +125,11 @@ public:
         return true;
     }
 
-    bool is_dynamic_goal_satisfied(const tyr::planning::StateBuilderView<GroundTag>& seed_state, const tyr::planning::StateBuilderView<GroundTag>&) override
+    bool is_dynamic_goal_satisfied(const tyr::planning::ExtendedStateBuilderView<GroundTag>& seed_state,
+                                   const tyr::planning::ExtendedStateBuilderView<GroundTag>&) override
     {
         seed_repositories.push_back(&seed_state.context());
-        seed_indices.push_back(seed_state.pack().index());
+        seed_indices.push_back(seed_state.unextended().pack().index());
         return false;
     }
 };
@@ -136,9 +139,10 @@ class AlwaysPruningStrategy : public tyr::planning::PruningStrategy<GroundTag>
 public:
     [[nodiscard]] tyr::planning::PruningStrategyPtr<GroundTag> make_worker(urd::index<tyr::planning::Worker>) const override { return nullptr; }
 
-    bool should_prune_state(const tyr::planning::StateBuilderView<GroundTag>&) override { return true; }
+    bool should_prune_state(const tyr::planning::UnextendedStateBuilderView<GroundTag>&) override { return true; }
 
-    bool should_prune_successor_state(const tyr::planning::StateBuilderView<GroundTag>&, const tyr::planning::StateDelta&, bool, bool) override { return true; }
+    bool should_prune_successor_state(const tyr::planning::UnextendedStateBuilderView<GroundTag>&, const tyr::planning::StateDelta&, bool, bool) override
+    { return true; }
 };
 
 /// The results a scripted solver returns in turn (moved in: a result owns its plan).
@@ -161,8 +165,10 @@ struct ScriptedSolver
     };
 
     std::shared_ptr<urd::Queue<tyr::planning::SearchResult<GroundTag>, urd::fifo>> results;
-    std::shared_ptr<tyr::planning::Environment<tyr::DeterministicTag, GroundTag>> environment;
+    std::shared_ptr<tyr::planning::Environment<tyr::DeterministicTag, GroundTag>> own_environment;
     Options own_options;
+
+    [[nodiscard]] const std::shared_ptr<tyr::planning::Environment<tyr::DeterministicTag, GroundTag>>& environment() const noexcept { return own_environment; }
 
     /// Its options, as a solver offers them (serialized::SolverConcept).
     [[nodiscard]] Options& options() noexcept { return own_options; }
@@ -174,7 +180,7 @@ struct ScriptedSolver
     explicit ScriptedSolver(urd::Queue<tyr::planning::SearchResult<GroundTag>, urd::fifo> results_,
                             std::shared_ptr<tyr::planning::Environment<tyr::DeterministicTag, GroundTag>> environment_ = nullptr) :
         results(std::make_shared<urd::Queue<tyr::planning::SearchResult<GroundTag>, urd::fifo>>(std::move(results_))),
-        environment(std::move(environment_))
+        own_environment(std::move(environment_))
     {
     }
 
@@ -182,17 +188,17 @@ struct ScriptedSolver
     {
         if (!start_node)
             start_node = own_options.start_node;
-        if (!environment)
+        if (!own_environment)
             throw std::invalid_argument("ScriptedSolver::normalize_start_node(): context is required.");
-        const auto node = tyr::planning::normalize_start_node(*environment, start_node);
+        const auto node = tyr::planning::normalize_start_node(*own_environment, start_node);
         return urd::resolve(tyr::planning::keyed_node<GroundTag>(urd::resolve(node, state_repository())), state_repository());
     }
 
     [[nodiscard]] tyr::planning::StateRepository<GroundTag>& state_repository() const
     {
-        if (!environment)
+        if (!own_environment)
             throw std::invalid_argument("ScriptedSolver::state_repository(): context is required.");
-        return *environment->state_repository();
+        return *own_environment->state_repository();
     }
 
     tyr::planning::SearchResult<GroundTag> solve()
@@ -405,7 +411,7 @@ TEST(TyrPlanningSerialized, AStarDefaultWorkerEventsRequireTraceVerbosity)
 TEST(TyrPlanningSerialized, BrfsEventHandlerClearsProgressSnapshotsOnSearchStart)
 {
     auto context = create_gripper_context();
-    auto node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
+    auto node = tyr::tests::owned_initial_node(*context.state_repository);
     auto event_handler = tyr::planning::brfs::DefaultEventHandler<GroundTag>(0);
     auto statistics = tyr::planning::Statistics {};
     statistics.increment_num_generated_successors();
@@ -453,7 +459,7 @@ TEST(TyrPlanningSerialized, MetadataFreeSolverReportsResultStatistics)
 TEST(TyrPlanningSerialized, BorrowsNoncopyableReaderAndCopiesEachCustomPayload)
 {
     auto context = create_gripper_context();
-    const auto start = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
+    const auto start = tyr::tests::owned_initial_node(*context.state_repository);
     const auto successors =
         tyr::tests::get_labeled_successor_nodes(*context.successor_generator, start, {}, *context.state_repository, *context.axiom_evaluator);
     const auto successor = std::ranges::find_if(successors, [&](const auto& candidate) { return candidate.node().state() != start.state(); });
@@ -564,7 +570,7 @@ TEST(TyrPlanningSerialized, ZeroSubsearchesUsesDefaultStartAndReturnsExhaustedPa
     options.max_num_subsearches = 0;
 
     const auto result = tyr::planning::serialized::find_solution(solver, options);
-    const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
+    const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository);
 
     ASSERT_EQ(result.status, tyr::planning::SearchStatus::EXHAUSTED);
     ASSERT_TRUE(result.plan);
@@ -621,7 +627,7 @@ TEST(TyrPlanningSerialized, ZeroSubsearchesMaterializesCompatibleForeignStart)
 {
     auto context = create_gripper_context();
     auto foreign = make_worker_context(context);
-    const auto foreign_start = tyr::tests::packed_initial_node(*foreign.state_repository, *foreign.axiom_evaluator, 7);
+    const auto foreign_start = tyr::tests::packed_initial_node(*foreign.state_repository, 7);
     auto solver = tyr::planning::brfs::Solver<GroundTag> {
         tyr::tests::deterministic_environment(context.successor_generator, context.state_repository, context.axiom_evaluator),
         {}
@@ -649,7 +655,7 @@ TEST(TyrPlanningSerialized, RejectsStartFromDifferentTaskBeforeZeroSubsearchShor
         {}
     };
     auto options = tyr::planning::serialized::Options<GroundTag> {};
-    options.start_node = tyr::tests::packed<GroundTag>(tyr::tests::owned_initial_node(*other_context.state_repository, *other_context.axiom_evaluator));
+    options.start_node = tyr::tests::packed<GroundTag>(tyr::tests::owned_initial_node(*other_context.state_repository));
     options.subgoal_strategy = std::make_shared<NeverSatisfiedGoalStrategy>();
     options.goal_strategy = std::make_shared<NeverSatisfiedGoalStrategy>();
     options.max_num_subsearches = 0;
@@ -665,7 +671,7 @@ TEST(TyrPlanningSerialized, RejectsNaNStartMetricBeforeZeroSubsearchShortcut)
         {}
     };
     auto options = tyr::planning::serialized::Options<GroundTag> {};
-    options.start_node = tyr::tests::packed_initial_node(*context.state_repository, *context.axiom_evaluator, std::numeric_limits<ygg::float_t>::quiet_NaN());
+    options.start_node = tyr::tests::packed_initial_node(*context.state_repository, std::numeric_limits<ygg::float_t>::quiet_NaN());
     options.subgoal_strategy = std::make_shared<NeverSatisfiedGoalStrategy>();
     options.goal_strategy = std::make_shared<NeverSatisfiedGoalStrategy>();
     options.max_num_subsearches = 0;
@@ -676,7 +682,7 @@ TEST(TyrPlanningSerialized, RejectsNaNStartMetricBeforeZeroSubsearchShortcut)
 TEST(TyrPlanningSerialized, RejectsNonFiniteSubplanMetrics)
 {
     auto context = create_gripper_context();
-    const auto start = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
+    const auto start = tyr::tests::owned_initial_node(*context.state_repository);
     const auto successors =
         tyr::tests::get_labeled_successor_nodes(*context.successor_generator, start, {}, *context.state_repository, *context.axiom_evaluator);
     ASSERT_FALSE(successors.empty());
@@ -814,7 +820,7 @@ TEST(TyrPlanningSerialized, SiwUsesUnderlyingBrfsBudgetBeforeStartingIw)
 TEST(TyrPlanningSerialized, FinalGoalUsesNormalizedStartAsStableSeed)
 {
     auto context = create_gripper_context();
-    const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
+    const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository);
     const auto successors =
         tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator);
     const auto successor_it = std::ranges::find_if(successors, [&](const auto& successor) { return successor.node().state() != initial_node.state(); });
@@ -829,7 +835,7 @@ TEST(TyrPlanningSerialized, FinalGoalUsesNormalizedStartAsStableSeed)
     auto foreign = make_worker_context(context);
     auto goal_strategy = std::make_shared<TrackingGoalStrategy>();
     auto options = tyr::planning::serialized::Options<GroundTag> {};
-    options.start_node = tyr::tests::packed<GroundTag>(tyr::tests::owned_initial_node(*foreign.state_repository, *foreign.axiom_evaluator));
+    options.start_node = tyr::tests::packed<GroundTag>(tyr::tests::owned_initial_node(*foreign.state_repository));
     options.subgoal_strategy = std::make_shared<NeverSatisfiedGoalStrategy>();
     options.goal_strategy = goal_strategy;
     options.max_num_subsearches = 1;
@@ -907,7 +913,7 @@ TEST(TyrPlanningSerialized, AMetricOfTheStateMatchesDirectAStar)
 TEST(TyrPlanningSerialized, DetectsRepeatedSubgoalState)
 {
     auto context = create_gripper_context();
-    auto start_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
+    auto start_node = tyr::tests::owned_initial_node(*context.state_repository);
     auto successors = tyr::tests::OwnedSuccessorBuilderViewList<GroundTag> {};
     tyr::tests::get_labeled_successor_nodes(*context.successor_generator, start_node, {}, *context.state_repository, *context.axiom_evaluator, successors);
     ASSERT_FALSE(successors.empty());
@@ -984,7 +990,7 @@ TEST(TyrPlanningSerialized, DetectsRepeatedSubgoalState)
 TEST(TyrPlanningSerialized, DetectsCycleUsingCanonicalSubplanStateIdentity)
 {
     auto context = create_gripper_context();
-    const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
+    const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository);
     const auto successors =
         tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator);
     const auto successor_it =
@@ -995,7 +1001,7 @@ TEST(TyrPlanningSerialized, DetectsCycleUsingCanonicalSubplanStateIdentity)
     const auto& successor = *successor_it;
 
     auto foreign = make_worker_context(context);
-    const auto foreign_start = tyr::tests::owned_initial_node(*foreign.state_repository, *foreign.axiom_evaluator);
+    const auto foreign_start = tyr::tests::owned_initial_node(*foreign.state_repository);
     ASSERT_EQ(tyr::tests::built_state(foreign_start).pack().index(), tyr::tests::built_state(initial_node).pack().index());
     ASSERT_NE(&foreign_start.context(), &initial_node.context());
     const auto foreign_successor_state = foreign.state_repository->share(foreign.state_repository->insert(tyr::tests::built_state(successor.node())));

@@ -43,7 +43,7 @@ def test_options_keep_the_start_nodes_repository_alive() -> None:
 
     def options() -> planning.lifted.deterministic.brfs.Options:
         repository = planning.lifted.StateRepository(task)
-        node = repository.initial_node(planning.lifted.AxiomEvaluator(task))
+        node = repository.initial_node()
         return planning.lifted.deterministic.brfs.Options(start_node=node)
 
     environment = planning.lifted.deterministic.Environment(task)
@@ -89,7 +89,7 @@ def test_ctrl_c_ends_a_search(num_workers: int) -> None:
 
         @override
         def is_dynamic_goal_satisfied(
-            self, seed_state: planning.lifted.StateBuilderView, state: planning.lifted.StateBuilderView
+            self, seed_state: planning.lifted.ExtendedStateBuilderView, state: planning.lifted.ExtendedStateBuilderView
         ) -> bool:
             time.sleep(0.05)
             return False

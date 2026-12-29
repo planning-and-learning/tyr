@@ -147,8 +147,8 @@ def _first_successor_label_lifted(task: planning.lifted.Task, *, packed: bool) -
 
 
 def _check_node_equality_and_hash_ground(task: planning.ground.Task) -> None:
-    state_repository, axiom_evaluator, _ = make_components_ground(task)
-    state = state_repository.initial_state(axiom_evaluator)
+    state_repository, _, _ = make_components_ground(task)
+    state = state_repository.initial_state()
 
     first_node = planning.ground.NodeBuilder(state=state.index(), metric=1.0, total_cost=1.0, total_time=0.0).view(
         state_repository
@@ -166,8 +166,8 @@ def _check_node_equality_and_hash_ground(task: planning.ground.Task) -> None:
 
 
 def _check_node_equality_and_hash_lifted(task: planning.lifted.Task) -> None:
-    state_repository, axiom_evaluator, _ = make_components_lifted(task)
-    state = state_repository.initial_state(axiom_evaluator)
+    state_repository, _, _ = make_components_lifted(task)
+    state = state_repository.initial_state()
 
     first_node = planning.lifted.NodeBuilder(state=state.index(), metric=1.0, total_cost=1.0, total_time=0.0).view(
         state_repository

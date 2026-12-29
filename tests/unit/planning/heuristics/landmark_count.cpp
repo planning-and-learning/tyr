@@ -63,11 +63,11 @@ void expect_count_along_random_paths(const std::filesystem::path& domain_file, c
 {
     auto context = create_heuristic_context<Kind>(domain_file, task_file);
     auto heuristic = tyr::planning::LandmarkCountHeuristic<Kind>::create(context.task, positive_normal_form);
-    const auto initial_node = owned_initial_node(*context.state_repository, *context.axiom_evaluator);
-    const auto graph = tyr::planning::compute_fact_landmarks<Kind>(context.task, built_state(initial_node), positive_normal_form);
+    const auto initial_node = owned_initial_node(*context.state_repository);
+    const auto graph = tyr::planning::compute_fact_landmarks<Kind>(context.task, extended_state(initial_node), positive_normal_form);
     if (!graph)
     {
-        EXPECT_EQ(heuristic->evaluate(built_state(initial_node)), std::numeric_limits<ygg::float_t>::infinity());
+        EXPECT_EQ(heuristic->evaluate(extended_state(initial_node)), std::numeric_limits<ygg::float_t>::infinity());
         return;
     }
     const auto goal = goal_literals(context.task->task().goal());
@@ -78,15 +78,15 @@ void expect_count_along_random_paths(const std::filesystem::path& domain_file, c
     {
         auto holds = std::vector<std::vector<bool>> {};
         auto visited = std::set<ygg::uint_t> {};
-        auto parent = std::optional<tyr::planning::StateView<Kind>> {};
+        auto parent = std::optional<tyr::planning::UnextendedStateView<Kind>> {};
         auto nodes = OwnedNodeBuilderViewList<Kind> {};
         nodes.push_back(initial_node);
         while (!nodes.empty() && holds.size() < 20)
         {
             const auto node = nodes[std::uniform_int_distribution<size_t>(0, nodes.size() - 1)(rng)];
-            const auto state = built_state(node);
+            const auto state = context.axiom_evaluator->extend(built_state(node));
             // A state keeps its first path.
-            if (!visited.insert(state.pack().index().value).second)
+            if (!visited.insert(state.unextended().pack().index().value).second)
                 break;
             auto& in_state = holds.emplace_back();
             for (const auto landmark : graph->vertices())
@@ -94,7 +94,7 @@ void expect_count_along_random_paths(const std::filesystem::path& domain_file, c
                     std::visit([&](const auto& literal) { return state.test(literal.atom()) == literal.polarity(); }, graph->vertex_value(landmark)));
             ASSERT_EQ(parent ? heuristic->evaluate_from(*parent, state) : heuristic->evaluate(state), count(*graph, goal, holds))
                 << "walk " << walk << ", step " << holds.size() - 1;
-            parent = state.pack();
+            parent = state.unextended().pack();
             nodes = get_kept_successor_nodes(*context.successor_generator, node, {}, *context.state_repository, *context.axiom_evaluator);
         }
     }
@@ -123,14 +123,14 @@ void expect_it_counts_to_the_goal_set()
 {
     auto context = create_preferred_action_reset_context<Kind>();
     auto heuristic = tyr::planning::LandmarkCountHeuristic<Kind>::create(context.task);
-    const auto initial_node = owned_initial_node(*context.state_repository, *context.axiom_evaluator);
-    EXPECT_GT(heuristic->evaluate(built_state(initial_node)), 0);
+    const auto initial_node = owned_initial_node(*context.state_repository);
+    EXPECT_GT(heuristic->evaluate(extended_state(initial_node)), 0);
 
     const auto successors = get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator);
     ASSERT_FALSE(successors.empty());
     // It holds initially.
     heuristic->set_goal(ground_condition(context.task, label_binding(successors.front().label())));
-    EXPECT_EQ(heuristic->evaluate(built_state(initial_node)), 0);
+    EXPECT_EQ(heuristic->evaluate(extended_state(initial_node)), 0);
 }
 
 class TyrPlanningLandmarkCountFixture : public testing::TestWithParam<HeuristicCase>

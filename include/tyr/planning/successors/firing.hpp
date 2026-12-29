@@ -101,7 +101,7 @@ using ForEachFiringBinding =
 template<TaskKind StateKind, TaskKind Kind>
 bool collect(std::span<const BoundEffects<Kind>> effects,
              std::span<const BoundPick<Kind>> picks,
-             const StateContext<StateKind>& state,
+             const ExtendedStateContext<StateKind>& state,
              formalism::Binder<Kind> binder,
              ForEachFiringBinding<Kind> for_each_firing_binding,
              FiredEffects& fired,
@@ -109,7 +109,10 @@ bool collect(std::span<const BoundEffects<Kind>> effects,
 
 /// collect of a ground action's effects, each where its condition holds in `state`.
 template<TaskKind StateKind>
-bool collect(formalism::ActionVariantView<GroundTag> action, const StateContext<StateKind>& state, FiredEffects& fired, formalism::EffectFamilyList& families);
+bool collect(formalism::ActionVariantView<GroundTag> action,
+             const ExtendedStateContext<StateKind>& state,
+             FiredEffects& fired,
+             formalism::EffectFamilyList& families);
 
 /// Calls the callback once for each completed binding of a lifted action's conditional effect in which it fires, in the
 /// binder's binding (which holds the action binding before and after).
@@ -118,7 +121,7 @@ using ForEachEffectBinding = boost::compat::function_ref<void(const MappingCondi
 /// collect of a lifted action binding's effects `effects` (`binder`'s binding holds it): its unconditional ones, then the
 /// others for the bindings `for_each_effect_binding` gives each.
 bool collect(MappedEffects effects,
-             const StateContext<LiftedTag>& state,
+             const ExtendedStateContext<LiftedTag>& state,
              formalism::Binder<LiftedTag> binder,
              ForEachEffectBinding for_each_effect_binding,
              FiredEffects& fired,
@@ -130,7 +133,7 @@ bool collect(MappedEffects effects,
 /// (one per transition in a task without a metric); and into its delta its exact changes relative to `parent`. Returns its
 /// accumulators.
 template<TaskKind Kind>
-Accumulators apply_fired_effects(const StateContext<Kind>& parent, const FiredEffects& fired, StateBuilder<Kind>& successor);
+Accumulators apply_fired_effects(const StateContext<Kind>& parent, const FiredEffects& fired, UnextendedStateBuilder<Kind>& successor);
 }  // namespace tyr::planning
 
 #endif

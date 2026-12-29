@@ -10,7 +10,7 @@
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/search_space/sequential.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
-#include "tyr/planning/states/state_builder.hpp"
+#include "tyr/planning/states/unextended_state_builder.hpp"
 #include "tyr/planning/states/worker_state_index.hpp"
 #include "tyr/planning/strategies/goal.hpp"
 #include "tyr/planning/strategies/pruning.hpp"
@@ -54,10 +54,10 @@ public:
     static size_t num_workers(const Options&) noexcept
     { return 1; }
 
-    static urd::index<State<Kind>> search_node_index(urd::index<State<Kind>> state, urd::index<Worker>, size_t) noexcept { return state; }
+    static urd::index<UnextendedState<Kind>> search_node_index(urd::index<UnextendedState<Kind>> state, urd::index<Worker>, size_t) noexcept { return state; }
 
     template<typename Engine>
-    static std::pair<urd::index<Worker>, StateBuilderHandle<Kind>> prepare_start_state(Engine&, const StateBuilderView<Kind>& start_state)
+    static std::pair<urd::index<Worker>, UnextendedStateBuilderHandle<Kind>> prepare_start_state(Engine&, const UnextendedStateBuilderView<Kind>& start_state)
     { return { urd::index<Worker>(0), start_state.context().registered_state(start_state.pack().index()) }; }
 
     void initialize_best_h(ygg::float_t value) noexcept { m_best_h_value = value; }
@@ -155,12 +155,12 @@ public:
     AcceptanceResult route(Engine& engine,
                            WorkerData& worker,
                            const NodeBuilderView<Kind>& source,
-                           StateBuilderHandle<Kind> target,
+                           UnextendedStateBuilderHandle<Kind> target,
+                           ygg::float_t metric,
                            const Accumulators& accumulators,
                            const TransitionLabel<Kind>& action,
                            SuccessorMetadataT<SearchPolicy> metadata)
     {
-        const auto metric = evaluate_metric(StateContext<Kind> { *worker.state_repository, *target, accumulators });
         if (!detail::register_successor_state(*worker.successor_generator, *worker.state_repository, *worker.axiom_evaluator, *target))
             return AcceptanceResult::DISCARDED;
         auto node =
@@ -171,13 +171,13 @@ public:
 
         worker.statistics.increment_num_generated_candidates(false);
         node.metric = g_value;
-        const auto delivery = DeliveryT<Engine> { std::move(node), std::move(metadata), false };
+        const auto delivery = DeliveryT<Engine> { std::move(node), std::move(metadata) };
         engine.emit_generated(worker, source, action, NodeBuilderView<Kind>(&delivery.node, worker.state_repository.get()));
         return engine.accept_successor(
             worker,
             delivery,
-            std::get<StateBuilderHandle<Kind>>(delivery.node.state)->delta,
-            [&](const StateBuilderView<Kind>& state)
+            std::get<UnextendedStateBuilderHandle<Kind>>(delivery.node.state)->delta,
+            [&](const ExtendedStateBuilderView<Kind>& state)
             { return worker.heuristic->evaluate_from(urd::resolve(delivery.metadata.parent.state, *worker.state_repository), state); });
     }
 
@@ -187,18 +187,9 @@ public:
     { return false; }
 
     template<typename Engine, typename WorkerData, typename EmitTransition>
-    static std::optional<AcceptanceResult> accept_generated_goal(Engine&,
-                                                                 WorkerData&,
-                                                                 SearchNodeT<SearchPolicy>&,
-                                                                 const DeliveryT<Engine>&,
-                                                                 const StateBuilderView<Kind>&,
-                                                                 ygg::float_t,
-                                                                 EmitTransition&&)
+    static std::optional<AcceptanceResult>
+    accept_generated_goal(Engine&, WorkerData&, SearchNodeT<SearchPolicy>&, const UnextendedStateBuilderView<Kind>&, ygg::float_t, EmitTransition&&)
     { return std::nullopt; }
-
-    template<typename Engine, typename WorkerData>
-    static bool is_generated_goal(Engine& engine, WorkerData& worker, const DeliveryT<Engine>&, const StateBuilderView<Kind>& state)
-    { return worker.goal_strategy->is_dynamic_goal_satisfied(engine.start_node().state().unpack(), state); }
 
     template<typename Engine>
     static void snapshot_worker_state_statistics(Engine& engine)

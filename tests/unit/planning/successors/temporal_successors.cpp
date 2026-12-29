@@ -125,7 +125,7 @@ struct Services
     }
 
     /// The task's initial node, its builder taken out.
-    planning::NodeBuilder<Kind> initial_node() { return repository->initial_node(*axiom_evaluator).release(); }
+    planning::NodeBuilder<Kind> initial_node() { return repository->initial_node().release(); }
 };
 
 /// Calls `reached` with the node of each outcome of `successor` (a general environment's successor of any kind) that did
@@ -162,8 +162,7 @@ void for_each_registered_successor(Services<Kind>& services, const planning::Nod
                                         {
                                             // The axiom step: a transition whose outcomes all fail there is not applicable.
                                             services.repository->find(successor);
-                                            services.axiom_evaluator->extend(successor, *services.repository);
-                                            if (!services.generator->applicable(successor, *services.repository))
+                                            if (!services.generator->applicable(successor, *services.repository, *services.axiom_evaluator))
                                                 return true;
                                             auto interned = services.repository->insert(successor);
                                             return callback(interned);
@@ -181,7 +180,7 @@ std::pair<urd::Sequence<urd::Sequence<Label>>, std::optional<std::size_t>> explo
 
     auto layers = urd::Sequence<urd::Sequence<Label>>();
     auto goal_depth = std::optional<std::size_t>();
-    auto seen = urd::Set<urd::index<planning::State<Kind>>, urd::sorted> {};
+    auto seen = urd::Set<urd::index<planning::UnextendedState<Kind>>, urd::sorted> {};
     seen.insert(view_of(initial, *state_repository).state().index());
     auto layer = urd::Sequence<planning::NodeBuilder<Kind>>();
     layer.push_back(std::move(initial));
@@ -209,7 +208,7 @@ std::pair<urd::Sequence<urd::Sequence<Label>>, std::optional<std::size_t>> explo
         for (const auto& node : next)
         {
             const auto view = view_of(node, *state_repository);
-            const auto state = view.state().unpack();
+            const auto state = services.axiom_evaluator->extend(view.state().unpack());
             if (!goal_depth && planning::is_applicable(goal, planning::state_context_of(view, state)))
                 goal_depth = depth + 1;
         }
@@ -454,8 +453,7 @@ std::pair<urd::Sequence<Reached>, urd::Sequence<Label>> deterministic_successors
                                                   const auto label =
                                                       label_of(planning::TransitionLabel<Kind>(&urd::built(successor.label), services.repository.get()));
                                                   services.repository->find(successor);
-                                                  services.axiom_evaluator->extend(successor, *services.repository);
-                                                  if (!services.generator->applicable(successor, *services.repository))
+                                                  if (!services.generator->applicable(successor, *services.repository, *services.axiom_evaluator))
                                                   {
                                                       failed.push_back(label);
                                                       return;
@@ -520,7 +518,7 @@ void expect_deterministic_temporal_successors(const planning::TaskPtr<Kind>& tas
             for (const auto& [kind, name, open, state, metric] : deterministic)
                 if (seen.insert(state).second)
                 {
-                    next.push_back(planning::keyed_node<Kind>(urd::index<planning::State<Kind>> { state }, metric));
+                    next.push_back(planning::keyed_node<Kind>(urd::index<planning::UnextendedState<Kind>> { state }, metric));
                 }
         }
         layer = std::move(next);

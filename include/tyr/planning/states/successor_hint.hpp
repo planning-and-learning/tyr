@@ -6,8 +6,8 @@
 
 #include "tyr/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/states/state_data.hpp"
 #include "tyr/planning/states/state_delta.hpp"
+#include "tyr/planning/states/unextended_state_data.hpp"
 
 #include <concepts>
 #include <optional>
@@ -25,24 +25,10 @@ template<TaskKind Kind>
 struct SuccessorHint
 {
     /// The parent's record: its storages' keys.
-    const urd::data<State<Kind>>* parent;
-    /// The parent's builder (the one its view reads, which outlives a view converted for the hint): its derived atoms,
-    /// which a successor's are compared with.
-    const StateBuilder<Kind>* parent_state;
+    const urd::data<UnextendedState<Kind>>* parent;
     /// The exact changes from the parent: its fluent facts' and numeric values'.
     const StateDelta* delta;
 };
-
-/// The key of the parent's stored S: its fluent facts (FactStorage) or its derived atoms (AtomStorage).
-template<typename S, TaskKind Kind>
-    requires std::same_as<S, FactStorage<Kind>> || std::same_as<S, AtomStorage<Kind>>
-urd::key<S> parent_key(const SuccessorHint<Kind>& hint)
-{
-    if constexpr (std::same_as<S, FactStorage<Kind>>)
-        return hint.parent->fact_storage;
-    else
-        return hint.parent->atom_storage;
-}
 
 }
 

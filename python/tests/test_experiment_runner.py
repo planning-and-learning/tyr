@@ -197,7 +197,6 @@ def test_search_parser_reads_the_inputs_the_widths_and_the_state_layout(tmp_path
 [Task] Number of fluent variables: 11
 [Task] Static bits per state: 24
 [Task] Fluent bits per state: 33
-[Task] Derived bits per state: 1
 [Task] Numeric bits per state: 128
 [SIW] Maximum effective width: 2
 [SIW] Average effective width: 1.5
@@ -217,7 +216,7 @@ SearchResult(status=SOLVED, plan_length=31, plan_cost=31)
     assert props["max_arity"] == 2
     assert props["num_fluent_variables"] == 11
     assert props["static_bits_per_state"] == 24
-    assert props["packed_state_bytes"] == 4 * (2 + 1) + 16
+    assert props["packed_state_bytes"] == 4 * 2 + 16
     assert props["maximum_effective_width"] == 2
     assert props["average_effective_width"] == 1.5
     assert props["num_solved_subsearches"] == 8

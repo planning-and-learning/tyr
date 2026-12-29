@@ -64,6 +64,9 @@ public:
         return m_iw_solver.normalize_start_node(start_node);
     }
 
+    /// The environment it searches in: its IW search's.
+    [[nodiscard]] const std::shared_ptr<Environment<DeterministicTag, Kind>>& environment() const noexcept { return m_iw_solver.environment(); }
+
     /// The state repository its nodes are of: its IW search's.
     [[nodiscard]] StateRepository<Kind>& state_repository() const { return m_iw_solver.state_repository(); }
 

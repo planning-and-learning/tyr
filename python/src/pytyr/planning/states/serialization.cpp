@@ -3,8 +3,9 @@
 
 #include "pytyr/planning/module.hpp"
 #include "tyr/planning/declarations.hpp"
+#include "tyr/planning/states/extended_state_view.hpp"
 #include "tyr/planning/states/state_repository.hpp"
-#include "tyr/planning/states/state_view.hpp"
+#include "tyr/planning/states/unextended_state_view.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 
@@ -18,10 +19,11 @@ namespace tyr::planning
 template<TaskKind Kind>
 void bind_state_serialization()
 {
-    ygg::python::bind_serialization(boost::mp11::mp_list<StateView<Kind>,
-                                                         StateBuilderView<Kind>,
-                                                         SharedStateBuilderView<Kind>,
+    ygg::python::bind_serialization(boost::mp11::mp_list<UnextendedStateView<Kind>,
+                                                         UnextendedStateBuilderView<Kind>,
+                                                         SharedUnextendedStateBuilderView<Kind>,
                                                          FactStorageBuilderView<Kind>,
+                                                         ExtendedStateBuilderView<Kind>,
                                                          AtomStorageBuilderView<Kind>,
                                                          NumericStorageBuilderView<Kind>> {});
 }

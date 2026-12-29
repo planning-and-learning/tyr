@@ -20,7 +20,7 @@
 #include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
-#include "tyr/planning/states/state_view.hpp"
+#include "tyr/planning/states/unextended_state_view.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
@@ -74,7 +74,7 @@ std::pair<tyr::planning::StateRepositoryPtr<Kind>, tyr::planning::OwnedPlanBuild
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
     auto evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
-    const auto initial = tyr::tests::owned_initial_node(*repository, *evaluator);
+    const auto initial = tyr::tests::owned_initial_node(*repository);
     const auto successors = tyr::tests::get_labeled_successor_nodes(*generator, initial, {}, *repository, *evaluator);
     if (successors.size() != 1)
         throw std::runtime_error("Serialization fixture requires one successor");
@@ -91,11 +91,10 @@ void check_runtime_serialization()
     EXPECT_THROW(rejected.serialize(plan), std::invalid_argument);
     EXPECT_THROW(rejected.tables(), std::logic_error);
     auto dictionaries = ygg::serialization::Dictionaries {};
-    dictionaries.template register_table<tyr::planning::StateBuilderView<Kind>>("states", "s");
+    dictionaries.template register_table<tyr::planning::UnextendedStateBuilderView<Kind>>("states", "s");
     dictionaries.template register_table<tyr::planning::NodeBuilderView<Kind>>("nodes", "n");
     // A state is serialized by its fields, the references to its storages, each in a table of its own.
     dictionaries.template register_table<tyr::planning::FactStorageBuilderView<Kind>>("fact_storages", "F");
-    dictionaries.template register_table<tyr::planning::AtomStorageBuilderView<Kind>>("atom_storages", "a");
     dictionaries.template register_table<tyr::planning::NumericStorageBuilderView<Kind>>("numeric_storages", "v");
     dictionaries.template register_table<tyr::planning::TimelineBuilderView>("timelines", "T");
     dictionaries.template register_table<urd::borrowed_view<tyr::planning::Frontier, tyr::planning::StateSymbolRepository, tyr::planning::FrontierBuilder>>(
@@ -106,7 +105,7 @@ void check_runtime_serialization()
     dictionaries.template register_table<
         urd::index_view<tyr::planning::TemporalNetworkRow, tyr::planning::StateSymbolRepository, urd::index<tyr::planning::TemporalNetworkRow>>>("network_rows",
                                                                                                                                                  "w");
-    EXPECT_TRUE(dictionaries.template table<tyr::planning::StateBuilderView<Kind>>().empty());
+    EXPECT_TRUE(dictionaries.template table<tyr::planning::UnextendedStateBuilderView<Kind>>().empty());
     EXPECT_EQ(dictionaries.serialize(plan.start_node()).as_string(), "n0");
     EXPECT_EQ(dictionaries.serialize(plan.successors()[0].node()).as_string(), "n1");
     EXPECT_EQ(dictionaries.serialize(plan.successors()[1].node()).as_string(), "n1");
@@ -115,14 +114,13 @@ void check_runtime_serialization()
     EXPECT_EQ(nodes[0].as_object().at("state").as_string(), "s0");
     EXPECT_EQ(nodes[0].as_object().at("metric").as_double(), plan.start_node().metric());
     EXPECT_EQ(nodes[1].as_object().at("state").as_string(), "s1");
-    const auto states = dictionaries.template table<tyr::planning::StateBuilderView<Kind>>();
+    const auto states = dictionaries.template table<tyr::planning::UnextendedStateBuilderView<Kind>>();
     ASSERT_EQ(states.size(), 2);
     for (const auto& state : states)
     {
         const auto& row = state.as_object();
-        EXPECT_EQ(row.size(), 4);
+        EXPECT_EQ(row.size(), 3);
         EXPECT_TRUE(row.at("fact_storage").is_string());
-        EXPECT_TRUE(row.at("atom_storage").is_string());
         EXPECT_TRUE(row.at("numeric_storage").is_string());
         EXPECT_TRUE(row.at("timeline").is_string());
     }

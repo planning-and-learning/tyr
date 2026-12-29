@@ -34,10 +34,11 @@ the queue. Per axiom evaluation tyr is not slow; it runs far more of them:
 | openstacks | 61 | 2 500 | 2 600 |
 | psr-large | 29 | 36 400 | 12 800 |
 
-- [ ] **When they run.** A state's identity is its unextended content, so it can be registered without its derived atoms.
-  A lazy search could extend a state when it expands it. Same states, same order, unlike deferring the successors
-  themselves (tried and removed). To settle: goals over derived atoms, checked on generation; the over-all conditions of
-  temporal tasks; a registered state's derived atoms are part of its record.
+- [x] **When they run.** Done: a stored state has no derived atoms, and lazy greedy search extends a state by them when it
+  expands it (`axioms-on-expansion.md`).
+  - Result, expanded states per second (median of 3 runs of 8 s): optical-telegraphs 378 to 1848, psr-large 1701 to 7084,
+    openstacks 102 to 345, philosophers 4114 to 10046; 3.6x in the geometric mean. Tasks without axioms are unchanged.
+  - Up to 12 tasks each of 8 domains with axioms, 20 s of search: 68 of 96 solved instead of 66.
 - [x] **What one evaluation costs**, as a share of the axioms' time before the change:
 
 | | philosophers | optical-telegraphs | openstacks | psr-large |

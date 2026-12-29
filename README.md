@@ -35,7 +35,7 @@ axiom_evaluator = lifted.AxiomEvaluator(task)
 state_repository = lifted.StateRepository(task)
 successor_generator = lifted.SuccessorGenerator(task)
 
-initial_node = state_repository.initial_node(axiom_evaluator)
+initial_node = state_repository.initial_node()
 ```
 
 ### Solve a task
@@ -76,8 +76,8 @@ everything else is done by the objects it was built from.
   one outcome each), probabilistic (one of several outcomes), or general (all its distributions, each with all its
   outcomes and their probabilities).
 
-One call gives a node's successors, their states closed under the axioms. With interning (the default) the states are
-registered in the state repository and the labels interned; with `insert=False` nothing is stored.
+One call gives a node's successors. With interning (the default) their states are registered in the state repository and
+the labels interned; with `insert=False` nothing is stored.
 
 ```py
 # A task without oneof and probabilistic effects fits all four.
@@ -119,14 +119,13 @@ for successor in by_kind.general:
 ### Generate successors step by step
 
 The steps apart, for implementing an algorithm. `for_each_successor` generates: it calls back with each successor, its
-states not yet closed under the axioms, its label its transition (borrowed during the call); a deterministic
-successor knows its parent and its changes to it. The steps are the same in every environment and belong to the objects
-that do them: the state repository looks a successor's states up (`find`: a state found registered gets its index and
-derived atoms) and stores the successor (`insert`: its states and its label), the axiom evaluator closes its states
-under the axioms (`extend`, those not found), the successor generator says whether it can happen (`applicable`: in a
-temporal task an over-all condition can fail on a closed state, and where nature acts the failed outcomes are dropped;
-otherwise it always can). `insert` raises on a successor not closed under the axioms. A callback returns `True` to
-continue and `False` to stop (one that returns nothing continues).
+label its transition (borrowed during the call); a deterministic successor knows its parent and its changes to it. The
+steps are the same in every environment and belong to the objects that do them: the state repository looks a successor's
+states up (`find`: a state found registered gets its index) and stores the successor (`insert`: its states and its
+label), the successor generator says whether it can happen (`applicable`: in a temporal task an over-all condition can
+fail, evaluated with the axioms where it reads derived atoms, and where nature acts the failed outcomes are dropped;
+otherwise it always can). A callback returns `True` to continue and `False` to stop (one that returns nothing
+continues).
 
 ```py
 successors = []
@@ -134,8 +133,7 @@ successors = []
 
 def visit_interned(successor) -> bool:
     state_repository.find(successor)  # the lookup
-    axiom_evaluator.extend(successor, state_repository)  # the axiom step, unless found
-    if successor_generator.applicable(successor, state_repository):
+    if successor_generator.applicable(successor, state_repository, axiom_evaluator):
         successors.append(state_repository.insert(successor))  # its node and its label, interned
     return True  # continue: never stop (False stops)
 
@@ -146,8 +144,7 @@ own_successors = []
 
 
 def visit(successor) -> bool:
-    axiom_evaluator.extend(successor, state_repository)
-    if successor_generator.applicable(successor, state_repository):
+    if successor_generator.applicable(successor, state_repository, axiom_evaluator):
         own_successors.append(successor.view(state_repository).clone())  # without interning: its state and label its own
     return True
 
@@ -164,8 +161,7 @@ interned = []
 
 def keep(successor) -> bool:
     state_repository.find(successor)
-    axiom_evaluator.extend(successor, state_repository)
-    if successor_generator.applicable(successor, state_repository):
+    if successor_generator.applicable(successor, state_repository, axiom_evaluator):
         interned.append(state_repository.insert(successor))  # its outcomes and its label
     return True
 
@@ -186,7 +182,7 @@ Each component of a state is a list to iterate over; atoms and function terms na
 ```py
 state = initial_node.state()
 
-for atom in state.static_atoms():  # also fluent_atoms() and derived_atoms()
+for atom in state.static_atoms():  # also fluent_atoms()
     name, objects = atom.predicate().name(), [obj.name() for obj in atom.objects()]
 
 for term, value in state.fluent_fterm_values():  # also static_fterm_values()
@@ -197,6 +193,19 @@ for open_action in state.timeline().open():  # temporal: the durative actions st
     min_duration, max_duration = open_action.duration().min.value, open_action.duration().max.value
 
 cost, time, metric = initial_node.total_cost(), initial_node.total_time(), initial_node.metric()
+```
+
+A state holds no derived atoms. The axiom evaluator extends it by them, for what reads them: heuristics, goal strategies
+and the transitions of a node. An extended state reads like the state, and is not stored: a search extends a state when it
+expands it.
+
+```py
+extended = axiom_evaluator.extend(state.unpack())
+
+for atom in extended.derived_atoms():  # also static_atoms() and fluent_atoms()
+    name, objects = atom.predicate().name(), [obj.name() for obj in atom.objects()]
+
+h_value = lifted.FFRPGHeuristic(task).evaluate(extended)
 ```
 
 Detailed examples are available in the `python/examples` directory:
@@ -227,7 +236,7 @@ auto axiom_evaluator = AxiomEvaluator<Kind>::create(task);
 auto state_repository = StateRepository<Kind>::create(task);
 auto successor_generator = SuccessorGenerator<Kind>::create(task);
 
-const auto root = state_repository->initial_node(*axiom_evaluator);
+const auto root = state_repository->initial_node();
 ```
 
 ### Solve a task
@@ -256,7 +265,7 @@ if (result.plan)
 The environments are `Environment<E, Kind>` with `E` one of `DeterministicTag`, `NondeterministicTag`,
 `ProbabilisticTag` and `GeneralTag`, as in Python; constructing one that does not fit the task throws
 `std::invalid_argument`. The environments where nature acts (every one but the deterministic) are the
-`NatureEnvironment` tags: their successors have outcomes, which the same steps close and register.
+`NatureEnvironment` tags: their successors have outcomes, which the same steps register.
 
 ```cpp
 // A task without oneof and probabilistic effects fits all four.
@@ -318,8 +327,7 @@ deterministic.for_each_successor(root,
                                  [&](SuccessorBuilder<DeterministicTag, Kind>& successor)
                                  {
                                      state_repository->find(successor);                     // the lookup
-                                     axiom_evaluator->extend(successor, *state_repository);  // the axiom step, unless found
-                                     if (successor_generator->applicable(successor, *state_repository))
+                                     if (successor_generator->applicable(successor, *state_repository, *axiom_evaluator))
                                          successors.push_back(state_repository->insert(successor));  // its node and its label, interned
                                      return true;  // continue: never stop (false stops)
                                  });
@@ -328,8 +336,7 @@ auto own_successors = std::vector<SuccessorBuilder<DeterministicTag, Kind>> {};
 deterministic.for_each_successor(root,
                                  [&](SuccessorBuilder<DeterministicTag, Kind>& successor)
                                  {
-                                     axiom_evaluator->extend(successor, *state_repository);
-                                     if (successor_generator->applicable(successor, *state_repository))
+                                     if (successor_generator->applicable(successor, *state_repository, *axiom_evaluator))
                                          own_successors.push_back(std::exchange(successor, {}));  // without interning: its state and label its own
                                      return true;
                                  });
@@ -342,8 +349,7 @@ for (const auto& kept : successors)
 const auto keep = [&]<NatureEnvironment E>(SuccessorBuilder<E, Kind>& successor)
 {
     state_repository->find(successor);
-    axiom_evaluator->extend(successor, *state_repository);
-    if (successor_generator->applicable(successor, *state_repository))
+    if (successor_generator->applicable(successor, *state_repository, *axiom_evaluator))
         state_repository->insert(successor);  // its outcomes and its label
     return true;
 };
@@ -355,8 +361,7 @@ general.for_each_successor(root,
                            [&]<EnvironmentTag E>(SuccessorBuilder<E, Kind>& successor)
                            {
                                state_repository->find(successor);
-                               axiom_evaluator->extend(successor, *state_repository);
-                               if (successor_generator->applicable(successor, *state_repository))
+                               if (successor_generator->applicable(successor, *state_repository, *axiom_evaluator))
                                    state_repository->insert(successor);
                                return true;
                            });
@@ -375,7 +380,7 @@ namespace formalism = tyr::formalism;
 
 const auto state = root.state().unpack();
 
-for (const auto atom : state.atoms(formalism::StaticTag {}))  // also FluentTag and DerivedTag
+for (const auto atom : state.atoms(formalism::StaticTag {}))  // also FluentTag
 {
     const auto name = atom.predicate().name().str();
     for (const auto object : atom.objects())
@@ -400,6 +405,18 @@ for (const auto open_action : state.timeline().open())  // temporal: the durativ
 const auto cost = root.total_cost();
 const auto time = root.total_time();
 const auto metric = root.metric();
+```
+
+Extended by the axioms, a state has its derived atoms too: what heuristics, goal strategies and the successor generator
+read.
+
+```cpp
+const auto extended = axiom_evaluator->extend(state);
+
+for (const auto atom : extended.atoms(formalism::DerivedTag {}))  // also StaticTag and FluentTag
+    const auto name = atom.predicate().name().str();
+
+const auto h_value = FFRPGHeuristic<Kind>::create(task)->evaluate(extended);
 ```
 
 ## Technical Overview

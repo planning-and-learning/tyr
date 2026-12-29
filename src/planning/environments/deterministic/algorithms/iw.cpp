@@ -31,21 +31,22 @@ namespace tyr::planning::iw
 namespace
 {
 
-template<TaskKind Kind, typename V = StateBuilderView<Kind>>
-class CombinedPruningStrategy : public PruningStrategy<Kind, V>
+template<TaskKind Kind>
+class CombinedPruningStrategy : public PruningStrategy<Kind>
 {
 public:
-    CombinedPruningStrategy(PruningStrategyPtr<Kind, V> lhs, PruningStrategyPtr<Kind, V> rhs) : m_lhs(std::move(lhs)), m_rhs(std::move(rhs)) {}
+    CombinedPruningStrategy(PruningStrategyPtr<Kind> lhs, PruningStrategyPtr<Kind> rhs) : m_lhs(std::move(lhs)), m_rhs(std::move(rhs)) {}
 
-    bool should_prune_state(const V& state) override { return m_lhs->should_prune_state(state) || m_rhs->should_prune_state(state); }
+    bool should_prune_state(const UnextendedStateBuilderView<Kind>& state) override
+    { return m_lhs->should_prune_state(state) || m_rhs->should_prune_state(state); }
 
-    bool should_prune_successor_state(const V& succ_state, const StateDelta& delta, bool parent_is_start, bool is_new) override
+    bool should_prune_successor_state(const UnextendedStateBuilderView<Kind>& succ_state, const StateDelta& delta, bool parent_is_start, bool is_new) override
     {
         return m_lhs->should_prune_successor_state(succ_state, delta, parent_is_start, is_new)
                || m_rhs->should_prune_successor_state(succ_state, delta, parent_is_start, is_new);
     }
 
-    [[nodiscard]] PruningStrategyPtr<Kind, V> make_worker(urd::index<Worker> index) const override
+    [[nodiscard]] PruningStrategyPtr<Kind> make_worker(urd::index<Worker> index) const override
     {
         auto lhs = m_lhs->make_worker(index);
         auto rhs = m_rhs->make_worker(index);
@@ -55,8 +56,8 @@ public:
     }
 
 private:
-    PruningStrategyPtr<Kind, V> m_lhs;
-    PruningStrategyPtr<Kind, V> m_rhs;
+    PruningStrategyPtr<Kind> m_lhs;
+    PruningStrategyPtr<Kind> m_rhs;
 };
 
 template<TaskKind Kind>

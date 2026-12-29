@@ -134,7 +134,7 @@ boost::json::value serialized_initial_successors(const planning::TaskPtr<Kind>& 
     auto axiom_evaluator = planning::AxiomEvaluator<Kind>::create(task);
     auto generator = planning::SuccessorGenerator<Kind>::create(task);
     auto environment = planning::Environment<tyr::GeneralTag, Kind>(generator, repository, axiom_evaluator);
-    const auto initial = repository->initial_node(*axiom_evaluator);
+    const auto initial = repository->initial_node();
     auto dictionaries = ygg::serialization::Dictionaries {};
     register_initial_successor_tables<Kind>(dictionaries);
     // The generator's successors as it writes them (builders, each of its kind), each kept as a clone: they outlive the
@@ -146,9 +146,8 @@ boost::json::value serialized_initial_successors(const planning::TaskPtr<Kind>& 
     auto successors = urd::Sequence<Kept> {};
     const auto keep = [&]<typename S>(S& successor)
     {
-        // The axiom step, without interning: a transition whose outcomes all fail there is not applicable.
-        axiom_evaluator->extend(successor, *repository);
-        if (generator->applicable(successor, *repository))
+        // Without interning: a transition whose outcomes all fail there is not applicable.
+        if (generator->applicable(successor, *repository, *axiom_evaluator))
             successors.emplace_back(std::in_place_type<urd::owning_view<urd::kind_of_t<S>, planning::StateRepository<Kind>, S>>,
                                     urd::clone(successor),
                                     repository.get());
@@ -173,7 +172,7 @@ void expect_no_allocations_after_warmup(const planning::TaskPtr<Kind>& task)
     auto axiom_evaluator = planning::AxiomEvaluator<Kind>::create(task);
     auto generator = planning::SuccessorGenerator<Kind>::create(task);
     auto environment = planning::Environment<tyr::GeneralTag, Kind>(generator, repository, axiom_evaluator);
-    const auto initial = repository->initial_node(*axiom_evaluator);
+    const auto initial = repository->initial_node();
     const auto visit = []<typename S>(S& /*successor*/) {};
     const auto expand = [&] { return environment.for_each_successor(initial, visit); };
     ASSERT_TRUE(expand());

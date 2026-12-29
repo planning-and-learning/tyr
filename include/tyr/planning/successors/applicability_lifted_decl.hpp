@@ -17,7 +17,7 @@ namespace tyr::planning
 class ApplicabilityContext
 {
 public:
-    ApplicabilityContext(const StateContext<LiftedTag>& state,
+    ApplicabilityContext(const ExtendedStateContext<LiftedTag>& state,
                          formalism::GroundingContext<formalism::Builder, formalism::Repository>& grounder,
                          const formalism::FDRContext& fdr) :
         m_state(&state),
@@ -26,14 +26,14 @@ public:
     {
     }
 
-    [[nodiscard]] const StateContext<LiftedTag>& state() const noexcept { return *m_state; }
+    [[nodiscard]] const ExtendedStateContext<LiftedTag>& state() const noexcept { return *m_state; }
 
     [[nodiscard]] formalism::GroundingContext<formalism::Builder, formalism::Repository>& grounder() const noexcept { return *m_grounder; }
 
     [[nodiscard]] const formalism::FDRContext& fdr() const noexcept { return *m_fdr; }
 
 private:
-    const StateContext<LiftedTag>* m_state;
+    const ExtendedStateContext<LiftedTag>* m_state;
     formalism::GroundingContext<formalism::Builder, formalism::Repository>* m_grounder;
     const formalism::FDRContext* m_fdr;
 };
@@ -51,10 +51,10 @@ inline const StateContext<LiftedTag>& state_context_of(const ApplicabilityContex
 /// What conditions and effects evaluate in, in the state of `state` with `binder`'s binding: the state context itself
 /// (ground), or an ApplicabilityContext over the grounder (lifted). `state` must outlive it.
 template<TaskKind StateKind>
-const StateContext<StateKind>& context_of(const StateContext<StateKind>& state, formalism::Binder<GroundTag> /*binder*/)
+const ExtendedStateContext<StateKind>& context_of(const ExtendedStateContext<StateKind>& state, formalism::Binder<GroundTag> /*binder*/)
 { return state; }  // NOLINT(bugprone-return-const-ref-from-parameter): `state` outlives the context, as documented
 
-inline ApplicabilityContext context_of(const StateContext<LiftedTag>& state, formalism::Binder<LiftedTag> binder)
+inline ApplicabilityContext context_of(const ExtendedStateContext<LiftedTag>& state, formalism::Binder<LiftedTag> binder)
 { return ApplicabilityContext { state, *binder.grounder, *binder.fdr }; }
 }
 

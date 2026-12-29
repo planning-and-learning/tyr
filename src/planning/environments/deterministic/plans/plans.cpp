@@ -47,8 +47,8 @@ namespace tyr::planning
 
 namespace
 {
-/// The successor of `node` by `transition` in `environment`, its happening recorded into `recorder`, closed under the
-/// axioms and checked (it can happen, and the open durative actions' over-all conditions hold in it);
+/// The successor of `node` by `transition` in `environment`, its happening recorded into `recorder`,
+/// checked (it can happen, and the open durative actions' over-all conditions hold in it);
 /// std::invalid_argument otherwise, prefixed by `what`.
 template<TaskKind Kind, typename Transition>
 SuccessorBuilder<DeterministicTag, Kind> step(Environment<DeterministicTag, Kind>& environment,
@@ -62,8 +62,7 @@ SuccessorBuilder<DeterministicTag, Kind> step(Environment<DeterministicTag, Kind
         throw std::invalid_argument(std::string(what) + ": a step of the plan cannot happen in the state it starts from.");
     auto& repository = *environment.state_repository();
     repository.find(*successor);
-    environment.axiom_evaluator()->extend(*successor, repository);
-    if (!environment.successor_generator()->applicable(*successor, repository))
+    if (!environment.successor_generator()->applicable(*successor, repository, *environment.axiom_evaluator()))
         throw std::invalid_argument(std::string(what) + ": a step of the plan violates an open durative action's over-all condition.");
     return std::move(*successor);
 }
@@ -94,7 +93,7 @@ public:
     /// its metric there (total-time the schedule's makespan: a later step may delay an earlier one).
     void finish(PlanBuilder<DeterministicTag, Kind>& plan, const NodeBuilderView<Kind>& goal, AxiomEvaluator<Kind>& axioms, std::string_view what)
     {
-        const auto state = goal.state().unpack();
+        const auto state = axioms.extend(goal.state().unpack());
         auto context = state_context_of(goal, state);
         const auto& task = context.task();
         const auto condition = task.task().goal();
@@ -141,7 +140,7 @@ private:
             return finish;
 
         auto scratch = repository.state_builder();
-        scratch->assign_unextended_part(context);
+        scratch->assign_contents(context);
         for (auto i = times.size(); i-- > 0;)
         {
             if (formalism::FloatCmp<ygg::float_t>::le(times[i], finish))
@@ -155,7 +154,7 @@ private:
                 std::ranges::for_each(timed_literal.add_facts(), restore);
                 std::ranges::for_each(timed_literal.del_facts(), restore);
             }
-            if (!is_dynamically_applicable(task.task().goal(), context, *scratch, axioms))
+            if (!is_dynamically_applicable(task.task().goal(), UnextendedStateBuilderView<Kind>(scratch.get(), &repository), context.accumulators(), axioms))
                 return times[i];
         }
         return finish;

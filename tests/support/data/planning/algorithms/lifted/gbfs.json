@@ -2095,8 +2095,8 @@
             "domain_file": "classical/tests/miconic-fulladl/domain.pddl",
             "task_file": "classical/tests/miconic-fulladl/test-1.pddl",
             "blind_unit": {
-                "num_generated_successors": 45,
-                "num_expanded": 35,
+                "num_generated_successors": 58,
+                "num_expanded": 45,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -2114,8 +2114,8 @@
                 }
             },
             "blind_general": {
-                "num_generated_successors": 45,
-                "num_expanded": 35,
+                "num_generated_successors": 58,
+                "num_expanded": 45,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -2133,8 +2133,8 @@
                 }
             },
             "hmax_unit": {
-                "num_generated_successors": 45,
-                "num_expanded": 35,
+                "num_generated_successors": 58,
+                "num_expanded": 45,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -2152,8 +2152,8 @@
                 }
             },
             "hadd_unit": {
-                "num_generated_successors": 45,
-                "num_expanded": 35,
+                "num_generated_successors": 58,
+                "num_expanded": 45,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -2171,8 +2171,8 @@
                 }
             },
             "hff_unit": {
-                "num_generated_successors": 45,
-                "num_expanded": 35,
+                "num_generated_successors": 58,
+                "num_expanded": 45,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -2190,8 +2190,8 @@
                 }
             },
             "hlmcut_unit": {
-                "num_generated_successors": 45,
-                "num_expanded": 35,
+                "num_generated_successors": 58,
+                "num_expanded": 45,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -2227,8 +2227,8 @@
                 "status": "SOLVED"
             },
             "hlmcount_unit": {
-                "num_generated_successors": 45,
-                "num_expanded": 35,
+                "num_generated_successors": 58,
+                "num_expanded": 45,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -2710,8 +2710,8 @@
             "domain_file": "classical/tests/philosophers/domain.pddl",
             "task_file": "classical/tests/philosophers/test-1.pddl",
             "blind_unit": {
-                "num_generated_successors": 130,
-                "num_expanded": 120,
+                "num_generated_successors": 139,
+                "num_expanded": 130,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -2740,8 +2740,8 @@
                 }
             },
             "blind_general": {
-                "num_generated_successors": 130,
-                "num_expanded": 120,
+                "num_generated_successors": 139,
+                "num_expanded": 130,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -2770,8 +2770,8 @@
                 }
             },
             "hmax_unit": {
-                "num_generated_successors": 130,
-                "num_expanded": 120,
+                "num_generated_successors": 139,
+                "num_expanded": 130,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -2800,8 +2800,8 @@
                 }
             },
             "hadd_unit": {
-                "num_generated_successors": 130,
-                "num_expanded": 120,
+                "num_generated_successors": 139,
+                "num_expanded": 130,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -2830,8 +2830,8 @@
                 }
             },
             "hff_unit": {
-                "num_generated_successors": 130,
-                "num_expanded": 120,
+                "num_generated_successors": 139,
+                "num_expanded": 130,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -2860,8 +2860,8 @@
                 }
             },
             "hlmcut_unit": {
-                "num_generated_successors": 130,
-                "num_expanded": 120,
+                "num_generated_successors": 139,
+                "num_expanded": 130,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -2908,8 +2908,8 @@
                 "status": "SOLVED"
             },
             "hlmcount_unit": {
-                "num_generated_successors": 130,
-                "num_expanded": 120,
+                "num_generated_successors": 139,
+                "num_expanded": 130,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -2943,8 +2943,8 @@
             "domain_file": "classical/tests/psr-middle/domain.pddl",
             "task_file": "classical/tests/psr-middle/test-1.pddl",
             "blind_unit": {
-                "num_generated_successors": 309,
-                "num_expanded": 62,
+                "num_generated_successors": 983,
+                "num_expanded": 309,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -2959,8 +2959,8 @@
                 }
             },
             "blind_general": {
-                "num_generated_successors": 309,
-                "num_expanded": 62,
+                "num_generated_successors": 983,
+                "num_expanded": 309,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -2975,8 +2975,8 @@
                 }
             },
             "hmax_unit": {
-                "num_generated_successors": 309,
-                "num_expanded": 62,
+                "num_generated_successors": 983,
+                "num_expanded": 309,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -2991,8 +2991,8 @@
                 }
             },
             "hadd_unit": {
-                "num_generated_successors": 309,
-                "num_expanded": 62,
+                "num_generated_successors": 983,
+                "num_expanded": 309,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -3007,8 +3007,8 @@
                 }
             },
             "hff_unit": {
-                "num_generated_successors": 309,
-                "num_expanded": 62,
+                "num_generated_successors": 983,
+                "num_expanded": 309,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -3023,8 +3023,8 @@
                 }
             },
             "hlmcut_unit": {
-                "num_generated_successors": 309,
-                "num_expanded": 62,
+                "num_generated_successors": 983,
+                "num_expanded": 309,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -3057,8 +3057,8 @@
                 "status": "SOLVED"
             },
             "hlmcount_unit": {
-                "num_generated_successors": 309,
-                "num_expanded": 62,
+                "num_generated_successors": 983,
+                "num_expanded": 309,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -4632,8 +4632,8 @@
             "domain_file": "numeric/tests/refuel-adl/domain.pddl",
             "task_file": "numeric/tests/refuel-adl/test-1.pddl",
             "blind_unit": {
-                "num_generated_successors": 333,
-                "num_expanded": 312,
+                "num_generated_successors": 341,
+                "num_expanded": 333,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -4654,8 +4654,8 @@
                 }
             },
             "blind_general": {
-                "num_generated_successors": 333,
-                "num_expanded": 312,
+                "num_generated_successors": 341,
+                "num_expanded": 333,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -4676,8 +4676,8 @@
                 }
             },
             "hmax_unit": {
-                "num_generated_successors": 333,
-                "num_expanded": 312,
+                "num_generated_successors": 341,
+                "num_expanded": 333,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -4698,8 +4698,8 @@
                 }
             },
             "hadd_unit": {
-                "num_generated_successors": 333,
-                "num_expanded": 312,
+                "num_generated_successors": 341,
+                "num_expanded": 333,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -4720,8 +4720,8 @@
                 }
             },
             "hff_unit": {
-                "num_generated_successors": 333,
-                "num_expanded": 312,
+                "num_generated_successors": 341,
+                "num_expanded": 333,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -4742,8 +4742,8 @@
                 }
             },
             "hlmcut_unit": {
-                "num_generated_successors": 333,
-                "num_expanded": 312,
+                "num_generated_successors": 341,
+                "num_expanded": 333,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {
@@ -4782,8 +4782,8 @@
                 "status": "SOLVED"
             },
             "hlmcount_unit": {
-                "num_generated_successors": 333,
-                "num_expanded": 312,
+                "num_generated_successors": 341,
+                "num_expanded": 333,
                 "num_deadends": 0,
                 "num_pruned": 0,
                 "plan": {

@@ -14,6 +14,7 @@
 
 #include <cmath>
 #include <limits>
+#include <optional>
 #include <stdexcept>
 #include <tuple>
 #include <utility>
@@ -80,6 +81,8 @@ public:
     using WorkerEventHandlerPtr = astar_eager::WorkerEventHandlerPtr<Kind>;
     using ParentState = typename ParentPolicy::Type;
     static constexpr bool terminate_on_goal = ModePolicy::terminate_on_goal;
+    /// Whether it leaves a goal that reads derived atoms to the expansion of a state, which evaluates the axioms.
+    static constexpr bool tests_derived_goals_on_expansion = false;
     /// Whether it orders nodes by the metric (orders nodes by f = g + w * h, g the metric): what require_search_metric checks a task's metric for.
     static constexpr bool orders_by_metric = true;
     static constexpr bool supports_priority_layer_synchronization = ModePolicy::supports_priority_layer_synchronization;
@@ -102,7 +105,7 @@ public:
         using KeyType = std::tuple<ygg::float_t, SearchNodeStatus, ygg::uint_t>;
 
         ygg::float_t f_value {};
-        urd::index<State<Kind>> state {};
+        urd::index<UnextendedState<Kind>> state {};
         SearchNodeStatus status {};
         ygg::uint_t step {};
 
@@ -112,7 +115,7 @@ public:
     struct PoppedEntry
     {
         ygg::float_t f_value;
-        urd::index<State<Kind>> state;
+        urd::index<UnextendedState<Kind>> state;
     };
 
     EagerAStarPolicy(Heuristic<Kind>&, const Options& options) : m_weight(options.weight), m_cost_bound(options.cost_bound)
@@ -135,7 +138,7 @@ public:
 
     [[nodiscard]] ygg::float_t start_priority() const noexcept { return m_f_value; }
 
-    void open_start(urd::index<State<Kind>> state, const SearchNode& search_node)
+    void open_start(urd::index<UnextendedState<Kind>> state, const SearchNode& search_node)
     { m_openlist.push(QueueEntry { m_f_value, state, search_node.status, m_step++ }); }
 
     [[nodiscard]] bool empty() const { return m_openlist.empty(); }
@@ -157,6 +160,7 @@ public:
     template<typename EvaluateUnlocked, typename ImproveBestH, typename EmitEvent, typename FinishPriorityLayer>
     ExpansionResult prepare_expansion(const PoppedEntry& entry,
                                       const NodeBuilderView<Kind>& node,
+                                      const ExtendedStateBuilderView<Kind>& /*state*/,
                                       SearchNode& search_node,
                                       Statistics& statistics,
                                       EvaluateUnlocked&&,
@@ -180,7 +184,7 @@ public:
     make_successor_metadata(urd::index<Worker> worker, const NodeBuilderView<Kind>& node, const TransitionLabel<Kind>&, formalism::Builder&) const
     { return SuccessorMetadata { WorkerStateIndex<Kind> { worker, node.state().index() }, node.metric() }; }
 
-    void open_successor(urd::index<State<Kind>> state, ygg::float_t g_value, ygg::float_t h_value, SearchNodeStatus status)
+    void open_successor(urd::index<UnextendedState<Kind>> state, ygg::float_t g_value, ygg::float_t h_value, SearchNodeStatus status)
     {
         const auto priority = f_value(g_value, h_value);
         if (std::isnan(priority))
@@ -222,7 +226,15 @@ public:
         }
 
         const auto successor_state = successor_node.state().unpack();
-        if (engine.m_execution.is_generated_goal(engine, worker, delivery, successor_state))
+        // For the goal, where it reads derived atoms, and for the heuristic: once for both.
+        auto extended = std::optional<OwnedExtendedStateBuilderView<Kind>> {};
+        const auto extend = [&]() -> ExtendedStateBuilderView<Kind>
+        {
+            if (!extended)
+                extended.emplace(worker.axiom_evaluator->extend(successor_state));
+            return *extended;
+        };
+        if (engine.is_generated_goal(worker, successor_state, extend))
         {
             worker.statistics.increment_num_generated_successors();
             successor_search_node.parent_state = ParentPolicy::make_parent(delivery.metadata.parent);
@@ -230,8 +242,7 @@ public:
             successor_search_node.accumulators = successor_node.accumulators();
             successor_search_node.h_value = 0;
 
-            if (auto result =
-                    engine.m_execution.accept_generated_goal(engine, worker, successor_search_node, delivery, successor_state, g_value, emit_transition))
+            if (auto result = engine.m_execution.accept_generated_goal(engine, worker, successor_search_node, successor_state, g_value, emit_transition))
                 return *result;
 
             successor_search_node.status = SearchNodeStatus::GOAL;
@@ -256,7 +267,7 @@ public:
 
         auto h_value = successor_search_node.h_value;
         if (std::isnan(h_value))
-            h_value = ygg::FloatTolerance<ygg::float_t>::canonicalize(std::forward<EvaluateHeuristic>(evaluate_heuristic)(successor_state));
+            h_value = ygg::FloatTolerance<ygg::float_t>::canonicalize(std::forward<EvaluateHeuristic>(evaluate_heuristic)(extend()));
         if (std::isnan(h_value))
             throw std::runtime_error("find_solution(...): successor heuristic value is NaN.");
         if (!engine.m_execution.running())

@@ -54,7 +54,7 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/heuristics/action_cost_policy.hpp"
 #include "tyr/planning/programs/rpg.hpp"
-#include "tyr/planning/states/state_view.hpp"
+#include "tyr/planning/states/unextended_state_view.hpp"
 #include "tyr/planning/tasks/task.hpp"
 #include "tyr/planning/tasks/task_utils.hpp"
 
@@ -180,8 +180,7 @@ public:
         install_goal(Policy::set_goal(*m_definition, m_workspace, goal));
     }
 
-    template<typename V>
-    ygg::float_t evaluate(const V& state)
+    ygg::float_t evaluate(const ExtendedStateBuilderView<Kind>& state)
     {
         begin_state_evaluation();
         return evaluate_current_state(state);
@@ -199,13 +198,12 @@ protected:
     /// The goal this evaluation reaches: the program's, or the facts of the goal set_goal gave, materialized.
     [[nodiscard]] const std::optional<formalism::RuleBodyView<GroundTag>>& goal() const noexcept { return m_goal; }
 
-    template<typename V>
-    ygg::float_t evaluate_current_state(const V& state)
+    ygg::float_t evaluate_current_state(const ExtendedStateBuilderView<Kind>& state)
     {
         const auto& repository = *m_definition->task->repository();
         // LM-cut repeats this evaluation while retaining the current goal and cost overrides.
         m_workspace.facts.reset();
-        const auto state_context = StateContext<Kind> { *m_definition->task, state };
+        const auto state_context = ExtendedStateContext<Kind> { *m_definition->task, state };
         insert_unextended_state(state_context, repository, AllStateInputs {}, m_workspace);
         if (const auto& negation = m_definition->rpg_program.negation())
         {
@@ -230,9 +228,7 @@ protected:
                    std::numeric_limits<ygg::float_t>::infinity();
     }
 
-    template<typename V>
-    ygg::float_t compute_result(const V&) const
-    { return goal_cost(); }
+    ygg::float_t compute_result(const ExtendedStateBuilderView<Kind>&) const { return goal_cost(); }
 
     void set_action_binding_cost(formalism::ActionRowView action_binding, datalog::Cost cost)
         requires std::same_as<CP, ActionCostPolicy<Kind>>

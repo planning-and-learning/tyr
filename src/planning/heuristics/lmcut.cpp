@@ -161,8 +161,7 @@ struct LMCutImplementation : detail::AchieverEvaluator<LMCutImplementation<Kind>
     LMCutImplementation& operator=(const LMCutImplementation&) = delete;
     LMCutImplementation& operator=(LMCutImplementation&&) = delete;
     ~LMCutImplementation() = default;
-    template<typename V>
-    ygg::float_t evaluate(const V& state);
+    ygg::float_t evaluate(const ExtendedStateBuilderView<Kind>& state);
     fmt::format_context::iterator format_statistics(fmt::format_context& ctx) const;
 
 private:
@@ -217,8 +216,7 @@ LMCutImplementation<Kind>::LMCutImplementation(const LMCutImplementation& source
 }
 
 template<TaskKind Kind>
-template<typename V>
-ygg::float_t LMCutImplementation<Kind>::evaluate(const V& state)
+ygg::float_t LMCutImplementation<Kind>::evaluate(const ExtendedStateBuilderView<Kind>& state)
 {
     this->begin_state_evaluation();
     auto value = static_cast<datalog::Cost>(0);
@@ -463,8 +461,8 @@ fmt::format_context::iterator LMCutImplementation<Kind>::format_statistics(fmt::
 
 // NOLINTEND(misc-use-internal-linkage)
 
-template<TaskKind Kind, typename V>
-struct LMCutHeuristic<Kind, V>::Impl
+template<TaskKind Kind>
+struct LMCutHeuristic<Kind>::Impl
 {
     using Implementation = lmcut_details::LMCutImplementation<Kind>;
 
@@ -484,7 +482,7 @@ struct LMCutHeuristic<Kind, V>::Impl
 
     void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal) { m_implementation.set_goal(goal); }
 
-    ygg::float_t evaluate(const V& state) { return m_implementation.evaluate(state); }
+    ygg::float_t evaluate(const ExtendedStateBuilderView<Kind>& state) { return m_implementation.evaluate(state); }
 
     fmt::format_context::iterator format_statistics(fmt::format_context& ctx) const { return m_implementation.format_statistics(ctx); }
 
@@ -495,48 +493,48 @@ private:
     Implementation m_implementation;
 };
 
-template<TaskKind Kind, typename V>
-LMCutHeuristic<Kind, V>::LMCutHeuristic(TaskPtr<Kind> task, CostMode cost_mode, bool positive_normal_form) :
+template<TaskKind Kind>
+LMCutHeuristic<Kind>::LMCutHeuristic(TaskPtr<Kind> task, CostMode cost_mode, bool positive_normal_form) :
     m_impl(std::make_unique<Impl>(handled<LMCutHeuristic>(std::move(task)), cost_mode, positive_normal_form))
 {
 }
 
-template<TaskKind Kind, typename V>
-LMCutHeuristic<Kind, V>::LMCutHeuristic(std::unique_ptr<Impl> impl) : m_impl(std::move(impl))
+template<TaskKind Kind>
+LMCutHeuristic<Kind>::LMCutHeuristic(std::unique_ptr<Impl> impl) : m_impl(std::move(impl))
 {
 }
 
-template<TaskKind Kind, typename V>
-LMCutHeuristic<Kind, V>::~LMCutHeuristic() = default;
+template<TaskKind Kind>
+LMCutHeuristic<Kind>::~LMCutHeuristic() = default;
 
-template<TaskKind Kind, typename V>
-LMCutHeuristic<Kind, V>::LMCutHeuristic(LMCutHeuristic&&) noexcept = default;
+template<TaskKind Kind>
+LMCutHeuristic<Kind>::LMCutHeuristic(LMCutHeuristic&&) noexcept = default;
 
-template<TaskKind Kind, typename V>
-LMCutHeuristic<Kind, V>& LMCutHeuristic<Kind, V>::operator=(LMCutHeuristic&&) noexcept = default;
+template<TaskKind Kind>
+LMCutHeuristic<Kind>& LMCutHeuristic<Kind>::operator=(LMCutHeuristic&&) noexcept = default;
 
-template<TaskKind Kind, typename V>
-LMCutHeuristicPtr<Kind, V> LMCutHeuristic<Kind, V>::create(TaskPtr<Kind> task, CostMode cost_mode, bool positive_normal_form)
-{ return std::make_shared<LMCutHeuristic<Kind, V>>(std::move(task), cost_mode, positive_normal_form); }
+template<TaskKind Kind>
+LMCutHeuristicPtr<Kind> LMCutHeuristic<Kind>::create(TaskPtr<Kind> task, CostMode cost_mode, bool positive_normal_form)
+{ return std::make_shared<LMCutHeuristic<Kind>>(std::move(task), cost_mode, positive_normal_form); }
 
-template<TaskKind Kind, typename V>
-const Task<Kind>* LMCutHeuristic<Kind, V>::task() const noexcept
+template<TaskKind Kind>
+const Task<Kind>* LMCutHeuristic<Kind>::task() const noexcept
 { return &m_impl->task(); }
 
-template<TaskKind Kind, typename V>
-void LMCutHeuristic<Kind, V>::set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
+template<TaskKind Kind>
+void LMCutHeuristic<Kind>::set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
 { m_impl->set_goal(goal); }
 
-template<TaskKind Kind, typename V>
-ygg::float_t LMCutHeuristic<Kind, V>::evaluate(const V& state)
+template<TaskKind Kind>
+ygg::float_t LMCutHeuristic<Kind>::evaluate(const ExtendedStateBuilderView<Kind>& state)
 { return m_impl->evaluate(state); }
 
-template<TaskKind Kind, typename V>
-HeuristicPtr<Kind, V> LMCutHeuristic<Kind, V>::make_worker() const
-{ return HeuristicPtr<Kind, V>(new LMCutHeuristic(std::make_unique<Impl>(*m_impl))); }
+template<TaskKind Kind>
+HeuristicPtr<Kind> LMCutHeuristic<Kind>::make_worker() const
+{ return HeuristicPtr<Kind>(new LMCutHeuristic(std::make_unique<Impl>(*m_impl))); }
 
-template<TaskKind Kind, typename V>
-fmt::format_context::iterator LMCutHeuristic<Kind, V>::format_statistics(fmt::format_context& ctx) const
+template<TaskKind Kind>
+fmt::format_context::iterator LMCutHeuristic<Kind>::format_statistics(fmt::format_context& ctx) const
 { return m_impl->format_statistics(ctx); }
 
 template class LMCutHeuristic<GroundTag>;

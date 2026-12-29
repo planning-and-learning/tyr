@@ -72,8 +72,7 @@ def label_of(labeled: GroundSuccessor | LiftedSuccessor) -> str:
 class GroundSuccessors:
     """Ground successors composed as a caller does, in the deterministic environment over the services.
 
-    Each successor is looked up, closed under the axioms, checked and interned (find, extend, applicable, insert), its
-    label its own.
+    Each successor is looked up, checked and interned (find, applicable, insert), its label its own.
     """
 
     def __init__(
@@ -90,16 +89,15 @@ class GroundSuccessors:
 
     def initial_node(self) -> GroundNode:
         """The initial node."""
-        return self.repository.initial_node(self.axiom_evaluator)
+        return self.repository.initial_node()
 
     def register(self, successor: planning.ground.deterministic.SuccessorBuilder) -> GroundSuccessor | None:
         """The successor of a successor, or None where it cannot happen.
 
-        The lookup, the axiom step unless it was found, interning.
+        The lookup, whether it can happen, interning.
         """
         self.repository.find(successor)
-        self.axiom_evaluator.extend(successor, self.repository)
-        if not self.generator.applicable(successor, self.repository):
+        if not self.generator.applicable(successor, self.repository, self.axiom_evaluator):
             return None
         return self.repository.insert(successor)
 
@@ -172,8 +170,7 @@ class GroundSuccessors:
 class LiftedSuccessors:
     """Lifted successors composed as a caller does, in the deterministic environment over the services.
 
-    Each successor is looked up, closed under the axioms, checked and interned (find, extend, applicable, insert), its
-    label its own.
+    Each successor is looked up, checked and interned (find, applicable, insert), its label its own.
     """
 
     def __init__(
@@ -190,16 +187,15 @@ class LiftedSuccessors:
 
     def initial_node(self) -> LiftedNode:
         """The initial node."""
-        return self.repository.initial_node(self.axiom_evaluator)
+        return self.repository.initial_node()
 
     def register(self, successor: planning.lifted.deterministic.SuccessorBuilder) -> LiftedSuccessor | None:
         """The successor of a successor, or None where it cannot happen.
 
-        The lookup, the axiom step unless it was found, interning.
+        The lookup, whether it can happen, interning.
         """
         self.repository.find(successor)
-        self.axiom_evaluator.extend(successor, self.repository)
-        if not self.generator.applicable(successor, self.repository):
+        if not self.generator.applicable(successor, self.repository, self.axiom_evaluator):
             return None
         return self.repository.insert(successor)
 

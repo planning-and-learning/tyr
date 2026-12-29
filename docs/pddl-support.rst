@@ -148,7 +148,7 @@ and under ``(minimize (total-time))`` a plan's cost is its makespan. ``iw`` and 
 ``goal count`` and the relaxed planning graph heuristics (``add``, ``max``, ``FF``) take a temporal task, the latter by
 relaxing its snap-actions; ``LM-cut`` and the landmark count reject one.
 
-Nodes carry what solvers read: their state (its fluent facts, derived atoms, numeric values, temporal part with its
+Nodes carry what solvers read: their state (its fluent facts, numeric values, temporal part with its
 durations' bounds), their metric with its direction and cost, and their accumulators; an outcome where chance acts
 carries its probability; what a step earns is ``reward(from_state, to_state)``, the change of ``(reward)`` (PPDDL). A
 task whose initial state is uncertain (PPDDL's probabilistic initial effects) has an initial distribution in the

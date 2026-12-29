@@ -170,7 +170,7 @@ void run(benchmark::State& state, const BenchmarkCase& benchmark_case, PreparedC
             search_options.layer_synchronization = options.search_mode;
             search_options.search_budget.max_num_states = options.max_states;
             search_options.search_budget.max_time = std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(options.search_timeout));
-            const auto initial_node = repository->initial_node(*axiom_evaluator);
+            const auto initial_node = repository->initial_node();
             search_options.start_node = initial_node;
             const auto worker_setup_seconds = std::chrono::duration<double>(Clock::now() - worker_setup_start).count();
 

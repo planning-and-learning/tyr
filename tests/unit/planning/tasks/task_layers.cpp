@@ -43,7 +43,7 @@ TEST(TyrPlanningTaskTest, TasksOfOneFormalismTaskWriteIntoTheirOwnLayers)
     auto axiom_evaluator = tyr::planning::AxiomEvaluator<LiftedTag>::create(first);
     auto state_repository = tyr::planning::StateRepository<LiftedTag>::create(first);
     auto successor_generator = tyr::planning::SuccessorGenerator<LiftedTag>::create(first);
-    const auto initial = tyr::tests::owned_initial_node(*state_repository, *axiom_evaluator);
+    const auto initial = tyr::tests::owned_initial_node(*state_repository);
     ASSERT_FALSE(tyr::tests::get_labeled_successor_nodes(*successor_generator, initial, {}, *state_repository, *axiom_evaluator).empty());
 
     EXPECT_GT(first->fdr_context()->variables().size(), frozen_variables);

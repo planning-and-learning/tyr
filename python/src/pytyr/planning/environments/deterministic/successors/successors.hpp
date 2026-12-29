@@ -52,7 +52,7 @@ void bind_deterministic_successors(nb::module_& m)
 }
 
 /// The deterministic environment (the submodule `deterministic` of a task kind's module): its successor, one state per
-/// transition, neither closed under the axioms nor registered (StateRepository.find and insert, AxiomEvaluator.extend and
+/// transition, not registered (StateRepository.find and insert and
 /// SuccessorGenerator.applicable do that, each its own step), and the environment, which generates.
 template<TaskKind Kind>
 void bind_deterministic_environment(nb::module_& m)
@@ -76,7 +76,7 @@ void bind_deterministic_environment(nb::module_& m)
             [](E& self, const NodeForm<Kind>& node, bool insert) { return self.successors(urd::unpacked(node), insert); },
             "node"_a,
             "insert"_a = true,
-            "Every step at once: the successors of the transitions that can happen, their states closed under the axioms; "
+            "Every step at once: the successors of the transitions that can happen; "
             "registered unless `insert` is False; each label the successor's own.")
         .def(
             "for_each_successor",

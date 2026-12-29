@@ -8,7 +8,7 @@
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/states/state_view_concepts.hpp"
+#include "tyr/planning/states/extended_state_view.hpp"
 
 #include <cstddef>
 #include <fmt/format.h>
@@ -28,7 +28,7 @@ namespace tyr::planning
  * relaxed plan, so evaluate() is intentionally non-const and must not be called concurrently on the same instance. The relaxed plan describes the latest
  * evaluation and must not be retained across another evaluation or reconfiguration.
  *
- * Evaluation consumes state contents through a builder and must not depend on repository registration or state identity, except where evaluate_from()
+ * Evaluation consumes the contents of an extended state and must not depend on repository registration or state identity, except where evaluate_from()
  * makes it depend on the path.
  *
  * Heavy built-in heuristics hide a task-derived definition and a worker-local evaluator behind their private implementation. Definitions are frozen before
@@ -38,11 +38,9 @@ namespace tyr::planning
  * results for identical task, goal, and state contents. Each worker instance is called serially by its source worker. In parallel eager search, the state
  * being evaluated may be registered with a different logical owner. Evaluation must not re-enter the search or wait for work from the source worker.
  */
-template<TaskKind Kind, typename V>
+template<TaskKind Kind>
 class Heuristic
 {
-    static_assert(StateBuilderViewConcept<V, Kind>, "Heuristic: V is a view of a state of Kind (StateBuilderViewConcept).");
-
 public:
     Heuristic() = default;
     virtual ~Heuristic() = default;
@@ -52,13 +50,14 @@ public:
 
     virtual void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal) = 0;
 
-    virtual ygg::float_t evaluate(const V& state) = 0;
+    virtual ygg::float_t evaluate(const ExtendedStateBuilderView<Kind>& state) = 0;
 
     /// As evaluate, for a heuristic that depends on the path to `state`, such as the landmarks reached on it: a sequential search reached `state` from
     /// `parent`, which it evaluated before. It calls evaluate for the state it starts in.
-    virtual ygg::float_t evaluate_from([[maybe_unused]] const StateView<Kind>& parent, const V& state) { return evaluate(state); }
+    virtual ygg::float_t evaluate_from([[maybe_unused]] const UnextendedStateView<Kind>& parent, const ExtendedStateBuilderView<Kind>& state)
+    { return evaluate(state); }
 
-    [[nodiscard]] virtual HeuristicPtr<Kind, V> make_worker() const = 0;
+    [[nodiscard]] virtual HeuristicPtr<Kind> make_worker() const = 0;
 
     /// The relaxed plan of the last evaluation, or nullptr if this heuristic does not compute one. An empty plan (e.g. in a goal state or a dead end) is
     /// not nullptr. Searches decide which actions to prefer from it.
@@ -81,11 +80,10 @@ protected:
 }
 
 /// A heuristic's statistics, whichever it is.
-template<::tyr::TaskKind Kind, typename V>
-struct fmt::formatter<tyr::planning::Heuristic<Kind, V>, char> : ygg::without_format_spec
+template<::tyr::TaskKind Kind>
+struct fmt::formatter<tyr::planning::Heuristic<Kind>, char> : ygg::without_format_spec
 {
-    fmt::format_context::iterator format(const tyr::planning::Heuristic<Kind, V>& value, fmt::format_context& ctx) const
-    { return value.format_statistics(ctx); }
+    fmt::format_context::iterator format(const tyr::planning::Heuristic<Kind>& value, fmt::format_context& ctx) const { return value.format_statistics(ctx); }
 };
 
 #endif

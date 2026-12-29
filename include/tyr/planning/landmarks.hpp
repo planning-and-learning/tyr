@@ -49,10 +49,9 @@ using FactLandmarkGraph = urd::Store<urd::graph<ygg::uint_t, std::monostate, Fac
 /// solution, since the union with the landmarks of the other preconditions distributes over the intersection.
 template<TaskKind Kind>
 [[nodiscard]] std::optional<FactLandmarkGraph> compute_fact_landmarks(TaskPtr<Kind> task,
-                                                                      const StateBuilderView<Kind>& state,
+                                                                      const ExtendedStateBuilderView<Kind>& state,
                                                                       bool positive_normal_form = default_positive_normal_form<Kind>,
                                                                       std::optional<formalism::ConjunctiveConditionView<GroundTag>> goal = std::nullopt);
-
 }
 
 #endif

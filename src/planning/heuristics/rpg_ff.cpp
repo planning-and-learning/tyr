@@ -27,8 +27,8 @@
 namespace tyr::planning
 {
 
-template<TaskKind Kind, typename V>
-struct FFRPGHeuristic<Kind, V>::Impl : detail::MinCostEvaluator<Impl, Kind, datalog::SumAggregation>
+template<TaskKind Kind>
+struct FFRPGHeuristic<Kind>::Impl : detail::MinCostEvaluator<Impl, Kind, datalog::SumAggregation>
 {
     using Base = detail::MinCostEvaluator<Impl, Kind, datalog::SumAggregation>;
 
@@ -51,7 +51,7 @@ struct FFRPGHeuristic<Kind, V>::Impl : detail::MinCostEvaluator<Impl, Kind, data
         m_relaxed_ends.clear();
     }
 
-    ygg::float_t evaluate(const V& state)
+    ygg::float_t evaluate(const ExtendedStateBuilderView<Kind>& state)
     {
         m_relaxed_plan.clear();
         m_relaxed_plan_cost = 0;
@@ -59,7 +59,7 @@ struct FFRPGHeuristic<Kind, V>::Impl : detail::MinCostEvaluator<Impl, Kind, data
         return Base::evaluate(state);
     }
 
-    ygg::float_t compute_result(const V&)
+    ygg::float_t compute_result(const ExtendedStateBuilderView<Kind>&)
     {
         m_predicate_markings.for_each(
             [&](auto& predicate_markings)
@@ -139,56 +139,56 @@ private:
     urd::Set<formalism::ActionRowView> m_relaxed_ends;  ///< The durative actions whose end it applies.
 };
 
-template<TaskKind Kind, typename V>
-FFRPGHeuristic<Kind, V>::FFRPGHeuristic(TaskPtr<Kind> task, CostMode cost_mode, bool split_rules, bool positive_normal_form) :
+template<TaskKind Kind>
+FFRPGHeuristic<Kind>::FFRPGHeuristic(TaskPtr<Kind> task, CostMode cost_mode, bool split_rules, bool positive_normal_form) :
     m_impl(std::make_unique<Impl>(std::move(task), cost_mode, split_rules, positive_normal_form))
 {
 }
 
-template<TaskKind Kind, typename V>
-FFRPGHeuristic<Kind, V>::FFRPGHeuristic(std::unique_ptr<Impl> impl) : m_impl(std::move(impl))
+template<TaskKind Kind>
+FFRPGHeuristic<Kind>::FFRPGHeuristic(std::unique_ptr<Impl> impl) : m_impl(std::move(impl))
 {
 }
 
-template<TaskKind Kind, typename V>
-FFRPGHeuristic<Kind, V>::~FFRPGHeuristic() = default;
+template<TaskKind Kind>
+FFRPGHeuristic<Kind>::~FFRPGHeuristic() = default;
 
-template<TaskKind Kind, typename V>
-FFRPGHeuristic<Kind, V>::FFRPGHeuristic(FFRPGHeuristic&&) noexcept = default;
+template<TaskKind Kind>
+FFRPGHeuristic<Kind>::FFRPGHeuristic(FFRPGHeuristic&&) noexcept = default;
 
-template<TaskKind Kind, typename V>
-FFRPGHeuristic<Kind, V>& FFRPGHeuristic<Kind, V>::operator=(FFRPGHeuristic&&) noexcept = default;
+template<TaskKind Kind>
+FFRPGHeuristic<Kind>& FFRPGHeuristic<Kind>::operator=(FFRPGHeuristic&&) noexcept = default;
 
-template<TaskKind Kind, typename V>
-FFRPGHeuristicPtr<Kind, V> FFRPGHeuristic<Kind, V>::create(TaskPtr<Kind> task, CostMode cost_mode, bool split_rules, bool positive_normal_form)
-{ return std::make_shared<FFRPGHeuristic<Kind, V>>(std::move(task), cost_mode, split_rules, positive_normal_form); }
+template<TaskKind Kind>
+FFRPGHeuristicPtr<Kind> FFRPGHeuristic<Kind>::create(TaskPtr<Kind> task, CostMode cost_mode, bool split_rules, bool positive_normal_form)
+{ return std::make_shared<FFRPGHeuristic<Kind>>(std::move(task), cost_mode, split_rules, positive_normal_form); }
 
-template<TaskKind Kind, typename V>
-const Task<Kind>* FFRPGHeuristic<Kind, V>::task() const noexcept
+template<TaskKind Kind>
+const Task<Kind>* FFRPGHeuristic<Kind>::task() const noexcept
 { return &m_impl->task(); }
 
-template<TaskKind Kind, typename V>
-void FFRPGHeuristic<Kind, V>::set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
+template<TaskKind Kind>
+void FFRPGHeuristic<Kind>::set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
 { m_impl->set_goal(goal); }
 
-template<TaskKind Kind, typename V>
-ygg::float_t FFRPGHeuristic<Kind, V>::evaluate(const V& state)
+template<TaskKind Kind>
+ygg::float_t FFRPGHeuristic<Kind>::evaluate(const ExtendedStateBuilderView<Kind>& state)
 { return m_impl->evaluate(state); }
 
-template<TaskKind Kind, typename V>
-HeuristicPtr<Kind, V> FFRPGHeuristic<Kind, V>::make_worker() const
-{ return HeuristicPtr<Kind, V>(new FFRPGHeuristic(std::make_unique<Impl>(*m_impl))); }
+template<TaskKind Kind>
+HeuristicPtr<Kind> FFRPGHeuristic<Kind>::make_worker() const
+{ return HeuristicPtr<Kind>(new FFRPGHeuristic(std::make_unique<Impl>(*m_impl))); }
 
-template<TaskKind Kind, typename V>
-const urd::Set<formalism::ActionRowView>* FFRPGHeuristic<Kind, V>::relaxed_plan() const
+template<TaskKind Kind>
+const urd::Set<formalism::ActionRowView>* FFRPGHeuristic<Kind>::relaxed_plan() const
 { return &m_impl->relaxed_plan(); }
 
-template<TaskKind Kind, typename V>
-fmt::format_context::iterator FFRPGHeuristic<Kind, V>::format_statistics(fmt::format_context& ctx) const
+template<TaskKind Kind>
+fmt::format_context::iterator FFRPGHeuristic<Kind>::format_statistics(fmt::format_context& ctx) const
 { return m_impl->format_statistics(ctx); }
 
-template<TaskKind Kind, typename V>
-void FFRPGHeuristic<Kind, V>::absorb_statistics(const Heuristic<Kind, V>& worker)
+template<TaskKind Kind>
+void FFRPGHeuristic<Kind>::absorb_statistics(const Heuristic<Kind>& worker)
 {
     assert(dynamic_cast<const FFRPGHeuristic*>(&worker));
     m_impl->absorb_statistics(*static_cast<const FFRPGHeuristic&>(worker).m_impl);

@@ -23,7 +23,7 @@
 #include <tyr/planning/heuristics/rpg_add.hpp>
 #include <tyr/planning/heuristics/rpg_ff.hpp>
 #include <tyr/planning/heuristics/rpg_max.hpp>
-#include <tyr/planning/states/state_view.hpp>
+#include <tyr/planning/states/unextended_state_view.hpp>
 #include <urd/python/bindings.hpp>
 #include <urd/python/values/dense_set.hpp>
 #include <urd/repr/values/dense_set.hpp>
@@ -41,7 +41,7 @@ public:
 
     void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal) override { NB_OVERRIDE_PURE(set_goal, goal); }
 
-    ygg::float_t evaluate(const StateBuilderView<Kind>& state) override { NB_OVERRIDE_PURE(evaluate, state); }
+    ygg::float_t evaluate(const ExtendedStateBuilderView<Kind>& state) override { NB_OVERRIDE_PURE(evaluate, state); }
 
     HeuristicPtr<Kind> make_worker() const override { NB_OVERRIDE_PURE(make_worker); }
 
@@ -77,7 +77,7 @@ void bind_heuristic(nb::module_& m, const std::string& name)
              &T::evaluate,
              "state"_a,
              "A search calls it with views it owns, valid during the call: keep one by copying it (a registered state: state.pack(); a state: "
-             "StateBuilder.assign).",
+             "UnextendedStateBuilder.assign).",
              nb::call_guard<nb::gil_scoped_release>())
         // An optional, not the pointer: nanobind writes `| None` into the signature only for std::optional.
         .def("relaxed_plan",

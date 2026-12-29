@@ -71,6 +71,8 @@ public:
     using ParentState = typename ParentPolicy::Type;
 
     static constexpr bool terminate_on_goal = true;
+    /// Whether it leaves a goal that reads derived atoms to the expansion of a state, which evaluates the axioms.
+    static constexpr bool tests_derived_goals_on_expansion = false;
     /// Whether it orders nodes by the metric (orders nodes by depth: the metric unread): what require_search_metric checks a task's metric for.
     static constexpr bool orders_by_metric = false;
     static constexpr bool supports_priority_layer_synchronization = ModePolicy::supports_priority_layer_synchronization;
@@ -90,7 +92,7 @@ public:
     struct PoppedEntry
     {
         ygg::uint_t depth;
-        urd::index<State<Kind>> state;
+        urd::index<UnextendedState<Kind>> state;
     };
 
     BreadthFirstPolicy(Heuristic<Kind>&, const Options&) {}
@@ -103,7 +105,7 @@ public:
 
     static constexpr ygg::float_t start_priority() noexcept { return 0; }
 
-    void open_start(urd::index<State<Kind>> state, const SearchNode& search_node) { m_openlist.push(PoppedEntry { search_node.g_value, state }); }
+    void open_start(urd::index<UnextendedState<Kind>> state, const SearchNode& search_node) { m_openlist.push(PoppedEntry { search_node.g_value, state }); }
 
     [[nodiscard]] bool empty() const noexcept { return m_openlist.empty(); }
 
@@ -124,6 +126,7 @@ public:
     template<typename EvaluateUnlocked, typename ImproveBestH, typename EmitEvent, typename FinishPriorityLayer>
     ExpansionResult prepare_expansion(const PoppedEntry& entry,
                                       const NodeBuilderView<Kind>& node,
+                                      const ExtendedStateBuilderView<Kind>& /*state*/,
                                       SearchNode& search_node,
                                       Statistics& statistics,
                                       EvaluateUnlocked&&,
@@ -160,7 +163,8 @@ public:
                                            successor_search_node,
                                            is_new,
                                            emit_transition,
-                                           [&](urd::index<State<Kind>> state) { m_openlist.push(PoppedEntry { successor_search_node.g_value, state }); });
+                                           [&](urd::index<UnextendedState<Kind>> state)
+                                           { m_openlist.push(PoppedEntry { successor_search_node.g_value, state }); });
     }
 
     static constexpr bool synchronize_priority_layers(const Options& options) noexcept { return ModePolicy::synchronize_priority_layers(options); }

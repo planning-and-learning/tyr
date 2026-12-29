@@ -22,7 +22,7 @@
 namespace urd
 {
 
-/// A lifted state's fluent facts being built: a bit per (binary) fluent variable (state_data.hpp).
+/// A lifted state's fluent facts being built: a bit per (binary) fluent variable (unextended_state_data.hpp).
 template<typename C>
 struct builder<::tyr::planning::FactStorage<::tyr::LiftedTag>, C>
 {

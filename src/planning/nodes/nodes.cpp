@@ -20,9 +20,9 @@ namespace tyr::planning
 // StateRepository::initial_node is defined here, beside what computes a node's metric (its accumulators the task's
 // initial ones): the repository's other members are in state_repository.cpp.
 template<TaskKind Kind>
-OwnedNodeBuilderView<Kind> StateRepository<Kind>::initial_node(AxiomEvaluator<Kind>& axiom_evaluator)
+OwnedNodeBuilderView<Kind> StateRepository<Kind>::initial_node()
 {
-    auto state = this->initial_state(axiom_evaluator);
+    auto state = this->initial_state();
     const auto accumulators = initial_accumulators(*task());
     const auto metric = evaluate_metric(StateContext<Kind> { *this, *state, accumulators });
     return urd::resolve(
@@ -30,7 +30,6 @@ OwnedNodeBuilderView<Kind> StateRepository<Kind>::initial_node(AxiomEvaluator<Ki
         *this);
 }
 
-template OwnedNodeBuilderView<GroundTag> StateRepository<GroundTag>::initial_node(AxiomEvaluator<GroundTag>&);
-template OwnedNodeBuilderView<LiftedTag> StateRepository<LiftedTag>::initial_node(AxiomEvaluator<LiftedTag>&);
-
+template OwnedNodeBuilderView<GroundTag> StateRepository<GroundTag>::initial_node();
+template OwnedNodeBuilderView<LiftedTag> StateRepository<LiftedTag>::initial_node();
 }

@@ -16,23 +16,23 @@
 namespace tyr::planning
 {
 
-template<TaskKind Kind, typename V>
-class GoalCountHeuristic : public Heuristic<Kind, V>
+template<TaskKind Kind>
+class GoalCountHeuristic : public Heuristic<Kind>
 {
 public:
     explicit GoalCountHeuristic(std::shared_ptr<const Task<Kind>> task);
 
-    static std::shared_ptr<GoalCountHeuristic<Kind, V>> create(std::shared_ptr<const Task<Kind>> task);
+    static std::shared_ptr<GoalCountHeuristic<Kind>> create(std::shared_ptr<const Task<Kind>> task);
 
-    using Heuristic<Kind, V>::evaluate;
+    using Heuristic<Kind>::evaluate;
 
     [[nodiscard]] const Task<Kind>* task() const noexcept override;
 
     void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal) override;
 
-    ygg::float_t evaluate(const V& state) override;
+    ygg::float_t evaluate(const ExtendedStateBuilderView<Kind>& state) override;
 
-    [[nodiscard]] HeuristicPtr<Kind, V> make_worker() const override;
+    [[nodiscard]] HeuristicPtr<Kind> make_worker() const override;
 
 private:
     std::shared_ptr<const Task<Kind>> m_task;

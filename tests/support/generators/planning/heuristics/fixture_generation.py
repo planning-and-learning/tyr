@@ -116,8 +116,8 @@ def make_heuristic(
 def evaluate_initial(
     context: Context, heuristic_name: HeuristicName, cost_mode: CostMode, positive_normal_form: bool
 ) -> JsonNumber:
-    node = context.state_repository.initial_node(context.axiom_evaluator)
-    state = node.state().unpack()
+    node = context.state_repository.initial_node()
+    state = context.axiom_evaluator.extend(node.state().unpack())
     heuristic = make_heuristic(context, heuristic_name, cost_mode, positive_normal_form)
     return as_json_number(float(heuristic.evaluate(state)))
 

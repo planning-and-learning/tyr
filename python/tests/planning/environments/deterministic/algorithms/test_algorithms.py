@@ -32,7 +32,7 @@ def _check_lazy_gbfs_relaxed_plan_requests_ground(task: planning.ground.Task) ->
                 pass
 
             @override
-            def evaluate(self, state: planning.ground.StateBuilderView) -> float:
+            def evaluate(self, state: planning.ground.ExtendedStateBuilderView) -> float:
                 return 0.0
 
             def make_worker(self) -> Self:
@@ -69,7 +69,7 @@ def _check_lazy_gbfs_relaxed_plan_requests_lifted(task: planning.lifted.Task) ->
                 pass
 
             @override
-            def evaluate(self, state: planning.lifted.StateBuilderView) -> float:
+            def evaluate(self, state: planning.lifted.ExtendedStateBuilderView) -> float:
                 return 0.0
 
             def make_worker(self) -> Self:

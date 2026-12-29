@@ -34,11 +34,9 @@ struct StateStorageContext<GroundTag, Vectors<Dense, Tags...>, ThreadSafe>
 
     StateLayout<GroundTag> layout;
     ArraySet fluent_array_set;
-    ArraySet derived_array_set;
     FloatVectorSet float_vectors;
 
-    [[nodiscard]] size_t memory_usage() const noexcept
-    { return urd::memory_usage(fluent_array_set) + urd::memory_usage(derived_array_set) + urd::memory_usage(float_vectors); }
+    [[nodiscard]] size_t memory_usage() const noexcept { return urd::memory_usage(fluent_array_set) + urd::memory_usage(float_vectors); }
 };
 
 }

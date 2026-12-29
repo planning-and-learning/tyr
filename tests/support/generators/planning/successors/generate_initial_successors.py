@@ -83,9 +83,8 @@ def register_tables(module: ModuleType, dictionaries: Dictionaries) -> None:
     dictionaries.register_table(module.probabilistic.OutcomeNodeBuilderView, "probabilistic_outcomes", "V")
     dictionaries.register_table(module.NodeBuilderView, "nodes", "N")
     # A state and its storages, built (as the generator writes them).
-    dictionaries.register_table(module.StateBuilderView, "states", "s")
+    dictionaries.register_table(module.UnextendedStateBuilderView, "states", "s")
     dictionaries.register_table(module.FactStorageBuilderView, "fact_storages", "F")
-    dictionaries.register_table(module.AtomStorageBuilderView, "atom_storages", "a")
     dictionaries.register_table(module.NumericStorageBuilderView, "numeric_storages", "n")
     dictionaries.register_table(planning.TimelineBuilderView, "timelines", "T")
     dictionaries.register_table(planning.FrontierBuilderView, "frontiers", "R")
@@ -99,19 +98,18 @@ def serialized_initial_successors(module: ModuleType, task: ground.Task | lifted
     repository = module.StateRepository(task)
     evaluator = module.AxiomEvaluator(task)
     generator = module.SuccessorGenerator(task)
-    node = repository.initial_node(evaluator)
+    node = repository.initial_node()
     dictionaries = Dictionaries()
     register_tables(module, dictionaries)
-    # The environment's successors (builders, each of its kind), their states closed under the axioms and none
-    # registered, each kept: the dictionaries refer to them until the tables are written.
+    # The environment's successors (builders, each of its kind), their states not registered,
+    # each kept: the dictionaries refer to them until the tables are written.
     successors: list[Any] = []
     # The dictionaries take the views of the copies, not the copies.
     views: list[Any] = []
 
     def keep(successor: SuccessorBuilder) -> None:
-        # The axiom step, without interning: a transition whose outcomes all fail there is not applicable.
-        evaluator.extend(successor, repository)
-        if generator.applicable(successor, repository):
+        # Without interning: a transition whose outcomes all fail there is not applicable.
+        if generator.applicable(successor, repository, evaluator):
             view = successor.view(repository)
             successors.append(view.clone())
             views.append(type(view)(successors[-1]))

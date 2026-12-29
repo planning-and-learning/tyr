@@ -65,15 +65,17 @@ def test_a_timeline_orders_a_happening_and_its_frontier_records_it() -> None:
     frontier.renumber({})
 
 
-def _stored_timeline(state: planning.ground.State | planning.ground.StateBuilderView) -> planning.Timeline:
+def _stored_timeline(
+    state: planning.ground.UnextendedState | planning.ground.UnextendedStateBuilderView,
+) -> planning.Timeline:
     """The timeline of `state` as stored: a node's state is its builder, stored (packed) first."""
-    assert isinstance(state, planning.ground.StateBuilderView)
+    assert isinstance(state, planning.ground.UnextendedStateBuilderView)
     return state.pack().timeline()
 
 
 def test_a_stored_timeline_is_read_through_its_state_repository() -> None:
     state_repository, axiom_evaluator, successor_generator = make_components_ground(_temporal_ground_task())
-    initial = state_repository.initial_node(axiom_evaluator)
+    initial = state_repository.initial_node()
     timeline = _stored_timeline(initial.state())
     assert timeline.context() is state_repository.state_symbol_repository()
     assert timeline.open() == []

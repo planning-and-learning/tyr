@@ -290,7 +290,7 @@ void timed_literal_transition(Workspace& workspace,
 {
     const auto& task = *node.context().task();
     const auto source_state = node.state().unpack();
-    const auto state_context = state_context_of(node, source_state);
+    const auto state_context = StateContext<Kind>(task, source_state, node.accumulators());
     const auto timed_literals = task.task().timed_literals();
     const auto label = [&](auto& transition) { build_timed_literal_transition(transition, repository.builders()); };
     const auto next = state_context.timeline().next_timed_literal();
@@ -316,7 +316,7 @@ void timed_literal_transition(Workspace& workspace,
         {
             return build_outcome(repository,
                                  outcome,
-                                 [&](planning::StateBuilder<Kind>& state)
+                                 [&](planning::UnextendedStateBuilder<Kind>& state)
                                  {
                                      // The parent's facts, numeric values and temporal part with the literals applied; their writes the happening's.
                                      auto& happening = workspace.happening;

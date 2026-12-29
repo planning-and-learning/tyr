@@ -99,7 +99,7 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
         result = ground.deterministic.brfs.find_solution(
             ground.deterministic.Environment(generator, repository, evaluator), ground.deterministic.brfs.Options()
         )
-        state_type = ground.StateBuilderView
+        state_type = ground.UnextendedStateBuilderView
         node_type = ground.NodeBuilderView
     else:
         repository = lifted.StateRepository(task)
@@ -108,7 +108,7 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
         result = lifted.deterministic.brfs.find_solution(
             lifted.deterministic.Environment(generator, repository, evaluator), lifted.deterministic.brfs.Options()
         )
-        state_type = lifted.StateBuilderView
+        state_type = lifted.UnextendedStateBuilderView
         node_type = lifted.NodeBuilderView
     assert result.status == SearchStatus.SOLVED
     plan = result.plan
@@ -131,7 +131,6 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
     dictionaries.register_table(formalism.ActionVariantLifted, "action_schemas", "A", fields=["name"])
     # A state is serialized by its fields, the references to its storages, each in a table of its own.
     dictionaries.register_table(module.FactStorageBuilderView, "fact_storages", "F")
-    dictionaries.register_table(module.AtomStorageBuilderView, "atom_storages", "p")
     dictionaries.register_table(module.NumericStorageBuilderView, "numeric_storages", "n")
     dictionaries.register_table(planning.TimelineBuilderView, "timelines", "T")
     dictionaries.register_table(planning.FrontierBuilderView, "frontiers", "R")
@@ -158,12 +157,10 @@ def test_native_plan_tables_and_lifetime(backend: Literal["ground", "lifted"]) -
     assert dictionaries.serialize(start) == "v0"
     states = _rows(dictionaries.table(state_type))
     assert len(states) == 2
-    assert list(states[0]) == ["fact_storage", "atom_storage", "numeric_storage", "timeline"]
+    assert list(states[0]) == ["fact_storage", "numeric_storage", "timeline"]
     assert states[0]["fact_storage"] != states[1]["fact_storage"]
     assert states[0]["numeric_storage"] != states[1]["numeric_storage"]
-    # The start state's derived atom and numeric value 3, the goal state's none and 2.
-    atom_rows = _rows(dictionaries.table(module.AtomStorageBuilderView))
-    assert [len(indices) for row in atom_rows if isinstance(indices := row["indices"], list)] == [1, 0]
+    # The start state's numeric value 3, the goal state's 2.
     assert _rows(dictionaries.table(module.NumericStorageBuilderView)) == [{"values": [3.0]}, {"values": [2.0]}]
     tables = dictionaries.tables()
     assert tables["visited"] == {"prefix": "s", "rows": states}

@@ -85,8 +85,8 @@ void bind_environment_successors(nb::module_& m)
 }
 
 /// An environment that lists a transition's outcomes (the submodules `nondeterministic` and `probabilistic` of a task
-/// kind's module), its records and the environment: a successor is its label and its outcomes, their states neither
-/// closed under the axioms nor registered.
+/// kind's module), its records and the environment: a successor is its label and its outcomes, their states not
+/// registered.
 template<OutcomeEnvironment E, TaskKind Kind>
 void bind_nature_environment(nb::module_& m)
 {
@@ -111,7 +111,7 @@ void bind_nature_environment(nb::module_& m)
             [](Env& self, const NodeForm<Kind>& node, bool insert) { return self.successors(urd::unpacked(node), insert); },
             "node"_a,
             "insert"_a = true,
-            "Every step at once: the successors of the transitions that can happen, their states closed under the axioms; "
+            "Every step at once: the successors of the transitions that can happen; "
             "registered unless `insert` is False; each label the successor's own.")
         .def(
             "for_each_successor",
@@ -193,8 +193,8 @@ void bind_general_environment(nb::module_& m)
             "node"_a,
             "insert"_a = true,
             nb::keep_alive<0, 1>(),
-            "Every step at once: the successors of the transitions that can happen, each in the list of its kind, their states "
-            "closed under the axioms; registered unless `insert` is False; each label the successor's own.")
+            "Every step at once: the successors of the transitions that can happen, each in the list of its kind; "
+            "registered unless `insert` is False; each label the successor's own.")
         .def(
             "for_each_successor",
             [](Env& self,

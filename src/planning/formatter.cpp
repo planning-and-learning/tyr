@@ -54,16 +54,16 @@
 #include "tyr/planning/environments/successors/successor_builder.hpp"
 #include "tyr/planning/environments/successors/successor_view.hpp"
 #include "tyr/planning/nodes/node_builder.hpp"
-#include "tyr/planning/states/state_builder.hpp"
-#include "tyr/planning/states/state_data.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
-#include "tyr/planning/states/state_view.hpp"
 #include "tyr/planning/states/storages/ground/state_layout.hpp"
 #include "tyr/planning/states/storages/policies/config.hpp"
 #include "tyr/planning/states/storages/policies/policy.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"
 #include "tyr/planning/states/successor_hint.hpp"
+#include "tyr/planning/states/unextended_state_builder.hpp"
+#include "tyr/planning/states/unextended_state_data.hpp"
+#include "tyr/planning/states/unextended_state_view.hpp"
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/ground/match_tree/declarations.hpp"
 #include "tyr/planning/successors/ground/match_tree/declarations_instantiations.hpp"
@@ -128,7 +128,7 @@ fmt::format_context::iterator write_plan(const Plan& value, fmt::format_context&
     return out;
 }
 
-/// A state's view written: its atoms, facts and numeric values.
+/// A state's view written: its atoms (derived ones where it is extended), facts and numeric values.
 template<typename State>
 fmt::format_context::iterator write_state(const State& value, fmt::format_context& ctx)
 {
@@ -140,8 +140,11 @@ fmt::format_context::iterator write_state(const State& value, fmt::format_contex
         fmt::print(os, "static atoms = [{}]\n", fmt::join(value.atoms(::tyr::formalism::StaticTag {}), ", "));
         os << ygg::print_indent;
         fmt::print(os, "fluent atoms = [{}]\n", fmt::join(value.fluent_facts() | std::views::filter([](const auto& fact) { return fact.has_value(); }), ", "));
-        os << ygg::print_indent;
-        fmt::print(os, "derived atoms = [{}]\n", fmt::join(value.atoms(::tyr::formalism::DerivedTag {}), ", "));
+        if constexpr (requires { value.unextended(); })
+        {
+            os << ygg::print_indent;
+            fmt::print(os, "derived atoms = [{}]\n", fmt::join(value.atoms(::tyr::formalism::DerivedTag {}), ", "));
+        }
         os << ygg::print_indent;
         fmt::print(os, "static numeric variables = [{}]\n", fmt::join(value.fterm_values(::tyr::formalism::StaticTag {}), ", "));
         os << ygg::print_indent;
@@ -168,12 +171,10 @@ fmt::format_context::iterator fmt::formatter<tyr::planning::StateLayout<::tyr::G
                           "[Task] Number of fluent variables: {}\n"
                           "[Task] Static bits per state: {}\n"
                           "[Task] Fluent bits per state: {}\n"
-                          "[Task] Derived bits per state: {}\n"
                           "[Task] Numeric bits per state: {}",
                           value.fluent_infos.size(),
                           value.static_num_bits,
                           value.fluent_num_bits,
-                          value.derived_num_bits,
                           value.numeric_num_bits);
 }
 
@@ -307,7 +308,7 @@ template<::tyr::TaskKind Kind>
 fmt::format_context::iterator fmt::formatter<tyr::planning::StateRepository<Kind>>::format(const tyr::planning::StateRepository<Kind>& value,
                                                                                            fmt::format_context& ctx) const
 {
-    using State = tyr::planning::State<Kind>;
+    using State = tyr::planning::UnextendedState<Kind>;
     return fmt::format_to(ctx.out(), "[StateRepository] {}: count={}, memory={} bytes", State::name, value.template size<State>(), value.memory_usage());
 }
 
@@ -352,13 +353,21 @@ fmt::formatter<urd::borrowed_view<tyr::planning::Plan<tyr::DeterministicTag, Kin
 { return write_plan(value, ctx); }
 
 template<::tyr::TaskKind Kind>
-fmt::format_context::iterator fmt::formatter<::tyr::planning::SharedStateBuilderView<Kind>>::format(const ::tyr::planning::StateBuilderView<Kind>& value,
-                                                                                                    fmt::format_context& ctx) const
+fmt::format_context::iterator
+fmt::formatter<::tyr::planning::SharedUnextendedStateBuilderView<Kind>>::format(const ::tyr::planning::UnextendedStateBuilderView<Kind>& value,
+                                                                                fmt::format_context& ctx) const
 { return write_state(value, ctx); }
 
 template<::tyr::TaskKind Kind>
-fmt::format_context::iterator fmt::formatter<::tyr::planning::StateBuilderView<Kind>>::format(const ::tyr::planning::StateBuilderView<Kind>& value,
-                                                                                              fmt::format_context& ctx) const
+fmt::format_context::iterator
+fmt::formatter<::tyr::planning::UnextendedStateBuilderView<Kind>>::format(const ::tyr::planning::UnextendedStateBuilderView<Kind>& value,
+                                                                          fmt::format_context& ctx) const
+{ return write_state(value, ctx); }
+
+template<::tyr::TaskKind Kind>
+fmt::format_context::iterator
+fmt::formatter<::tyr::planning::ExtendedStateBuilderView<Kind>>::format(const ::tyr::planning::ExtendedStateBuilderView<Kind>& value,
+                                                                        fmt::format_context& ctx) const
 { return write_state(value, ctx); }
 
 template struct fmt::formatter<tyr::planning::SuccessorGenerator<::tyr::GroundTag>>;
@@ -368,8 +377,9 @@ template struct fmt::formatter<tyr::planning::SearchResult<::tyr::GroundTag>>;
 template struct fmt::formatter<tyr::planning::iw::Statistics<::tyr::GroundTag>>;
 template struct fmt::formatter<tyr::planning::siw::Statistics<::tyr::GroundTag>>;
 template struct fmt::formatter<tyr::planning::PlanBuilderView<tyr::DeterministicTag, ::tyr::GroundTag>>;
-template struct fmt::formatter<::tyr::planning::SharedStateBuilderView<::tyr::GroundTag>>;
-template struct fmt::formatter<::tyr::planning::StateBuilderView<::tyr::GroundTag>>;
+template struct fmt::formatter<::tyr::planning::SharedUnextendedStateBuilderView<::tyr::GroundTag>>;
+template struct fmt::formatter<::tyr::planning::UnextendedStateBuilderView<::tyr::GroundTag>>;
+template struct fmt::formatter<::tyr::planning::ExtendedStateBuilderView<::tyr::GroundTag>>;
 template struct fmt::formatter<tyr::planning::SuccessorGenerator<::tyr::LiftedTag>>;
 template struct fmt::formatter<tyr::planning::AxiomEvaluator<::tyr::LiftedTag>>;
 template struct fmt::formatter<tyr::planning::StateRepository<::tyr::LiftedTag>>;
@@ -377,8 +387,9 @@ template struct fmt::formatter<tyr::planning::SearchResult<::tyr::LiftedTag>>;
 template struct fmt::formatter<tyr::planning::iw::Statistics<::tyr::LiftedTag>>;
 template struct fmt::formatter<tyr::planning::siw::Statistics<::tyr::LiftedTag>>;
 template struct fmt::formatter<tyr::planning::PlanBuilderView<tyr::DeterministicTag, ::tyr::LiftedTag>>;
-template struct fmt::formatter<::tyr::planning::SharedStateBuilderView<::tyr::LiftedTag>>;
-template struct fmt::formatter<::tyr::planning::StateBuilderView<::tyr::LiftedTag>>;
+template struct fmt::formatter<::tyr::planning::SharedUnextendedStateBuilderView<::tyr::LiftedTag>>;
+template struct fmt::formatter<::tyr::planning::UnextendedStateBuilderView<::tyr::LiftedTag>>;
+template struct fmt::formatter<::tyr::planning::ExtendedStateBuilderView<::tyr::LiftedTag>>;
 
 // The writers of tyr::planning::match_tree::Repository<tyr::formalism::ActionVariant<tyr::GroundTag>>'s builders and their views, and the comparisons and
 // hashes of the builders (urd::out_of_line: tyr/planning/successors/ground/match_tree/declarations.hpp).

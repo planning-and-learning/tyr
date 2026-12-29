@@ -4,7 +4,7 @@
 #include "tyr/planning/heuristics/landmark_count.hpp"
 
 #include "tyr/planning/states/state_repository.hpp"
-#include "tyr/planning/states/state_view.hpp"
+#include "tyr/planning/states/unextended_state_view.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 
@@ -38,27 +38,27 @@ bool requires_literal(formalism::ConjunctiveConditionView<GroundTag> goal, forma
 
 }
 
-template<TaskKind Kind, typename V>
-LandmarkCountHeuristic<Kind, V>::LandmarkCountHeuristic(TaskPtr<Kind> task, bool positive_normal_form) :
+template<TaskKind Kind>
+LandmarkCountHeuristic<Kind>::LandmarkCountHeuristic(TaskPtr<Kind> task, bool positive_normal_form) :
     m_task(std::move(task)),
     m_positive_normal_form(positive_normal_form)
 {
 }
 
-template<TaskKind Kind, typename V>
-std::shared_ptr<LandmarkCountHeuristic<Kind, V>> LandmarkCountHeuristic<Kind, V>::create(TaskPtr<Kind> task, bool positive_normal_form)
-{ return std::make_shared<LandmarkCountHeuristic<Kind, V>>(std::move(task), positive_normal_form); }
+template<TaskKind Kind>
+std::shared_ptr<LandmarkCountHeuristic<Kind>> LandmarkCountHeuristic<Kind>::create(TaskPtr<Kind> task, bool positive_normal_form)
+{ return std::make_shared<LandmarkCountHeuristic<Kind>>(std::move(task), positive_normal_form); }
 
-template<TaskKind Kind, typename V>
-const Task<Kind>* LandmarkCountHeuristic<Kind, V>::task() const noexcept
+template<TaskKind Kind>
+const Task<Kind>* LandmarkCountHeuristic<Kind>::task() const noexcept
 { return m_task.get(); }
 
-template<TaskKind Kind, typename V>
-void LandmarkCountHeuristic<Kind, V>::set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
+template<TaskKind Kind>
+void LandmarkCountHeuristic<Kind>::set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
 { m_goal = goal; }
 
-template<TaskKind Kind, typename V>
-ygg::float_t LandmarkCountHeuristic<Kind, V>::evaluate(const V& state)
+template<TaskKind Kind>
+ygg::float_t LandmarkCountHeuristic<Kind>::evaluate(const ExtendedStateBuilderView<Kind>& state)
 {
     m_reached.clear();
     m_goal_landmarks.clear();
@@ -73,12 +73,12 @@ ygg::float_t LandmarkCountHeuristic<Kind, V>::evaluate(const V& state)
     return count(state, {});
 }
 
-template<TaskKind Kind, typename V>
-ygg::float_t LandmarkCountHeuristic<Kind, V>::evaluate_from(const StateView<Kind>& parent, const V& state)
+template<TaskKind Kind>
+ygg::float_t LandmarkCountHeuristic<Kind>::evaluate_from(const UnextendedStateView<Kind>& parent, const ExtendedStateBuilderView<Kind>& state)
 { return count(state, m_reached.at(parent.index())); }
 
-template<TaskKind Kind, typename V>
-ygg::float_t LandmarkCountHeuristic<Kind, V>::count(const V& state, Landmarks reached)
+template<TaskKind Kind>
+ygg::float_t LandmarkCountHeuristic<Kind>::count(const ExtendedStateBuilderView<Kind>& state, Landmarks reached)
 {
     auto result = ygg::float_t { 0 };
     auto missing = Landmarks {};
@@ -91,12 +91,12 @@ ygg::float_t LandmarkCountHeuristic<Kind, V>::count(const V& state, Landmarks re
     for (const auto landmark : missing)
         if (!is_reached(landmark) || m_goal_landmarks.contains(landmark) || !std::ranges::all_of(m_graph.neighbours(landmark), is_reached))
             ++result;
-    m_reached.try_emplace(state.pack().index(), std::move(reached));
+    m_reached.try_emplace(state.unextended().pack().index(), std::move(reached));
     return result;
 }
 
-template<TaskKind Kind, typename V>
-HeuristicPtr<Kind, V> LandmarkCountHeuristic<Kind, V>::make_worker() const
+template<TaskKind Kind>
+HeuristicPtr<Kind> LandmarkCountHeuristic<Kind>::make_worker() const
 { return nullptr; }
 
 template class LandmarkCountHeuristic<LiftedTag>;

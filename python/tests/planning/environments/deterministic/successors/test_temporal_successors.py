@@ -51,14 +51,13 @@ def _successors(module: ModuleType, task: ground.Task | lifted.Task) -> tuple[li
     deterministic: list[Reached] = []
     nondeterministic: list[Reached] = []
     not_applicable = 0
-    frontier = [repository.initial_node(evaluator)]
+    frontier = [repository.initial_node()]
     reached_nodes: list[ground.SharedNodeBuilderView | lifted.SharedNodeBuilderView] = []
 
     def visit(successor: ground.deterministic.SuccessorBuilder | lifted.deterministic.SuccessorBuilder) -> None:
         nonlocal not_applicable
         repository.find(successor)
-        evaluator.extend(successor, repository)
-        if not generator.applicable(successor, repository):
+        if not generator.applicable(successor, repository, evaluator):
             not_applicable += 1
             return
         labeled = repository.insert(successor)
@@ -70,8 +69,7 @@ def _successors(module: ModuleType, task: ground.Task | lifted.Task) -> tuple[li
         successor: ground.nondeterministic.SuccessorBuilder | lifted.nondeterministic.SuccessorBuilder,
     ) -> None:
         repository.find(successor)
-        evaluator.extend(successor, repository)
-        if not generator.applicable(successor, repository):
+        if not generator.applicable(successor, repository, evaluator):
             return
         kept = repository.insert(successor).view(repository)
         outcomes = kept.outcomes()
@@ -135,7 +133,7 @@ def _named_successors(module: ModuleType, task: ground.Task | lifted.Task) -> li
     generator = module.SuccessorGenerator(task)
     environment = module.general.Environment(generator, repository, evaluator)
     result: list[tuple[str, tuple[str, ...], float]] = []
-    frontier = [repository.initial_node(evaluator)]
+    frontier = [repository.initial_node()]
     for _ in range(2):
         successors = [successor for node in frontier for successor in environment.successors(node).deterministic]
         for successor in successors:

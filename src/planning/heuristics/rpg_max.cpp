@@ -15,56 +15,56 @@
 namespace tyr::planning
 {
 
-template<TaskKind Kind, typename V>
-struct MaxRPGHeuristic<Kind, V>::Impl : detail::MinCostEvaluator<Impl, Kind, datalog::MaxAggregation>
+template<TaskKind Kind>
+struct MaxRPGHeuristic<Kind>::Impl : detail::MinCostEvaluator<Impl, Kind, datalog::MaxAggregation>
 {
     using Base = detail::MinCostEvaluator<Impl, Kind, datalog::MaxAggregation>;
 
     using Base::Base;
 };
 
-template<TaskKind Kind, typename V>
-MaxRPGHeuristic<Kind, V>::MaxRPGHeuristic(TaskPtr<Kind> task, CostMode cost_mode, bool split_rules, bool positive_normal_form) :
+template<TaskKind Kind>
+MaxRPGHeuristic<Kind>::MaxRPGHeuristic(TaskPtr<Kind> task, CostMode cost_mode, bool split_rules, bool positive_normal_form) :
     m_impl(std::make_unique<Impl>(std::move(task), cost_mode, split_rules, positive_normal_form))
 {
 }
 
-template<TaskKind Kind, typename V>
-MaxRPGHeuristic<Kind, V>::MaxRPGHeuristic(std::unique_ptr<Impl> impl) : m_impl(std::move(impl))
+template<TaskKind Kind>
+MaxRPGHeuristic<Kind>::MaxRPGHeuristic(std::unique_ptr<Impl> impl) : m_impl(std::move(impl))
 {
 }
 
-template<TaskKind Kind, typename V>
-MaxRPGHeuristic<Kind, V>::~MaxRPGHeuristic() = default;
+template<TaskKind Kind>
+MaxRPGHeuristic<Kind>::~MaxRPGHeuristic() = default;
 
-template<TaskKind Kind, typename V>
-MaxRPGHeuristic<Kind, V>::MaxRPGHeuristic(MaxRPGHeuristic&&) noexcept = default;
+template<TaskKind Kind>
+MaxRPGHeuristic<Kind>::MaxRPGHeuristic(MaxRPGHeuristic&&) noexcept = default;
 
-template<TaskKind Kind, typename V>
-MaxRPGHeuristic<Kind, V>& MaxRPGHeuristic<Kind, V>::operator=(MaxRPGHeuristic&&) noexcept = default;
+template<TaskKind Kind>
+MaxRPGHeuristic<Kind>& MaxRPGHeuristic<Kind>::operator=(MaxRPGHeuristic&&) noexcept = default;
 
-template<TaskKind Kind, typename V>
-MaxRPGHeuristicPtr<Kind, V> MaxRPGHeuristic<Kind, V>::create(TaskPtr<Kind> task, CostMode cost_mode, bool split_rules, bool positive_normal_form)
-{ return std::make_shared<MaxRPGHeuristic<Kind, V>>(std::move(task), cost_mode, split_rules, positive_normal_form); }
+template<TaskKind Kind>
+MaxRPGHeuristicPtr<Kind> MaxRPGHeuristic<Kind>::create(TaskPtr<Kind> task, CostMode cost_mode, bool split_rules, bool positive_normal_form)
+{ return std::make_shared<MaxRPGHeuristic<Kind>>(std::move(task), cost_mode, split_rules, positive_normal_form); }
 
-template<TaskKind Kind, typename V>
-const Task<Kind>* MaxRPGHeuristic<Kind, V>::task() const noexcept
+template<TaskKind Kind>
+const Task<Kind>* MaxRPGHeuristic<Kind>::task() const noexcept
 { return &m_impl->task(); }
 
-template<TaskKind Kind, typename V>
-void MaxRPGHeuristic<Kind, V>::set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
+template<TaskKind Kind>
+void MaxRPGHeuristic<Kind>::set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
 { m_impl->set_goal(goal); }
 
-template<TaskKind Kind, typename V>
-ygg::float_t MaxRPGHeuristic<Kind, V>::evaluate(const V& state)
+template<TaskKind Kind>
+ygg::float_t MaxRPGHeuristic<Kind>::evaluate(const ExtendedStateBuilderView<Kind>& state)
 { return m_impl->evaluate(state); }
 
-template<TaskKind Kind, typename V>
-HeuristicPtr<Kind, V> MaxRPGHeuristic<Kind, V>::make_worker() const
-{ return HeuristicPtr<Kind, V>(new MaxRPGHeuristic(std::make_unique<Impl>(*m_impl))); }
+template<TaskKind Kind>
+HeuristicPtr<Kind> MaxRPGHeuristic<Kind>::make_worker() const
+{ return HeuristicPtr<Kind>(new MaxRPGHeuristic(std::make_unique<Impl>(*m_impl))); }
 
-template<TaskKind Kind, typename V>
-fmt::format_context::iterator MaxRPGHeuristic<Kind, V>::format_statistics(fmt::format_context& ctx) const
+template<TaskKind Kind>
+fmt::format_context::iterator MaxRPGHeuristic<Kind>::format_statistics(fmt::format_context& ctx) const
 { return m_impl->format_statistics(ctx); }
 
 template class MaxRPGHeuristic<GroundTag>;

@@ -70,8 +70,7 @@ std::optional<planning::NodeBuilder<Kind>> registered_successor(planning::Succes
     if (!generator.generate_successor(actions, binding, repository, successor))
         return std::nullopt;
     repository.find(successor);
-    axiom_evaluator.extend(successor, repository);
-    if (!generator.applicable(successor, repository))
+    if (!generator.applicable(successor, repository, axiom_evaluator))
         return std::nullopt;
     if (auto& registered = planning::state_of(successor); registered.index.is_none())
         repository.insert(registered);
@@ -89,7 +88,8 @@ void labeled_successors(planning::SuccessorGenerator<Kind>& generator,
                         planning::SuccessorList<tyr::DeterministicTag, Kind>& out_successors)
 {
     out_successors.clear();
-    const auto actions = generator.applicable_actions(node, filter);
+    const auto extended = axiom_evaluator.extend(node.state().unpack());
+    const auto actions = generator.applicable_actions(node, extended, filter);
     generator.for_each_applicable_action_binding(actions,
                                                  [&](planning::ActionBindingView<Kind> borrowed)
                                                  {
@@ -109,10 +109,12 @@ template<TaskKind Kind>
 void interned_bindings(planning::SuccessorGenerator<Kind>& generator,
                        const std::type_identity_t<planning::NodeBuilderView<Kind>>& node,
                        const planning::ActionBindingFilter<Kind>& filter,
+                       planning::AxiomEvaluator<Kind>& axiom_evaluator,
                        urd::Sequence<formalism::ActionRowView>& out_bindings)
 {
     out_bindings.clear();
-    const auto actions = generator.applicable_actions(node, filter);
+    const auto extended = axiom_evaluator.extend(node.state().unpack());
+    const auto actions = generator.applicable_actions(node, extended, filter);
     generator.for_each_applicable_action_binding(actions,
                                                  [&](planning::ActionBindingView<Kind> binding)
                                                  {

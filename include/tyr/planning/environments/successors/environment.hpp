@@ -5,11 +5,13 @@
 #define TYR_PLANNING_ENVIRONMENTS_SUCCESSORS_ENVIRONMENT_HPP_
 
 #include "tyr/declarations.hpp"
+#include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/environment.hpp"
 #include "tyr/planning/environments/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/states/extended_state_view.hpp"
 #include "tyr/planning/successors/transition_view.hpp"
 
 #include <concepts>
@@ -36,18 +38,26 @@ public:
     /// Over services of its own, made for `task`.
     explicit Environment(const TaskPtr<Kind>& task);
 
-    /// Every step at once: the successors of `node` (of the repository) that can happen, kept, their states closed under
-    /// the axioms. With `insert` (the default) the states are registered; without, they stay builders. Each label is the
+    /// Every step at once: the successors of `node` (of the repository) that can happen, kept.
+    /// With `insert` (the default) the states are registered; without, they stay builders. Each label is the
     /// successor's own.
     urd::Sequence<OwnedSuccessorBuilderView<E, Kind>> successors(const NodeBuilderView<Kind>& node, bool insert = true);
 
     /// Calls `visit` with each successor of `node` that `options` let through: its applicable action bindings, then, in a
     /// temporal task, the end of each open action and the next timed initial literals, where they can happen. Nothing is
-    /// closed under the axioms, registered or interned. The successor is one reused across the transitions, which `visit`
+    /// registered or interned. The successor is one reused across the transitions, which `visit`
     /// may take (urd::take, or StateRepository::insert). A `visit` that returns nothing continues; one that returns false
     /// stops. Whether every transition was visited. Not reentrant for the same generator.
     template<SuccessorVisitor<SuccessorBuilder<E, Kind>> Visit>
     bool for_each_successor(const NodeBuilderView<Kind>& node, const Visit& visit, const SuccessorOptions<Kind>& options = {})
+    { return for_each_successor(node, m_axiom_evaluator->extend(node.state().unpack()), visit, options); }
+
+    /// As above, `state` the node's state extended already (AxiomEvaluator::extend).
+    template<SuccessorVisitor<SuccessorBuilder<E, Kind>> Visit>
+    bool for_each_successor(const NodeBuilderView<Kind>& node,
+                            const ExtendedStateBuilderView<Kind>& state,
+                            const Visit& visit,
+                            const SuccessorOptions<Kind>& options = {})
     {
         if constexpr (std::same_as<std::invoke_result_t<const Visit&, SuccessorBuilder<E, Kind>&>, void>)
         {
@@ -56,17 +66,17 @@ public:
                 std::invoke(visit, successor);
                 return true;
             };
-            return enumerate(node, std::cref(continuing), options);
+            return enumerate(node, state, std::cref(continuing), options);
         }
         else
         {
-            return enumerate(node, std::cref(visit), options);
+            return enumerate(node, state, std::cref(visit), options);
         }
     }
 
     /// The successor of `node` by one known transition, without enumerating the node (a plan replayed, a chosen action
     /// applied): `transition` a label (TransitionLabel), or a successor's label as its view reads it. A successor builder
-    /// of the repository, with no outcome where the transition cannot happen. Nothing is closed under the axioms or
+    /// of the repository, with no outcome where the transition cannot happen. Nothing is
     /// registered. The initial transition from the initial node gives the task's initial distribution: an outcome per
     /// joint outcome of its probabilistic initial effects (PPDDL), each with its probability (they sum to 1; one outcome,
     /// the initial state, where the initial state is certain); from any other node it is std::invalid_argument.
@@ -81,7 +91,10 @@ public:
     [[nodiscard]] const AxiomEvaluatorPtr<Kind>& axiom_evaluator() const noexcept { return m_axiom_evaluator; }
 
 private:
-    bool enumerate(const NodeBuilderView<Kind>& node, const std::function<bool(SuccessorBuilder<E, Kind>&)>& visit, const SuccessorOptions<Kind>& options);
+    bool enumerate(const NodeBuilderView<Kind>& node,
+                   const ExtendedStateBuilderView<Kind>& state,
+                   const std::function<bool(SuccessorBuilder<E, Kind>&)>& visit,
+                   const SuccessorOptions<Kind>& options);
 
     SuccessorGeneratorPtr<Kind> m_successor_generator;
     StateRepositoryPtr<Kind> m_state_repository;

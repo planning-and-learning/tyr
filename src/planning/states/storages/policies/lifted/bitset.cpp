@@ -4,16 +4,13 @@
 #include "tyr/planning/states/storages/policies/lifted/bitset.hpp"
 
 #include "../blocks.hpp"
-#include "tyr/planning/states/state_data.hpp"
 #include "tyr/planning/states/state_repository.hpp"
-#include "tyr/planning/states/storages/atom_storage_builder.hpp"
-#include "tyr/planning/states/storages/atom_storage_data.hpp"
 #include "tyr/planning/states/storages/fact_storage_data.hpp"
 #include "tyr/planning/states/storages/lifted/fact_storage_builder.hpp"
 #include "tyr/planning/states/successor_hint.hpp"
+#include "tyr/planning/states/unextended_state_data.hpp"
 
 #include <algorithm>
-#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -56,18 +53,13 @@ std::size_t BitBlocksRepository<S, Context>::flips_to_parent(const Unpacked& unp
     const auto size = num_blocks(to);
     auto& flips = m_scratch->flips;
     flips.clear();
-    if constexpr (std::same_as<S, FactStorage<LiftedTag>>)
+    // Fluent variables are binary, one bit each: every change flips its variable's.
+    for (const auto& change : hint.delta->fluents)
     {
-        // Fluent variables are binary, one bit each: every change flips its variable's.
-        for (const auto& change : hint.delta->fluents)
-        {
-            const auto bit = std::size_t { change.variable.value };
-            flips.push_back(urd::block_flip { static_cast<std::uint32_t>(bit / bits_per_block), Block { 1 } << (bit % bits_per_block) });
-        }
-        normalize_flips(flips, size);
+        const auto bit = std::size_t { change.variable.value };
+        flips.push_back(urd::block_flip { static_cast<std::uint32_t>(bit / bits_per_block), Block { 1 } << (bit % bits_per_block) });
     }
-    else
-        append_flips(urd::built(hint.parent_state->atom_storage).indices.significant_words(), to, size, flips);
+    normalize_flips(flips, size);
     return size;
 }
 
@@ -75,7 +67,7 @@ template<typename S, typename Context>
 auto BitBlocksRepository<S, Context>::insert_built(const Unpacked& unpacked, const SuccessorHint<LiftedTag>& hint) -> std::pair<Key, bool>
 {
     const auto size = flips_to_parent(unpacked, hint);
-    const auto [handle, inserted] = insert_flips(*m_block_vectors, parent_key<S>(hint).value, size, *m_scratch);
+    const auto [handle, inserted] = insert_flips(*m_block_vectors, hint.parent->fact_storage.value, size, *m_scratch);
     return { Key(handle), inserted };
 }
 
@@ -90,7 +82,7 @@ template<typename S, typename Context>
 auto BitBlocksRepository<S, Context>::find_built(const Unpacked& unpacked, const SuccessorHint<LiftedTag>& hint) const -> Key
 {
     const auto size = flips_to_parent(unpacked, hint);
-    return Key(find_flips(*m_block_vectors, parent_key<S>(hint).value, size, *m_scratch));
+    return Key(find_flips(*m_block_vectors, hint.parent->fact_storage.value, size, *m_scratch));
 }
 
 template<typename S, typename Context>
@@ -111,6 +103,5 @@ void BitBlocksRepository<S, Context>::read(const Handle& packed, StateBits& bits
 { assign_blocks(bits, stored_blocks(*m_block_vectors, packed, m_block_vectors->row_size(packed), blocks)); }
 
 template class BitBlocksRepository<FactStorage<LiftedTag>, StateStorageContext<LiftedTag, StateStoragePolicy<LiftedTag>, true>>;
-template class BitBlocksRepository<AtomStorage<LiftedTag>, StateStorageContext<LiftedTag, StateStoragePolicy<LiftedTag>, true>>;
 
 }

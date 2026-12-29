@@ -18,9 +18,9 @@
 #include "tyr/planning/programs/row_to_atom.hpp"
 #include "tyr/planning/programs/rpg.hpp"
 #include "tyr/planning/programs/state_inputs.hpp"
-#include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/states/timeline_parts.hpp"
+#include "tyr/planning/states/unextended_state_builder.hpp"
 #include "tyr/planning/successors/applicability_decl.hpp"
 #include "tyr/planning/tasks/task.hpp"
 
@@ -101,7 +101,7 @@ template<StateInputsConcept R,
          datalog::AnnotationPolicyConcept<LiftedTag> AP,
          datalog::TerminationPolicyConcept TP,
          datalog::RuleCostPolicyConcept<LiftedTag> CP>
-void insert_extended_state(const StateContext<LiftedTag>& state,
+void insert_extended_state(const ExtendedStateContext<LiftedTag>& state,
                            const formalism::Repository& repository,
                            const R& inputs,
                            datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>& workspace)
@@ -146,11 +146,11 @@ void insert_relaxed_future(const StateContext<Kind>& state,
                 datalog::insert(fact_sets, urd::copy(atom->row(), repository, workspace.datalog_builder));
 }
 
-/// Sets the derived atoms of the task's derived predicates (the first `num_task_derived_predicates`) the program
-/// derived in the state: `row_to_atom` maps each row to its atom in the task's `repository`;
+/// Sets in `atoms` the derived atoms of the task's derived predicates (the first `num_task_derived_predicates`) the
+/// program derived: `row_to_atom` maps each row to its atom in the task's `repository`;
 /// `derived_bindings` is scratch.
 template<TaskKind Kind, datalog::AnnotationPolicyConcept<Kind> AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept<Kind> CP>
-void read_derived_atoms_from_fact_set(StateBuilder<Kind>& state,
+void read_derived_atoms_from_fact_set(AtomStorageBuilder<Kind>& atoms,
                                       std::size_t num_task_derived_predicates,
                                       const datalog::ProgramWorkspace<Kind, AP, TP, CP>& workspace,
                                       const RowToAtom<Kind>& row_to_atom,
@@ -165,7 +165,7 @@ void read_derived_atoms_from_fact_set(StateBuilder<Kind>& state,
             derived_bindings.push_back(binding);
 
     for (const auto binding : derived_bindings)
-        state.set(row_to_atom(binding, repository, builder));
+        atoms.set(row_to_atom(binding, repository, builder));
 }
 
 }

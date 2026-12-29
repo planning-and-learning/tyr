@@ -43,7 +43,6 @@ concept IterableStateConcept = requires(const std::remove_cvref_t<T>& cs) {
     { cs.atom_indices(formalism::StaticTag {}) } -> AtomRangeConcept<formalism::StaticTag>;
     { cs.fluent_fact_index_values() } -> FactRangeConcept<formalism::FluentTag>;
     { cs.atom_indices(formalism::FluentTag {}) } -> AtomRangeConcept<formalism::FluentTag>;
-    { cs.atom_indices(formalism::DerivedTag {}) } -> AtomRangeConcept<formalism::DerivedTag>;
     { cs.fterm_index_values(formalism::StaticTag {}) } -> FunctionTermValueRangeConcept<formalism::StaticTag>;
     { cs.fterm_index_values(formalism::FluentTag {}) } -> FunctionTermValueRangeConcept<formalism::FluentTag>;
 };
@@ -70,44 +69,52 @@ concept IterableViewStateConcept = requires(const std::remove_cvref_t<T>& cs) {
     { cs.atoms(formalism::StaticTag {}) } -> AtomViewRangeConcept<formalism::StaticTag>;
     { cs.fluent_facts() } -> FactViewRangeConcept<formalism::FluentTag>;
     { cs.atoms(formalism::FluentTag {}) } -> AtomViewRangeConcept<formalism::FluentTag>;
-    { cs.atoms(formalism::DerivedTag {}) } -> AtomViewRangeConcept<formalism::DerivedTag>;
     { cs.fterm_values(formalism::StaticTag {}) } -> FunctionTermViewValueRangeConcept<formalism::StaticTag>;
     { cs.fterm_values(formalism::FluentTag {}) } -> FunctionTermViewValueRangeConcept<formalism::FluentTag>;
 };
 
-/// State contents and task context, accepting values and references without requiring repository identity; compared
-/// and hashed by its identity (urd::Identifiable). It asks only for members whose types are written out: the range
+/// The contents a state and an extended one share, and their task's context. It asks only for members whose types are written out: the range
 /// accessors' types are deduced, and asking for them would compile their bodies (and the repository's reads) in every
 /// source that names a Node. The state views have them (IterableStateConcept, IterableViewStateConcept), asserted where
-/// they are defined (src/planning/state.cpp).
+/// they are defined (src/planning/states/state.cpp).
 template<typename T, typename Kind>
-concept StateBuilderViewConcept = TaskKind<Kind> && urd::Identifiable<std::remove_cvref_t<T>>
-                                  && requires(const std::remove_cvref_t<T>& state,
-                                              urd::index<formalism::FDRVariable<formalism::FluentTag>> variable,
-                                              urd::index<formalism::FunctionTerm<GroundTag, formalism::StaticTag>> static_fterm,
-                                              urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>> fluent_fterm,
-                                              urd::index<formalism::Atom<GroundTag, formalism::StaticTag>> static_atom,
-                                              urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>> derived_atom,
-                                              formalism::FDRVariableView<formalism::FluentTag> variable_view,
-                                              formalism::FunctionTermView<GroundTag, formalism::StaticTag> static_fterm_view,
-                                              formalism::FunctionTermView<GroundTag, formalism::FluentTag> fluent_fterm_view,
-                                              formalism::AtomView<GroundTag, formalism::StaticTag> static_atom_view,
-                                              formalism::AtomView<GroundTag, formalism::FluentTag> fluent_atom_view,
-                                              formalism::AtomView<GroundTag, formalism::DerivedTag> derived_atom_view) {
-                                         { state.context() } -> std::same_as<const StateRepository<Kind>&>;
-                                         { state.value(variable) } -> std::same_as<formalism::FDRValue>;
-                                         { state.value(static_fterm) } -> std::same_as<ygg::float_t>;
-                                         { state.value(fluent_fterm) } -> std::same_as<ygg::float_t>;
-                                         { state.test(static_atom) } -> std::same_as<bool>;
-                                         { state.test(derived_atom) } -> std::same_as<bool>;
-                                         { state.value(variable_view) } -> std::same_as<formalism::FDRValue>;
-                                         { state.value(static_fterm_view) } -> std::same_as<ygg::float_t>;
-                                         { state.value(fluent_fterm_view) } -> std::same_as<ygg::float_t>;
-                                         { state.test(static_atom_view) } -> std::same_as<bool>;
-                                         { state.test(fluent_atom_view) } -> std::same_as<bool>;
-                                         { state.test(derived_atom_view) } -> std::same_as<bool>;
-                                     };
+concept StateReadsConcept = TaskKind<Kind>
+                            && requires(const std::remove_cvref_t<T>& state,
+                                        urd::index<formalism::FDRVariable<formalism::FluentTag>> variable,
+                                        urd::index<formalism::FunctionTerm<GroundTag, formalism::StaticTag>> static_fterm,
+                                        urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>> fluent_fterm,
+                                        urd::index<formalism::Atom<GroundTag, formalism::StaticTag>> static_atom,
+                                        formalism::FDRVariableView<formalism::FluentTag> variable_view,
+                                        formalism::FunctionTermView<GroundTag, formalism::StaticTag> static_fterm_view,
+                                        formalism::FunctionTermView<GroundTag, formalism::FluentTag> fluent_fterm_view,
+                                        formalism::AtomView<GroundTag, formalism::StaticTag> static_atom_view,
+                                        formalism::AtomView<GroundTag, formalism::FluentTag> fluent_atom_view) {
+                                   { state.context() } -> std::same_as<const StateRepository<Kind>&>;
+                                   { state.value(variable) } -> std::same_as<formalism::FDRValue>;
+                                   { state.value(static_fterm) } -> std::same_as<ygg::float_t>;
+                                   { state.value(fluent_fterm) } -> std::same_as<ygg::float_t>;
+                                   { state.test(static_atom) } -> std::same_as<bool>;
+                                   { state.value(variable_view) } -> std::same_as<formalism::FDRValue>;
+                                   { state.value(static_fterm_view) } -> std::same_as<ygg::float_t>;
+                                   { state.value(fluent_fterm_view) } -> std::same_as<ygg::float_t>;
+                                   { state.test(static_atom_view) } -> std::same_as<bool>;
+                                   { state.test(fluent_atom_view) } -> std::same_as<bool>;
+                               };
 
+/// A state, registered or being built, by value or reference; compared and hashed by its identity (urd::Identifiable).
+template<typename T, typename Kind>
+concept UnextendedStateViewConcept = StateReadsConcept<T, Kind> && urd::Identifiable<std::remove_cvref_t<T>>;
+
+/// An extended state: a state's contents, and its derived atoms.
+template<typename T, typename Kind>
+concept ExtendedStateViewConcept = StateReadsConcept<T, Kind>
+                                   && requires(const std::remove_cvref_t<T>& state,
+                                               urd::index<formalism::Atom<GroundTag, formalism::DerivedTag>> derived_atom,
+                                               formalism::AtomView<GroundTag, formalism::DerivedTag> derived_atom_view) {
+                                          { state.unextended() } -> std::convertible_to<UnextendedStateBuilderView<Kind>>;
+                                          { state.test(derived_atom) } -> std::same_as<bool>;
+                                          { state.test(derived_atom_view) } -> std::same_as<bool>;
+                                      };
 }
 
 #endif

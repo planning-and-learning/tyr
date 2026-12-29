@@ -89,6 +89,9 @@ public:
         return m_brfs_solver.normalize_start_node(start_node);
     }
 
+    /// The environment it searches in: its breadth-first search's.
+    [[nodiscard]] const std::shared_ptr<Environment<DeterministicTag, Kind>>& environment() const noexcept { return m_brfs_solver.environment(); }
+
     /// The state repository its nodes are of: its breadth-first search's.
     [[nodiscard]] StateRepository<Kind>& state_repository() const { return m_brfs_solver.state_repository(); }
 

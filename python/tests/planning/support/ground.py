@@ -7,7 +7,8 @@ from pypddl_datasets import fetch_task
 from pytyr import planning
 from pytyr.formalism import Parser
 
-StateBuilderView = planning.ground.StateBuilderView
+UnextendedStateBuilderView = planning.ground.UnextendedStateBuilderView
+ExtendedStateBuilderView = planning.ground.ExtendedStateBuilderView
 
 
 GRIPPER = fetch_task("classical/tests/gripper/test-1.pddl")

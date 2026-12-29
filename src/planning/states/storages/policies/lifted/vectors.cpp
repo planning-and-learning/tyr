@@ -3,12 +3,10 @@
 
 #include "tyr/planning/states/storages/policies/lifted/vectors.hpp"
 
-#include "tyr/planning/states/state_data.hpp"
-#include "tyr/planning/states/storages/atom_storage_builder.hpp"
-#include "tyr/planning/states/storages/atom_storage_data.hpp"
 #include "tyr/planning/states/storages/fact_storage_data.hpp"
 #include "tyr/planning/states/storages/lifted/fact_storage_builder.hpp"
 #include "tyr/planning/states/successor_hint.hpp"
+#include "tyr/planning/states/unextended_state_data.hpp"
 
 #include <bit>
 #include <cstddef>
@@ -52,7 +50,7 @@ template<typename U, typename Context>
 bool BitPositionsRepository<U, Context>::writes_to_parent(const Unpacked& unpacked, const SuccessorHint<LiftedTag>& hint) const
 {
     // A write cannot grow or shrink a stored row, so only rows with as many true positions as the parent go in as writes.
-    const auto parent = parent_key<U>(hint).value;
+    const auto parent = hint.parent->fact_storage.value;
     const auto& bits = unpacked.indices;
     if (bits.size() != m_uint_vectors->row_size(parent))
         return false;
@@ -76,7 +74,7 @@ auto BitPositionsRepository<U, Context>::insert_built(const Unpacked& unpacked, 
 {
     if (!writes_to_parent(unpacked, hint))
         return insert_built(unpacked);
-    const auto [handle, inserted] = m_uint_vectors->insert(parent_key<U>(hint).value, m_scratch->writes);
+    const auto [handle, inserted] = m_uint_vectors->insert(hint.parent->fact_storage.value, m_scratch->writes);
     return { Key(handle), inserted };
 }
 
@@ -92,7 +90,7 @@ auto BitPositionsRepository<U, Context>::find_built(const Unpacked& unpacked, co
 {
     if (!writes_to_parent(unpacked, hint))
         return find_built(unpacked);
-    return Key(m_uint_vectors->find(parent_key<U>(hint).value, m_scratch->writes));
+    return Key(m_uint_vectors->find(hint.parent->fact_storage.value, m_scratch->writes));
 }
 
 template<typename U, typename Context>
@@ -118,6 +116,5 @@ void BitPositionsRepository<U, Context>::read(const Handle& packed, StateBits& b
 }
 
 template class BitPositionsRepository<FactStorage<LiftedTag>, StateStorageContext<LiftedTag, StateStoragePolicy<LiftedTag>, true>>;
-template class BitPositionsRepository<AtomStorage<LiftedTag>, StateStorageContext<LiftedTag, StateStoragePolicy<LiftedTag>, true>>;
 
 }

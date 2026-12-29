@@ -28,15 +28,12 @@ void bind_axiom_evaluator(nb::module_& m, const std::string& name)
 
     nb::class_<T>(m, name.c_str())
         .def(nb::new_(&T::create), "task"_a)
-        .def("extend", &T::template extend<SuccessorBuilder<DeterministicTag, Kind>>, "successor"_a, "state_repository"_a)
-        .def("extend", &T::template extend<SuccessorBuilder<NondeterministicTag, Kind>>, "successor"_a, "state_repository"_a)
-        .def("extend", &T::template extend<SuccessorBuilder<ProbabilisticTag, Kind>>, "successor"_a, "state_repository"_a)
-        .def("extend",
-             &T::template extend<SuccessorBuilder<GeneralTag, Kind>>,
-             "successor"_a,
-             "state_repository"_a,
-             "The axiom step for a successor of any environment, in place: closes its states (read through `state_repository`) "
-             "under the axioms, but those the lookup found registered.");
+        .def(
+            "extend",
+            [](T& self, const StateForm<Kind>& state) { return self.extend(urd::unpacked(state)); },
+            "state"_a,
+            nb::keep_alive<0, 2>(),
+            "The state extended by the derived atoms that the axioms give in it.");
 }
 
 }  // namespace tyr::planning

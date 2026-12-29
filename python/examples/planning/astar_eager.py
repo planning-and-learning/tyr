@@ -24,15 +24,16 @@ from pytyr.planning import SearchStatus, StateDelta, Statistics
 from pytyr.planning.lifted import (
     AxiomEvaluator,
     ConjunctiveGoalStrategy,
+    ExtendedStateBuilderView,
     GoalCountHeuristic,
     GoalStrategy,
     Heuristic,
     NodeBuilderView,
     PruningStrategy,
-    StateBuilderView,
     StateRepository,
     SuccessorGenerator,
     Task,
+    UnextendedStateBuilderView,
 )
 from pytyr.planning.lifted.deterministic import Environment, PlanBuilderView
 from pytyr.planning.lifted.deterministic.astar_eager import (
@@ -57,7 +58,8 @@ class CustomHeuristic(Heuristic):
         pass
 
     @override
-    def evaluate(self, state: StateBuilderView) -> float:
+    def evaluate(self, state: ExtendedStateBuilderView) -> float:
+        """Is called with states extended by the axioms: their derived atoms with them."""
         raise NotImplementedError
 
 
@@ -69,13 +71,13 @@ class CustomPruningStrategy(PruningStrategy):
     """
 
     @override
-    def should_prune_state(self, state: StateBuilderView) -> bool:
+    def should_prune_state(self, state: UnextendedStateBuilderView) -> bool:
         """Is checked for the initial state."""
         raise NotImplementedError
 
     @override
     def should_prune_successor_state(
-        self, succ_state: StateBuilderView, delta: StateDelta, parent_is_start: bool, is_new: bool
+        self, succ_state: UnextendedStateBuilderView, delta: StateDelta, parent_is_start: bool, is_new: bool
     ) -> bool:
         """Is checked for every generated state."""
         raise NotImplementedError
@@ -94,8 +96,11 @@ class CustomGoalStrategy(GoalStrategy):
         raise NotImplementedError
 
     @override
-    def is_dynamic_goal_satisfied(self, seed_state: StateBuilderView, state: StateBuilderView) -> bool:
-        """Is checked for every generated state."""
+    def is_dynamic_goal_satisfied(self, seed_state: ExtendedStateBuilderView, state: ExtendedStateBuilderView) -> bool:
+        """Is checked for every generated state, extended by the axioms.
+
+        Implement is_unextended_goal_satisfied as well where the derived atoms are not needed, to save the axioms.
+        """
         raise NotImplementedError
 
 

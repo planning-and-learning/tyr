@@ -75,22 +75,20 @@ void expect_worker_chain(const tyr::planning::TaskPtr<Kind>& task)
     expect_distinct(source_state_repository, worker_state_repository, nested_state_repository);
     expect_distinct(source_axiom_evaluator, worker_axiom_evaluator, nested_axiom_evaluator);
 
-    EXPECT_EQ(source_state_repository->template size<::tyr::planning::State<Kind>>(), 0);
-    EXPECT_EQ(worker_state_repository->template size<::tyr::planning::State<Kind>>(), 0);
-    EXPECT_EQ(nested_state_repository->template size<::tyr::planning::State<Kind>>(), 0);
+    EXPECT_EQ(source_state_repository->template size<::tyr::planning::UnextendedState<Kind>>(), 0);
+    EXPECT_EQ(worker_state_repository->template size<::tyr::planning::UnextendedState<Kind>>(), 0);
+    EXPECT_EQ(nested_state_repository->template size<::tyr::planning::UnextendedState<Kind>>(), 0);
 
-    auto worker_initial_future =
-        std::async(std::launch::async, [&] { return tyr::tests::owned_initial_node(*worker_state_repository, *worker_axiom_evaluator); });
-    auto nested_initial_future =
-        std::async(std::launch::async, [&] { return tyr::tests::owned_initial_node(*nested_state_repository, *nested_axiom_evaluator); });
+    auto worker_initial_future = std::async(std::launch::async, [&] { return tyr::tests::owned_initial_node(*worker_state_repository); });
+    auto nested_initial_future = std::async(std::launch::async, [&] { return tyr::tests::owned_initial_node(*nested_state_repository); });
     const auto worker_initial = worker_initial_future.get();
     const auto nested_initial = nested_initial_future.get();
-    EXPECT_EQ(source_state_repository->template size<::tyr::planning::State<Kind>>(), 0);
-    EXPECT_EQ(worker_state_repository->template size<::tyr::planning::State<Kind>>(), 1);
-    EXPECT_EQ(nested_state_repository->template size<::tyr::planning::State<Kind>>(), 1);
+    EXPECT_EQ(source_state_repository->template size<::tyr::planning::UnextendedState<Kind>>(), 0);
+    EXPECT_EQ(worker_state_repository->template size<::tyr::planning::UnextendedState<Kind>>(), 1);
+    EXPECT_EQ(nested_state_repository->template size<::tyr::planning::UnextendedState<Kind>>(), 1);
 
-    const auto source_initial = tyr::tests::owned_initial_node(*source_state_repository, *source_axiom_evaluator);
-    EXPECT_EQ(source_state_repository->template size<::tyr::planning::State<Kind>>(), 1);
+    const auto source_initial = tyr::tests::owned_initial_node(*source_state_repository);
+    EXPECT_EQ(source_state_repository->template size<::tyr::planning::UnextendedState<Kind>>(), 1);
     EXPECT_EQ(tyr::tests::built_state(source_initial).pack().index(), tyr::tests::built_state(worker_initial).pack().index());
     EXPECT_EQ(tyr::tests::built_state(source_initial).pack().index(), tyr::tests::built_state(nested_initial).pack().index());
     EXPECT_NE(source_initial.state(), worker_initial.state());
@@ -138,18 +136,20 @@ void expect_worker_chain(const tyr::planning::TaskPtr<Kind>& task)
         EXPECT_TRUE(tyr::tests::same_label(source_successors[i].label(), nested_successors[i].label()));
     }
 
-    EXPECT_EQ(source_state_repository->template size<::tyr::planning::State<Kind>>(), worker_state_repository->template size<::tyr::planning::State<Kind>>());
-    EXPECT_EQ(source_state_repository->template size<::tyr::planning::State<Kind>>(), nested_state_repository->template size<::tyr::planning::State<Kind>>());
+    EXPECT_EQ(source_state_repository->template size<::tyr::planning::UnextendedState<Kind>>(),
+              worker_state_repository->template size<::tyr::planning::UnextendedState<Kind>>());
+    EXPECT_EQ(source_state_repository->template size<::tyr::planning::UnextendedState<Kind>>(),
+              nested_state_repository->template size<::tyr::planning::UnextendedState<Kind>>());
 
     auto blind = tyr::planning::BlindHeuristic<Kind>::create();
     auto blind_worker = blind->make_worker();
     EXPECT_NE(blind.get(), blind_worker.get());
-    EXPECT_EQ(blind->evaluate(tyr::tests::built_state(source_initial)), blind_worker->evaluate(tyr::tests::built_state(worker_initial)));
+    EXPECT_EQ(blind->evaluate(tyr::tests::extended_state(source_initial)), blind_worker->evaluate(tyr::tests::extended_state(worker_initial)));
 
     auto goal_count = tyr::planning::GoalCountHeuristic<Kind>::create(task);
     auto goal_count_worker = goal_count->make_worker();
     EXPECT_NE(goal_count.get(), goal_count_worker.get());
-    EXPECT_EQ(goal_count->evaluate(tyr::tests::built_state(source_initial)), goal_count_worker->evaluate(tyr::tests::built_state(worker_initial)));
+    EXPECT_EQ(goal_count->evaluate(tyr::tests::extended_state(source_initial)), goal_count_worker->evaluate(tyr::tests::extended_state(worker_initial)));
 
     const auto worker_index = urd::index<tyr::planning::Worker>(0);
 
@@ -163,32 +163,31 @@ void expect_worker_chain(const tyr::planning::TaskPtr<Kind>& task)
     auto conjunctive_goal_worker = conjunctive_goal->make_worker(worker_index);
     ASSERT_NE(conjunctive_goal_worker, nullptr);
     EXPECT_NE(conjunctive_goal.get(), conjunctive_goal_worker.get());
-    EXPECT_EQ(conjunctive_goal->is_dynamic_goal_satisfied(tyr::tests::built_state(source_initial), tyr::tests::built_state(source_initial)),
-              conjunctive_goal_worker->is_dynamic_goal_satisfied(tyr::tests::built_state(worker_initial), tyr::tests::built_state(worker_initial)));
+    EXPECT_EQ(conjunctive_goal->is_dynamic_goal_satisfied(tyr::tests::extended_state(source_initial), tyr::tests::extended_state(source_initial)),
+              conjunctive_goal_worker->is_dynamic_goal_satisfied(tyr::tests::extended_state(worker_initial), tyr::tests::extended_state(worker_initial)));
 
     auto serialized_goal = tyr::planning::SerializedGoalStrategy<Kind>::create(task);
     auto serialized_goal_worker = serialized_goal->make_worker(worker_index);
     ASSERT_NE(serialized_goal_worker, nullptr);
     EXPECT_NE(serialized_goal.get(), serialized_goal_worker.get());
-    EXPECT_EQ(serialized_goal->is_dynamic_goal_satisfied(tyr::tests::built_state(source_initial), tyr::tests::built_state(source_initial)),
-              serialized_goal_worker->is_dynamic_goal_satisfied(tyr::tests::built_state(worker_initial), tyr::tests::built_state(worker_initial)));
+    EXPECT_EQ(serialized_goal->is_dynamic_goal_satisfied(tyr::tests::extended_state(source_initial), tyr::tests::extended_state(source_initial)),
+              serialized_goal_worker->is_dynamic_goal_satisfied(tyr::tests::extended_state(worker_initial), tyr::tests::extended_state(worker_initial)));
 
     auto exhaustive_goal = tyr::planning::ExhaustiveGoalStrategy<Kind>::create();
     auto exhaustive_goal_worker = exhaustive_goal->make_worker(worker_index);
     ASSERT_NE(exhaustive_goal_worker, nullptr);
     EXPECT_NE(exhaustive_goal.get(), exhaustive_goal_worker.get());
-    EXPECT_FALSE(exhaustive_goal_worker->is_dynamic_goal_satisfied(tyr::tests::built_state(worker_initial), tyr::tests::built_state(worker_initial)));
+    EXPECT_FALSE(exhaustive_goal_worker->is_dynamic_goal_satisfied(tyr::tests::extended_state(worker_initial), tyr::tests::extended_state(worker_initial)));
 
     // A state being built is a goal exactly where it is, registered.
     auto building = source_state_repository->state_builder();
     building->assign(tyr::tests::built_state(source_initial));
-    const auto built = urd::resolve(*building, *source_state_repository);
-    static_assert(std::same_as<std::remove_cvref_t<decltype(built)>, tyr::planning::StateBuilderView<Kind>>);
+    const auto built = source_axiom_evaluator->extend(source_state_repository->share(std::move(building)));
     for (const auto& goal : { tyr::planning::GoalStrategyPtr<Kind>(conjunctive_goal),
                               tyr::planning::GoalStrategyPtr<Kind>(serialized_goal),
                               tyr::planning::GoalStrategyPtr<Kind>(exhaustive_goal) })
-        EXPECT_EQ(goal->is_dynamic_goal_satisfied(tyr::tests::built_state(source_initial), built),
-                  goal->is_dynamic_goal_satisfied(tyr::tests::built_state(source_initial), tyr::tests::built_state(source_initial)));
+        EXPECT_EQ(goal->is_dynamic_goal_satisfied(tyr::tests::extended_state(source_initial), built),
+                  goal->is_dynamic_goal_satisfied(tyr::tests::extended_state(source_initial), tyr::tests::extended_state(source_initial)));
 }
 
 template<TaskKind Kind>
@@ -199,8 +198,8 @@ void expect_independent_repository_identity(const tyr::planning::TaskPtr<Kind>& 
     auto first_repository = tyr::planning::StateRepository<Kind>::create(task);
     auto second_repository = tyr::planning::StateRepository<Kind>::create(task);
 
-    const auto first_state = first_repository->share(first_repository->initial_state(*first_axiom_evaluator));
-    const auto second_state = second_repository->share(second_repository->initial_state(*second_axiom_evaluator));
+    const auto first_state = first_repository->share(first_repository->initial_state());
+    const auto second_state = second_repository->share(second_repository->initial_state());
 
     EXPECT_EQ(first_repository->worker_index(), 0);
     EXPECT_EQ(second_repository->worker_index(), 0);
@@ -208,7 +207,7 @@ void expect_independent_repository_identity(const tyr::planning::TaskPtr<Kind>& 
     EXPECT_NE(first_state, second_state);
     EXPECT_NE(first_state.pack(), second_state.pack());
 
-    auto states = urd::Set<tyr::planning::SharedStateBuilderView<Kind>> {};
+    auto states = urd::Set<tyr::planning::SharedUnextendedStateBuilderView<Kind>> {};
     states.insert(first_state);
     states.insert(second_state);
     EXPECT_EQ(states.size(), 2);
@@ -248,22 +247,22 @@ void expect_shared_worker_cohort(const tyr::planning::TaskPtr<Kind>& task)
                                            [&]
                                            {
                                                initial_start.arrive_and_wait();
-                                               return tyr::tests::owned_initial_node(*source_repository, *source_axiom_evaluator);
+                                               return tyr::tests::owned_initial_node(*source_repository);
                                            });
     auto second_initial_future = std::async(std::launch::async,
                                             [&]
                                             {
                                                 initial_start.arrive_and_wait();
-                                                return tyr::tests::owned_initial_node(*worker_repository, *worker_axiom_evaluator);
+                                                return tyr::tests::owned_initial_node(*worker_repository);
                                             });
     const auto first_initial = first_initial_future.get();
     const auto second_initial = second_initial_future.get();
-    ASSERT_EQ(first_repository->template size<::tyr::planning::State<Kind>>(), 1);
-    ASSERT_EQ(second_repository->template size<::tyr::planning::State<Kind>>(), 1);
+    ASSERT_EQ(first_repository->template size<::tyr::planning::UnextendedState<Kind>>(), 1);
+    ASSERT_EQ(second_repository->template size<::tyr::planning::UnextendedState<Kind>>(), 1);
     EXPECT_EQ(first_initial.state(), second_initial.state());
     EXPECT_EQ(tyr::tests::built_state(first_initial).pack(), tyr::tests::built_state(second_initial).pack());
-    EXPECT_EQ(urd::Hash<tyr::planning::StateView<Kind>> {}(tyr::tests::built_state(first_initial).pack()),
-              urd::Hash<tyr::planning::StateView<Kind>> {}(tyr::tests::built_state(second_initial).pack()));
+    EXPECT_EQ(urd::Hash<tyr::planning::UnextendedStateView<Kind>> {}(tyr::tests::built_state(first_initial).pack()),
+              urd::Hash<tyr::planning::UnextendedStateView<Kind>> {}(tyr::tests::built_state(second_initial).pack()));
     EXPECT_EQ(first_initial.metric(), second_initial.metric());
     EXPECT_FALSE(source_repository->insert(tyr::tests::built_state(second_initial))->index.is_none());
 
@@ -294,11 +293,11 @@ void expect_shared_worker_cohort(const tyr::planning::TaskPtr<Kind>& task)
     const auto first_successor = first_future.get();
     const auto second_successor = second_future.get();
 
-    EXPECT_EQ(tyr::tests::built_state(first_successor).pack().index(), urd::index<tyr::planning::State<Kind>>(1));
+    EXPECT_EQ(tyr::tests::built_state(first_successor).pack().index(), urd::index<tyr::planning::UnextendedState<Kind>>(1));
     EXPECT_EQ(first_successor.state(), second_successor.state());
     EXPECT_EQ(first_successor.metric(), second_successor.metric());
-    EXPECT_EQ(first_repository->template size<::tyr::planning::State<Kind>>(), 2);
-    EXPECT_EQ(second_repository->template size<::tyr::planning::State<Kind>>(), 2);
+    EXPECT_EQ(first_repository->template size<::tyr::planning::UnextendedState<Kind>>(), 2);
+    EXPECT_EQ(second_repository->template size<::tyr::planning::UnextendedState<Kind>>(), 2);
     EXPECT_EQ(first_repository->share(first_repository->registered_state(tyr::tests::built_state(first_successor).pack().index())),
               second_repository->share(second_repository->registered_state(tyr::tests::built_state(second_successor).pack().index())));
 }

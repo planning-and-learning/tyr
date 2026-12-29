@@ -35,6 +35,8 @@ public:
     using WorkerEventHandlerPtr = gbfs_lazy::WorkerEventHandlerPtr<Kind>;
     using ParentState = typename ParentPolicy::Type;
     static constexpr bool terminate_on_goal = true;
+    /// Whether it leaves a goal that reads derived atoms to the expansion of a state, which evaluates the axioms.
+    static constexpr bool tests_derived_goals_on_expansion = true;
     /// Whether it orders nodes by the metric (breaks ties by g, the metric): what require_search_metric checks a task's metric for.
     static constexpr bool orders_by_metric = true;
     static constexpr bool supports_priority_layer_synchronization = false;
@@ -63,7 +65,7 @@ public:
 
         ygg::float_t g_value {};
         ygg::float_t h_value {};
-        urd::index<State<Kind>> state {};
+        urd::index<UnextendedState<Kind>> state {};
         ygg::uint_t step {};
 
         [[nodiscard]] KeyType key() const { return std::make_tuple(h_value, g_value, step); }
@@ -71,7 +73,7 @@ public:
 
     struct PoppedEntry
     {
-        urd::index<State<Kind>> state;
+        urd::index<UnextendedState<Kind>> state;
     };
 
     LazyGBFSPolicy(Heuristic<Kind>& heuristic, const Options& options) : m_heuristic(&heuristic), m_options(&options) {}
@@ -85,7 +87,7 @@ public:
 
     [[nodiscard]] ygg::float_t start_priority() const noexcept { return m_start_h_value; }
 
-    void open_start(urd::index<State<Kind>> state, const SearchNode& search_node)
+    void open_start(urd::index<UnextendedState<Kind>> state, const SearchNode& search_node)
     { m_openlist.push(QueueEntry { search_node.g_value, m_start_h_value, state, m_step++ }, false); }
 
     [[nodiscard]] bool empty() const { return m_openlist.empty(); }
@@ -97,6 +99,7 @@ public:
     template<typename EvaluateUnlocked, typename ImproveBestH, typename EmitEvent, typename FinishPriorityLayer>
     ExpansionResult prepare_expansion(const PoppedEntry&,
                                       const NodeBuilderView<Kind>& node,
+                                      const ExtendedStateBuilderView<Kind>& state,
                                       SearchNode& search_node,
                                       Statistics& statistics,
                                       EvaluateUnlocked&& evaluate_unlocked,
@@ -110,8 +113,7 @@ public:
         m_state_h_value = std::forward<EvaluateUnlocked>(evaluate_unlocked)(
             [&]
             {
-                const auto h_value =
-                    ygg::FloatTolerance<ygg::float_t>::canonicalize(ParentPolicy::evaluate(*m_heuristic, search_node.parent_state, node.state().unpack()));
+                const auto h_value = ygg::FloatTolerance<ygg::float_t>::canonicalize(ParentPolicy::evaluate(*m_heuristic, search_node.parent_state, state));
                 if (std::isnan(h_value))
                     throw std::runtime_error("GBFS heuristic value is NaN.");
                 if (h_value != std::numeric_limits<ygg::float_t>::infinity())
@@ -180,7 +182,7 @@ public:
             successor_search_node,
             is_new,
             emit_transition,
-            [&](urd::index<State<Kind>> state)
+            [&](urd::index<UnextendedState<Kind>> state)
             { m_openlist.push(QueueEntry { successor_node.metric(), delivery.metadata.inherited_h_value, state, m_step++ }, delivery.metadata.preferred); });
     }
 

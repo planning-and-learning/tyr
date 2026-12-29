@@ -2,15 +2,20 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 import gc
+from pathlib import Path
+from types import ModuleType
 
+from pypddl.formalism import ParserOptions
 from python.tests.planning.support.components import make_components_ground, make_components_lifted, make_gripper_tasks
 
 from pytyr import formalism, planning
 
+TASKS = Path(__file__).resolve().parents[4] / "tests/support/data/planning/tasks"
+
 
 def _check_state_reads_ground(task: planning.ground.Task) -> None:
     state_repository, axiom_evaluator, _ = make_components_ground(task)
-    state = state_repository.initial_state(axiom_evaluator)
+    state = state_repository.initial_state()
 
     static_atoms = state.static_atoms()
 
@@ -20,7 +25,7 @@ def _check_state_reads_ground(task: planning.ground.Task) -> None:
     fluent_atoms = state.fluent_atoms()
     assert len(fluent_atoms) == 5
     assert all(state.test(atom) for atom in fluent_atoms)
-    assert len(state.derived_atoms()) == 0
+    assert len(axiom_evaluator.extend(state).derived_atoms()) == 0
     assert len(state.static_fterm_values()) == 0
     assert len(state.fluent_fterm_values()) == 0
 
@@ -32,7 +37,7 @@ def _check_state_reads_ground(task: planning.ground.Task) -> None:
 
 def _check_state_reads_lifted(task: planning.lifted.Task) -> None:
     state_repository, axiom_evaluator, _ = make_components_lifted(task)
-    state = state_repository.initial_state(axiom_evaluator)
+    state = state_repository.initial_state()
 
     static_atoms = state.static_atoms()
 
@@ -42,7 +47,7 @@ def _check_state_reads_lifted(task: planning.lifted.Task) -> None:
     fluent_atoms = state.fluent_atoms()
     assert len(fluent_atoms) == 5
     assert all(state.test(atom) for atom in fluent_atoms)
-    assert len(state.derived_atoms()) == 0
+    assert len(axiom_evaluator.extend(state).derived_atoms()) == 0
     assert len(state.static_fterm_values()) == 0
     assert len(state.fluent_fterm_values()) == 0
 
@@ -53,24 +58,24 @@ def _check_state_reads_lifted(task: planning.lifted.Task) -> None:
 
 
 def _check_packed_state_roundtrip_ground(task: planning.ground.Task) -> None:
-    state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
-    state = state_repository.initial_state(axiom_evaluator)
+    state_repository, _, successor_generator = make_components_ground(task)
+    state = state_repository.initial_state()
     state_index = state.pack().index()
     state_text = str(state)
     packed = state.pack()
 
-    assert type(packed) is planning.ground.State
+    assert type(packed) is planning.ground.UnextendedState
     assert packed.index().value == state_index.value
     assert packed.context() == state_repository
     assert packed.unpack() == state
     assert packed == state.pack()
     assert hash(packed) == hash(state.pack())
 
-    del state, state_repository, axiom_evaluator, successor_generator
+    del state, state_repository, successor_generator
     gc.collect()
 
     unpacked = packed.unpack()
-    assert type(unpacked) is planning.ground.SharedStateBuilderView
+    assert type(unpacked) is planning.ground.SharedUnextendedStateBuilderView
     assert unpacked.index() == unpacked.pack().index() == state_index
     assert str(unpacked) == state_text
     assert unpacked.pack() == packed
@@ -81,24 +86,24 @@ def _check_packed_state_roundtrip_ground(task: planning.ground.Task) -> None:
 
 
 def _check_packed_state_roundtrip_lifted(task: planning.lifted.Task) -> None:
-    state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)
-    state = state_repository.initial_state(axiom_evaluator)
+    state_repository, _, successor_generator = make_components_lifted(task)
+    state = state_repository.initial_state()
     state_index = state.pack().index()
     state_text = str(state)
     packed = state.pack()
 
-    assert type(packed) is planning.lifted.State
+    assert type(packed) is planning.lifted.UnextendedState
     assert packed.index().value == state_index.value
     assert packed.context() == state_repository
     assert packed.unpack() == state
     assert packed == state.pack()
     assert hash(packed) == hash(state.pack())
 
-    del state, state_repository, axiom_evaluator, successor_generator
+    del state, state_repository, successor_generator
     gc.collect()
 
     unpacked = packed.unpack()
-    assert type(unpacked) is planning.lifted.SharedStateBuilderView
+    assert type(unpacked) is planning.lifted.SharedUnextendedStateBuilderView
     assert unpacked.index() == unpacked.pack().index() == state_index
     assert str(unpacked) == state_text
     assert unpacked.pack() == packed
@@ -109,19 +114,17 @@ def _check_packed_state_roundtrip_lifted(task: planning.lifted.Task) -> None:
 
 
 def _check_create_state_ground(task: planning.ground.Task) -> None:
-    state_repository, axiom_evaluator, _ = make_components_ground(task)
+    state_repository, _, _ = make_components_ground(task)
 
     assert state_repository.num_states() == 0
     assert state_repository.memory_usage() >= 0
 
-    initial_state = state_repository.initial_state(axiom_evaluator)
+    initial_state = state_repository.initial_state()
     recreated_state = state_repository.create_state(
-        axiom_evaluator,
         list(initial_state.fluent_facts()),
         list(initial_state.fluent_fterm_values()),
     )
     value_recreated_state = state_repository.create_state(
-        axiom_evaluator,
         [formalism.FDRFactFluentData(fact.variable().index(), fact.value()) for fact in initial_state.fluent_facts()],
         [(fterm.index(), value) for fterm, value in initial_state.fluent_fterm_values()],
     )
@@ -138,19 +141,17 @@ def _check_create_state_ground(task: planning.ground.Task) -> None:
 
 
 def _check_create_state_lifted(task: planning.lifted.Task) -> None:
-    state_repository, axiom_evaluator, _ = make_components_lifted(task)
+    state_repository, _, _ = make_components_lifted(task)
 
     assert state_repository.num_states() == 0
     assert state_repository.memory_usage() >= 0
 
-    initial_state = state_repository.initial_state(axiom_evaluator)
+    initial_state = state_repository.initial_state()
     recreated_state = state_repository.create_state(
-        axiom_evaluator,
         list(initial_state.fluent_facts()),
         list(initial_state.fluent_fterm_values()),
     )
     value_recreated_state = state_repository.create_state(
-        axiom_evaluator,
         [formalism.FDRFactFluentData(fact.variable().index(), fact.value()) for fact in initial_state.fluent_facts()],
         [(fterm.index(), value) for fterm, value in initial_state.fluent_fterm_values()],
     )
@@ -166,6 +167,36 @@ def _check_create_state_lifted(task: planning.lifted.Task) -> None:
     assert state_repository.num_states() == 1
 
 
+def _check_extended_state(module: ModuleType, task: planning.ground.Task | planning.lifted.Task) -> None:
+    axiom_evaluator = module.AxiomEvaluator(task)
+    state = module.StateRepository(task).initial_state()
+    extended = axiom_evaluator.extend(state)
+
+    assert type(extended) is module.OwnedExtendedStateBuilderView
+    assert extended.unextended() == state
+    assert extended.fluent_atoms() == state.fluent_atoms()
+    derived = extended.derived_atoms()
+    assert derived
+    assert all(extended.test(atom) for atom in derived)
+    assert extended == axiom_evaluator.extend(state)
+    assert not hasattr(state, "derived_atoms")
+
+    # It keeps the state it extends, and outlives the evaluator.
+    text = str(extended)
+    del state, axiom_evaluator
+    gc.collect()
+    assert str(extended) == text
+    assert extended.derived_atoms() == derived
+
+
+def test_an_extended_state_adds_the_derived_atoms() -> None:
+    options = ParserOptions()
+    parser = formalism.Parser(str(TASKS / "serialization/domain.pddl"), options)
+    lifted_task = planning.lifted.Task(parser.parse_task(str(TASKS / "serialization/serialization-1.pddl"), options))
+    _check_extended_state(planning.lifted, lifted_task)
+    _check_extended_state(planning.ground, lifted_task.instantiate_ground_task().task)
+
+
 def test_state_repository_create_state_uses_plural_fluent_facts_argument() -> None:
     docstring = planning.ground.StateRepository.create_state.__doc__ or ""
 
@@ -174,7 +205,7 @@ def test_state_repository_create_state_uses_plural_fluent_facts_argument() -> No
 
 
 def test_state_get_names_its_parameter() -> None:
-    docstring = planning.ground.SharedStateBuilderView.get.__doc__ or ""
+    docstring = planning.ground.SharedUnextendedStateBuilderView.get.__doc__ or ""
 
     assert "view" in docstring
     assert "index" in docstring
@@ -205,14 +236,11 @@ def test_state_views_from_independent_repository_factories_use_distinct_storage_
         (planning.ground, ground_task),
         (planning.lifted, lifted_task),
     ):
-        first_axiom_evaluator = task_module.AxiomEvaluator(task)
-        second_axiom_evaluator = task_module.AxiomEvaluator(task)
-
         first_repository = task_module.StateRepository(task)
         second_repository = task_module.StateRepository(task)
 
-        first_state = first_repository.initial_state(first_axiom_evaluator)
-        second_state = second_repository.initial_state(second_axiom_evaluator)
+        first_state = first_repository.initial_state()
+        second_state = second_repository.initial_state()
 
         assert first_repository.worker_index() == 0
         assert second_repository.worker_index() == 0

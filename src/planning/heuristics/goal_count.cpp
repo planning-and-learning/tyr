@@ -4,7 +4,7 @@
 #include "tyr/planning/heuristics/goal_count.hpp"
 
 #include "tyr/planning/states/state_repository.hpp"
-#include "tyr/planning/states/state_view.hpp"
+#include "tyr/planning/states/unextended_state_view.hpp"
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
@@ -12,29 +12,29 @@
 namespace tyr::planning
 {
 
-template<TaskKind Kind, typename V>
-GoalCountHeuristic<Kind, V>::GoalCountHeuristic(std::shared_ptr<const Task<Kind>> task) : m_task(std::move(task)), m_goal(m_task->task().goal())
+template<TaskKind Kind>
+GoalCountHeuristic<Kind>::GoalCountHeuristic(std::shared_ptr<const Task<Kind>> task) : m_task(std::move(task)), m_goal(m_task->task().goal())
 {
 }
 
-template<TaskKind Kind, typename V>
-std::shared_ptr<GoalCountHeuristic<Kind, V>> GoalCountHeuristic<Kind, V>::create(std::shared_ptr<const Task<Kind>> task)
-{ return std::make_shared<GoalCountHeuristic<Kind, V>>(std::move(task)); }
+template<TaskKind Kind>
+std::shared_ptr<GoalCountHeuristic<Kind>> GoalCountHeuristic<Kind>::create(std::shared_ptr<const Task<Kind>> task)
+{ return std::make_shared<GoalCountHeuristic<Kind>>(std::move(task)); }
 
-template<TaskKind Kind, typename V>
-const Task<Kind>* GoalCountHeuristic<Kind, V>::task() const noexcept
+template<TaskKind Kind>
+const Task<Kind>* GoalCountHeuristic<Kind>::task() const noexcept
 { return m_task.get(); }
 
-template<TaskKind Kind, typename V>
-void GoalCountHeuristic<Kind, V>::set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
+template<TaskKind Kind>
+void GoalCountHeuristic<Kind>::set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
 { m_goal = goal; }
 
-template<TaskKind Kind, typename V>
-ygg::float_t GoalCountHeuristic<Kind, V>::evaluate(const V& state)
+template<TaskKind Kind>
+ygg::float_t GoalCountHeuristic<Kind>::evaluate(const ExtendedStateBuilderView<Kind>& state)
 {
     auto unsat_counter = ygg::float_t { 0 };
 
-    auto state_context = StateContext<Kind> { *m_task, state };
+    auto state_context = ExtendedStateContext<Kind> { *m_task, state };
 
     for (const auto fact : m_goal.facts(formalism::PositiveTag {}))
     {
@@ -63,8 +63,8 @@ ygg::float_t GoalCountHeuristic<Kind, V>::evaluate(const V& state)
     return unsat_counter;
 }
 
-template<TaskKind Kind, typename V>
-HeuristicPtr<Kind, V> GoalCountHeuristic<Kind, V>::make_worker() const
+template<TaskKind Kind>
+HeuristicPtr<Kind> GoalCountHeuristic<Kind>::make_worker() const
 {
     auto worker = create(m_task);
     worker->m_goal = m_goal;

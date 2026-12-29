@@ -10,7 +10,7 @@
 #include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/nodes/node_builder.hpp"
-#include "tyr/planning/states/state_view.hpp"
+#include "tyr/planning/states/unextended_state_view.hpp"
 
 #include <concepts>
 #include <stdexcept>
@@ -18,7 +18,7 @@
 #include <urd/elements/view.hpp>
 #include <vector>
 
-/// A search node (a builder only): its state (the view of the form its builder holds it in: its key's StateView, or its
+/// A search node (a builder only): its state (the view of the form its builder holds it in: its key's UnextendedStateView, or its
 /// state builder's view), its metric and accumulators, and its cost under the task's direction.
 template<::tyr::TaskKind Kind, typename V>
 struct urd::view_mixin<::tyr::planning::Node<Kind>, V>

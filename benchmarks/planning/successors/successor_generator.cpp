@@ -53,7 +53,7 @@ try
     auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
     auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
-    const auto initial_node = state_repository->initial_node(*axiom_evaluator);
+    const auto initial_node = state_repository->initial_node();
     auto successors = tyr::planning::SuccessorList<tyr::DeterministicTag, Kind>();
 
     for ([[maybe_unused]] auto _ : state)
@@ -78,12 +78,12 @@ try
     auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
     auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
-    const auto initial_node = state_repository->initial_node(*axiom_evaluator);
+    const auto initial_node = state_repository->initial_node();
     auto bindings = urd::Sequence<tyr::formalism::ActionRowView>();
 
     for ([[maybe_unused]] auto _ : state)
     {
-        tyr::benchmarks::interned_bindings(*successor_generator, initial_node, {}, bindings);
+        tyr::benchmarks::interned_bindings(*successor_generator, initial_node, {}, *axiom_evaluator, bindings);
         benchmark::DoNotOptimize(bindings);
         benchmark::DoNotOptimize(bindings.size());
     }

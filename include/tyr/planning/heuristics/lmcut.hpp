@@ -18,8 +18,8 @@
 namespace tyr::planning
 {
 
-template<TaskKind Kind, typename V>
-class LMCutHeuristic : public Heuristic<Kind, V>
+template<TaskKind Kind>
+class LMCutHeuristic : public Heuristic<Kind>
 {
 public:
     /// Its relaxation reads no durative action, open action or timed initial literal: it takes no temporal task.
@@ -35,16 +35,16 @@ public:
     LMCutHeuristic(LMCutHeuristic&&) noexcept;
     LMCutHeuristic& operator=(LMCutHeuristic&&) noexcept;
 
-    static LMCutHeuristicPtr<Kind, V>
+    static LMCutHeuristicPtr<Kind>
     create(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT, bool positive_normal_form = default_positive_normal_form<Kind>);
 
-    using Heuristic<Kind, V>::evaluate;
+    using Heuristic<Kind>::evaluate;
 
     [[nodiscard]] const Task<Kind>* task() const noexcept override;
 
     void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal) override;
-    ygg::float_t evaluate(const V& state) override;
-    [[nodiscard]] HeuristicPtr<Kind, V> make_worker() const override;
+    ygg::float_t evaluate(const ExtendedStateBuilderView<Kind>& state) override;
+    [[nodiscard]] HeuristicPtr<Kind> make_worker() const override;
     fmt::format_context::iterator format_statistics(fmt::format_context& ctx) const override;
 
 private:

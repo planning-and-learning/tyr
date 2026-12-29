@@ -5,6 +5,7 @@
 #define TYR_PLANNING_ENVIRONMENTS_GENERAL_ENVIRONMENT_HPP_
 
 #include "tyr/declarations.hpp"
+#include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/environment.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
@@ -12,6 +13,7 @@
 #include "tyr/planning/environments/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
+#include "tyr/planning/states/extended_state_view.hpp"
 #include "tyr/planning/successors/transition_view.hpp"
 
 #include <concepts>
@@ -73,18 +75,26 @@ public:
     explicit Environment(const TaskPtr<Kind>& task);
 
     /// Every step at once: the successors of `node` (of the repository) that can happen, kept, each in the list of its
-    /// kind, their states closed under the axioms. With `insert` (the default) the states are registered; without, they
+    /// kind. With `insert` (the default) the states are registered; without, they
     /// stay builders. Each label is the successor's own.
     GeneralSuccessors<Kind> successors(const NodeBuilderView<Kind>& node, bool insert = true);
 
     /// Calls `visit` with each successor of `node` that `filter` lets through, as the builder of its kind: its applicable
     /// action bindings, then, in a temporal task, the end of each open action and the next timed initial literals, where
-    /// they can happen. Nothing is closed under the axioms, registered or interned. Each kind's successor is one reused
+    /// they can happen. Nothing is registered or interned. Each kind's successor is one reused
     /// across the transitions, which `visit` may take (std::exchange, or StateRepository::insert). A `visit` that returns
     /// nothing continues; one that returns false stops. Whether every transition was visited. Not reentrant for the same
     /// generator.
     template<GeneralSuccessorVisitor<Kind> Visit>
     bool for_each_successor(const NodeBuilderView<Kind>& node, const Visit& visit, const ActionBindingFilter<Kind>& filter = {})
+    { return for_each_successor(node, m_axiom_evaluator->extend(node.state().unpack()), visit, filter); }
+
+    /// As above, `state` the node's state extended already (AxiomEvaluator::extend).
+    template<GeneralSuccessorVisitor<Kind> Visit>
+    bool for_each_successor(const NodeBuilderView<Kind>& node,
+                            const ExtendedStateBuilderView<Kind>& state,
+                            const Visit& visit,
+                            const ActionBindingFilter<Kind>& filter = {})
     {
         const auto dispatch = [&visit](GeneralSuccessorRef<Kind> successor)
         {
@@ -103,12 +113,12 @@ public:
                 },
                 successor);
         };
-        return enumerate(node, std::cref(dispatch), filter);
+        return enumerate(node, state, std::cref(dispatch), filter);
     }
 
     /// The successor of `node` by one known transition, without enumerating the node (a plan replayed, a chosen action
     /// applied), of the kind its shape is: `transition` a label (TransitionLabel), or a successor's label as its view
-    /// reads it. None where the transition cannot happen. Nothing is closed under the axioms or registered. The initial
+    /// reads it. None where the transition cannot happen. Nothing is registered. The initial
     /// transition from the initial node gives the task's initial distribution (deterministic where the initial state is
     /// certain); from any other node it is std::invalid_argument.
     template<typename Transition>
@@ -122,7 +132,10 @@ public:
     [[nodiscard]] const AxiomEvaluatorPtr<Kind>& axiom_evaluator() const noexcept { return m_axiom_evaluator; }
 
 private:
-    bool enumerate(const NodeBuilderView<Kind>& node, const std::function<bool(GeneralSuccessorRef<Kind>)>& visit, const ActionBindingFilter<Kind>& filter);
+    bool enumerate(const NodeBuilderView<Kind>& node,
+                   const ExtendedStateBuilderView<Kind>& state,
+                   const std::function<bool(GeneralSuccessorRef<Kind>)>& visit,
+                   const ActionBindingFilter<Kind>& filter);
 
     SuccessorGeneratorPtr<Kind> m_successor_generator;
     StateRepositoryPtr<Kind> m_state_repository;

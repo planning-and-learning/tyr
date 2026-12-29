@@ -30,10 +30,10 @@ from pytyr.planning.lifted import (
     Heuristic,
     NodeBuilder,
     NodeBuilderView,
-    StateIndex,
     StateRepository,
     SuccessorGenerator,
     Task,
+    UnextendedStateIndex,
 )
 from pytyr.planning.lifted.deterministic import (
     Environment,
@@ -81,19 +81,19 @@ class SearchNode:
     """The search information of a state: its g-value, the parent state on the best known path, and its status."""
 
     g_value: float
-    parent: StateIndex | None
+    parent: UnextendedStateIndex | None
     status: SearchNodeStatus
 
 
 def backtrack_plan(
     goal_node: AnyNode,
-    search_nodes: dict[StateIndex, SearchNode],
+    search_nodes: dict[UnextendedStateIndex, SearchNode],
     environment: Environment,
 ) -> PlanBuilderView:
     """Backtracks from the goal search node to compute the labeled state trajectory."""
     state_repository = environment.state_repository()
     cur_state_index = goal_node.state().index()
-    backward_state_trajectory: list[StateIndex] = []
+    backward_state_trajectory: list[UnextendedStateIndex] = []
 
     while cur_state_index is not None:
         backward_state_trajectory.append(cur_state_index)
@@ -142,17 +142,19 @@ def find_solution(task: Task, environment: Environment, heuristic: Heuristic) ->
     if not goal_strategy.is_static_goal_satisfied(task):
         return SearchResult(SearchStatus.UNSOLVABLE)
 
-    root = state_repository.initial_node(environment.axiom_evaluator())
-    initial_state = root.state().unpack()
+    root = state_repository.initial_node()
+    axiom_evaluator = environment.axiom_evaluator()
+    # Heuristics and goals read a state's derived atoms too: the state extended by the axioms.
+    initial_state = axiom_evaluator.extend(root.state().unpack())
 
     if goal_strategy.is_dynamic_goal_satisfied(initial_state, initial_state):
         return SearchResult(SearchStatus.SOLVED, PlanBuilder(start_node=root, successors=[]).view(state_repository))
 
     initial_h_value = heuristic.evaluate(initial_state)
     initial_g_value = root.metric()
-    initial_state_index = initial_state.index()
+    initial_state_index = root.state().index()
 
-    search_nodes: dict[StateIndex, SearchNode] = {}
+    search_nodes: dict[UnextendedStateIndex, SearchNode] = {}
     search_nodes[initial_state_index] = SearchNode(initial_g_value, None, SearchNodeStatus.NEW)
 
     # The queue holds nodes kept by their states' indices (and their g-values), cheap to keep: such a node is read in
@@ -170,7 +172,7 @@ def find_solution(task: Task, environment: Environment, heuristic: Heuristic) ->
         state_index = state.index()
         search_node = search_nodes[state_index]
 
-        state_h_value = heuristic.evaluate(state)
+        state_h_value = heuristic.evaluate(axiom_evaluator.extend(state))
         relaxed_plan = heuristic.relaxed_plan()
 
         search_node.status = SearchNodeStatus.CLOSED
@@ -198,7 +200,7 @@ def find_solution(task: Task, environment: Environment, heuristic: Heuristic) ->
             if relaxed_plan is not None and successor.label().binding() in relaxed_plan:
                 pass  # the action is applicable and in the relaxed plan: a preferred successor
 
-            if goal_strategy.is_dynamic_goal_satisfied(initial_state, succ_state):
+            if goal_strategy.is_dynamic_goal_satisfied(initial_state, axiom_evaluator.extend(succ_state)):
                 return SearchResult(SearchStatus.SOLVED, backtrack_plan(succ_node, search_nodes, environment))
 
             succ_search_node.status = SearchNodeStatus.OPEN

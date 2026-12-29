@@ -13,9 +13,10 @@
 #include "tyr/planning/environments/general/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/successor_builder.hpp"
 #include "tyr/planning/environments/successors/successor_view.hpp"
+#include "tyr/planning/nodes/metric.hpp"
 #include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_repository.hpp"
-#include "tyr/planning/states/state_view.hpp"
+#include "tyr/planning/states/unextended_state_view.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
 #include "tyr/planning/successors/transition_view.hpp"
 
@@ -146,7 +147,7 @@ void start_successor(SuccessorBuilder<E, Kind>& out, const StateRepository<Kind>
 
 /// Fills `outcome` (an outcome's builder of a successor, of any environment) with the node of `apply(builder) -> Applied`,
 /// written into a state builder of `repository` (the one the successor is written into): its node a builder of the
-/// repository's pool (a built child), its state that state builder (a built child), neither closed under the axioms nor
+/// repository's pool (a built child), its state that state builder (a built child), not
 /// registered (extend, applicable, insert; its metric extend's, which reads the state closed). Returns whether the happening fits the state's temporal network
 /// (true where the task is not temporal).
 template<TaskKind Kind, typename Outcome, typename Apply>
@@ -155,8 +156,8 @@ bool build_outcome(const StateRepository<Kind>& repository, Outcome& outcome, Ap
     auto state = repository.state_builder();
     const auto [accumulators, scheduled] = apply(*state);
     auto& built_node = urd::builder_of(outcome.node, repository.builders());
+    built_node.metric = evaluate_metric(StateContext<Kind>(repository, *state, accumulators));
     built_node.state = std::move(state);
-    built_node.metric = 0;
     built_node.total_cost = accumulators.total_cost;
     built_node.total_time = accumulators.total_time;
     return scheduled;
@@ -165,7 +166,7 @@ bool build_outcome(const StateRepository<Kind>& repository, Outcome& outcome, Ap
 /// What reaching state `to` from state `from` earns (PPDDL): the change of the task's (reward) between them, both read
 /// through the repository of a task that has one (std::invalid_argument otherwise). The goal reward is the task's
 /// (goal_reward).
-template<TaskKind Kind, StateBuilderViewConcept<Kind> From, StateBuilderViewConcept<Kind> To>
+template<TaskKind Kind, UnextendedStateViewConcept<Kind> From, UnextendedStateViewConcept<Kind> To>
 ygg::float_t reward(const From& from, const To& to)
 {
     const auto term = to.context().task()->reward();

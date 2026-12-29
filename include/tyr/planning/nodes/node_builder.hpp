@@ -7,8 +7,8 @@
 #include "tyr/declarations.hpp"
 #include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_view_concepts.hpp"
+#include "tyr/planning/states/unextended_state_builder.hpp"
 
 #include <urd/elements/children.hpp>
 #include <urd/elements/index.hpp>
@@ -25,7 +25,7 @@ namespace urd
 template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::Node<Kind>, C>
 {
-    urd::child<::tyr::planning::State<Kind>, C> state;
+    urd::child<::tyr::planning::UnextendedState<Kind>, C> state;
     ygg::float_t metric;
     ygg::float_t total_cost;
     ygg::float_t total_time;
@@ -42,7 +42,7 @@ namespace tyr::planning
 /// A node that holds its state by its key (a registered state): what is kept of a node apart from the search that made it
 /// (a start node, a goal node, a step of a trajectory).
 template<TaskKind Kind>
-NodeBuilder<Kind> keyed_node(urd::index<State<Kind>> state, ygg::float_t metric, Accumulators accumulators = {})
+NodeBuilder<Kind> keyed_node(urd::index<UnextendedState<Kind>> state, ygg::float_t metric, Accumulators accumulators = {})
 { return NodeBuilder<Kind> { .state = state, .metric = metric, .total_cost = accumulators.total_cost, .total_time = accumulators.total_time }; }
 
 /// The node a view of one reads, kept beyond it: its state by its key (registered), its metric and its accumulators.
@@ -53,7 +53,7 @@ NodeBuilder<Kind> keyed_node(const V& node)
 /// The node of `state` (a view of it: registered, or being built), with metric `metric` and accumulators `accumulators`:
 /// the state copied into a builder of its repository's pool, its index as it is. A source the successor generator reads,
 /// of a state no node holds.
-template<TaskKind Kind, StateBuilderViewConcept<Kind> S>
+template<TaskKind Kind, UnextendedStateViewConcept<Kind> S>
 NodeBuilder<Kind> node(const S& state, ygg::float_t metric = 0, Accumulators accumulators = {})
 {
     auto built = state.context().state_builder();

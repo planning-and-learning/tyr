@@ -121,13 +121,15 @@ std::optional<size_t> find_reached_subgoal(const urd::Sequence<ReachedSubgoal<Ki
     return std::nullopt;
 }
 
-/// Whether the dynamic goal of `strategy` holds in the state of `node`, seeded by `seed` (both registered states, read
-/// unpacked).
+/// Whether the dynamic goal of `strategy` holds in the state of `node`, seeded by `seed`.
 template<TaskKind Kind>
-bool is_dynamic_goal_satisfied(GoalStrategy<Kind>& strategy, const StateBuilderView<Kind>& seed, const OwnedNodeBuilderView<Kind>& node)
+bool is_dynamic_goal_satisfied(GoalStrategy<Kind>& strategy,
+                               const std::type_identity_t<ExtendedStateBuilderView<Kind>>& seed,
+                               const OwnedNodeBuilderView<Kind>& node,
+                               AxiomEvaluator<Kind>& axiom_evaluator)
 {
-    const auto state = node.context().registered_state(node.state().index());
-    return strategy.is_dynamic_goal_satisfied(seed, urd::resolve(*state, node.context()));
+    const auto state = axiom_evaluator.extend(node.state().unpack());
+    return strategy.is_dynamic_goal_satisfied(seed, state);
 }
 
 }
@@ -157,8 +159,8 @@ SearchResult<Kind> find_solution(Solver& solver, const Options<Kind, Stats>& opt
     auto current_node = solver.normalize_start_node(options.start_node);
     const auto combined_start_node = current_node;
     const auto& state_repository = combined_start_node.context();
-    const auto final_goal_seed_state = state_repository.registered_state(combined_start_node.state().index());
-    const auto final_goal_seed = urd::resolve(*final_goal_seed_state, state_repository);
+    auto& axiom_evaluator = *solver.environment()->axiom_evaluator();
+    const auto final_goal_seed = axiom_evaluator.extend(combined_start_node.state().unpack());
 
     event_handler->on_start_search();
 
@@ -239,8 +241,8 @@ SearchResult<Kind> find_solution(Solver& solver, const Options<Kind, Stats>& opt
         if (sub_result.plan->empty())
         {
             auto result = SearchResult<Kind> {};
-            result.status =
-                detail::is_dynamic_goal_satisfied(*options.goal_strategy, final_goal_seed, current_node) ? SearchStatus::SOLVED : SearchStatus::EXHAUSTED;
+            result.status = detail::is_dynamic_goal_satisfied(*options.goal_strategy, final_goal_seed, current_node, axiom_evaluator) ? SearchStatus::SOLVED :
+                                                                                                                                        SearchStatus::EXHAUSTED;
             result.plan = detail::make_plan(state_repository, combined_start_node, std::move(combined_successors));
 
             return finalize(std::move(result));
@@ -248,7 +250,7 @@ SearchResult<Kind> find_solution(Solver& solver, const Options<Kind, Stats>& opt
 
         detail::append_plan(solver, *sub_result.plan, current_node, combined_successors);
 
-        if (detail::is_dynamic_goal_satisfied(*options.goal_strategy, final_goal_seed, current_node))
+        if (detail::is_dynamic_goal_satisfied(*options.goal_strategy, final_goal_seed, current_node, axiom_evaluator))
         {
             auto result = SearchResult<Kind> {};
             result.status = SearchStatus::SOLVED;

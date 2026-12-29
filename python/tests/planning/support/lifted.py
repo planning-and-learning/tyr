@@ -10,7 +10,8 @@ from pytyr.formalism import Parser
 Node = planning.lifted.NodeBuilderView
 
 
-StateBuilderView = planning.lifted.StateBuilderView
+UnextendedStateBuilderView = planning.lifted.UnextendedStateBuilderView
+ExtendedStateBuilderView = planning.lifted.ExtendedStateBuilderView
 
 
 GRIPPER = fetch_task("classical/tests/gripper/test-1.pddl")

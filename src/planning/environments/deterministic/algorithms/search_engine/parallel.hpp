@@ -57,7 +57,7 @@ template<TaskKind Kind, SearchPolicyConcept<Kind> SearchPolicy, StateRoutingPoli
     requires std::same_as<SearchTagT<SearchPolicy>, ParallelSearch>
 class ParallelExecutionPolicy
 {
-    using BuilderPtr = StateBuilderHandle<Kind>;
+    using BuilderPtr = UnextendedStateBuilderHandle<Kind>;
     using CoordinationPolicy = ParallelLayerCoordinationPolicy<SearchPolicy>;
     using Metadata = SuccessorMetadataT<SearchPolicy>;
 
@@ -116,11 +116,11 @@ public:
     static size_t search_node_divisor(const Options& options) noexcept
     { return StatePolicy::search_node_divisor(num_workers(options)); }
 
-    static urd::index<State<Kind>> search_node_index(urd::index<State<Kind>> state, urd::index<Worker> worker, size_t num_workers) noexcept
+    static urd::index<UnextendedState<Kind>> search_node_index(urd::index<UnextendedState<Kind>> state, urd::index<Worker> worker, size_t num_workers) noexcept
     { return StatePolicy::search_node_index(state, worker, num_workers); }
 
     template<typename Engine>
-    auto prepare_start_state(Engine& engine, const StateBuilderView<Kind>& start_state)
+    auto prepare_start_state(Engine& engine, const UnextendedStateBuilderView<Kind>& start_state)
     {
         const auto& options = *engine.m_options;
         if (options.num_distributed_search_workers > 1)
@@ -296,11 +296,11 @@ public:
                            WorkerData& sender,
                            const NodeBuilderView<Kind>& source,
                            BuilderPtr target,
+                           ygg::float_t metric,
                            const Accumulators& accumulators,
                            const TransitionLabel<Kind>& action,
                            Metadata metadata)
     {
-        const auto metric = evaluate_metric(StateContext<Kind> { source.context(), *target, accumulators });
         const auto g_value = compute_successor_g_value(metadata.source_g_value, metric, engine.m_options->cost_mode);
         if (!std::isfinite(g_value))
             throw std::runtime_error("find_solution(...): successor path cost is not finite.");
@@ -312,15 +312,13 @@ public:
         if (prepared.remote_rank)
             return deliver_remote(engine, sender, source, action, prepared, g_value, accumulators, metadata);
         const auto& repository = uses_owner_repositories ? *sender.registration_repositories[prepared.owner.value] : *sender.state_repository;
-        const auto is_goal =
-            sender.goal_strategy->is_dynamic_goal_satisfied(engine.start_node().state().unpack(), urd::resolve(prepared.node, repository).state().unpack());
         sender.statistics.increment_num_generated_candidates(prepared.owner != sender.index);
         auto& receiver = engine.worker(prepared.owner);
         prepared.node.metric = g_value;
         // The source and the label stay with the sender: it reports the transition, the owner what becomes of the successor.
         engine.emit_generated(sender, source, action, NodeBuilderView<Kind>(&prepared.node, &repository));
-        const auto& state = *std::get<StateBuilderHandle<Kind>>(prepared.node.state);
-        auto pending = PendingDelivery { { keyed_node<Kind>(state.index, g_value, accumulators), std::move(metadata), is_goal }, state.delta };
+        const auto& state = *std::get<UnextendedStateBuilderHandle<Kind>>(prepared.node.state);
+        auto pending = PendingDelivery { { keyed_node<Kind>(state.index, g_value, accumulators), std::move(metadata) }, state.delta };
 
         if (!running())
             return AcceptanceResult::TERMINAL;
@@ -357,8 +355,10 @@ public:
             receive_remote(engine, worker, remote);
         for (const auto& [delivery, delta] : received)
         {
-            const auto result =
-                engine.accept_successor(worker, delivery, delta, [&](const StateBuilderView<Kind>& state) { return worker.heuristic->evaluate(state); });
+            const auto result = engine.accept_successor(worker,
+                                                        delivery,
+                                                        delta,
+                                                        [&](const ExtendedStateBuilderView<Kind>& state) { return worker.heuristic->evaluate(state); });
             if (result != AcceptanceResult::QUEUED)
                 finish_expansion(engine);
         }
@@ -371,24 +371,16 @@ public:
     std::optional<AcceptanceResult> accept_generated_goal([[maybe_unused]] Engine& engine,
                                                           WorkerData& worker,
                                                           SearchNodeT<SearchPolicy>& search_node,
-                                                          const DeliveryT<Engine>& delivery,
-                                                          const StateBuilderView<Kind>& state,
+                                                          const UnextendedStateBuilderView<Kind>& state,
                                                           ygg::float_t g_value,
                                                           EmitTransition&& emit_transition)
     {
-        if (!delivery.is_goal)
-            return std::nullopt;
-
         search_node.status = SearchNodeStatus::GOAL;
         static_cast<void>(
             consider_goal(WorkerStateIndex<Kind> { global_worker(worker.index), state.pack().index() }, g_value, SearchPolicy::terminate_on_goal));
         std::forward<EmitTransition>(emit_transition)(TransitionOutcome::GOAL);
         return running() ? AcceptanceResult::DISCARDED : AcceptanceResult::TERMINAL;
     }
-
-    template<typename Engine, typename WorkerData>
-    static constexpr bool is_generated_goal(Engine&, WorkerData&, const DeliveryT<Engine>& delivery, const StateBuilderView<Kind>&) noexcept
-    { return delivery.is_goal; }
 
     template<typename Engine>
     static void snapshot_worker_state_statistics(Engine& engine)
@@ -621,7 +613,7 @@ private:
         auto& bytes = sender.execution.scratch;
         bytes.clear();
         append_bytes(bytes, RemoteDelivery { 0, prepared.owner, g_value, accumulators, metadata });
-        const auto& state = *std::get<StateBuilderHandle<Kind>>(prepared.node.state);
+        const auto& state = *std::get<UnextendedStateBuilderHandle<Kind>>(prepared.node.state);
         encode_state<Kind>(bytes, urd::resolve(state, repository));
         encode_delta<Kind>(bytes, state.delta, *repository.task());
         write_bytes(bytes, offsetof(RemoteDelivery, length), static_cast<ygg::uint_t>(bytes.size()));
@@ -629,8 +621,8 @@ private:
         return AcceptanceResult::QUEUED;
     }
 
-    /// Accepts the deliveries of other processes: each state registered in the worker's repository (its derived atoms
-    /// evaluated), then accepted as a local delivery.
+    /// Accepts the deliveries of other processes: each state registered in the worker's repository, then accepted
+    /// as a local delivery.
     template<typename Engine, typename WorkerData>
     void receive_remote(Engine& engine, WorkerData& worker, Bytes& bytes)
     {
@@ -649,13 +641,11 @@ private:
                 continue;
             }
             const auto view = urd::resolve(*state, *worker.state_repository);
-            const auto is_goal = worker.goal_strategy->is_dynamic_goal_satisfied(engine.start_node().state().unpack(), view.unpack());
-            const auto delivery =
-                Delivery<Kind, Metadata> { keyed_node<Kind>(view.pack().index(), header.g_value, header.accumulators), header.metadata, is_goal };
+            const auto delivery = Delivery<Kind, Metadata> { keyed_node<Kind>(view.pack().index(), header.g_value, header.accumulators), header.metadata };
             const auto result = engine.accept_successor(worker,
                                                         delivery,
                                                         delta,
-                                                        [&](const StateBuilderView<Kind>& successor) { return worker.heuristic->evaluate(successor); });
+                                                        [&](const ExtendedStateBuilderView<Kind>& successor) { return worker.heuristic->evaluate(successor); });
             if (result != AcceptanceResult::QUEUED)
                 finish_expansion(engine);
         }

@@ -165,9 +165,9 @@ public:
 
     void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal) override { m_goal = goal; }
 
-    ygg::float_t evaluate(const std::type_identity_t<tyr::planning::StateBuilderView<Kind>>& state) override
+    ygg::float_t evaluate(const tyr::planning::ExtendedStateBuilderView<Kind>& state) override
     {
-        const auto context = tyr::planning::StateContext<Kind>(*m_task, state);
+        const auto context = tyr::planning::ExtendedStateContext<Kind>(*m_task, state);
         return tyr::planning::is_dynamically_applicable(m_goal, context) ? std::numeric_limits<ygg::float_t>::infinity() : 0;
     }
 
@@ -191,7 +191,7 @@ public:
 
     void set_goal(formalism::ConjunctiveConditionView<GroundTag>) override {}
 
-    ygg::float_t evaluate(const tyr::planning::StateBuilderView<Kind>&) override { return 0; }
+    ygg::float_t evaluate(const tyr::planning::ExtendedStateBuilderView<Kind>&) override { return 0; }
 
     [[nodiscard]] tyr::planning::HeuristicPtr<Kind> make_worker() const override { return nullptr; }
 };
@@ -218,7 +218,7 @@ public:
 
     void set_goal(formalism::ConjunctiveConditionView<GroundTag>) override {}
 
-    ygg::float_t evaluate(const std::type_identity_t<tyr::planning::StateBuilderView<Kind>>& state) override
+    ygg::float_t evaluate(const tyr::planning::ExtendedStateBuilderView<Kind>& state) override
     {
         if (is_at_location(state, *m_task->repository(), m_location))
             throw std::runtime_error("Successor heuristic evaluation failed.");
@@ -272,7 +272,7 @@ public:
 
     void set_goal(formalism::ConjunctiveConditionView<GroundTag>) override {}
 
-    ygg::float_t evaluate(const tyr::planning::StateBuilderView<Kind>&) override { throw std::runtime_error("Unexpected heuristic evaluation."); }
+    ygg::float_t evaluate(const tyr::planning::ExtendedStateBuilderView<Kind>&) override { throw std::runtime_error("Unexpected heuristic evaluation."); }
 
     [[nodiscard]] tyr::planning::HeuristicPtr<Kind> make_worker() const override { return std::make_shared<ThrowingHeuristic>(); }
 };
@@ -287,9 +287,9 @@ public:
 
     void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal) override { m_goal = goal; }
 
-    ygg::float_t evaluate(const std::type_identity_t<tyr::planning::StateBuilderView<Kind>>& state) override
+    ygg::float_t evaluate(const tyr::planning::ExtendedStateBuilderView<Kind>& state) override
     {
-        const auto context = tyr::planning::StateContext<Kind>(*m_task, state);
+        const auto context = tyr::planning::ExtendedStateContext<Kind>(*m_task, state);
         if (tyr::planning::is_dynamically_applicable(m_goal, context))
             throw std::runtime_error("Successor heuristic evaluation failed.");
         return 0;
@@ -315,7 +315,7 @@ public:
 
     void set_goal(formalism::ConjunctiveConditionView<GroundTag>) override {}
 
-    ygg::float_t evaluate(const tyr::planning::StateBuilderView<Kind>&) override { return std::numeric_limits<ygg::float_t>::infinity(); }
+    ygg::float_t evaluate(const tyr::planning::ExtendedStateBuilderView<Kind>&) override { return std::numeric_limits<ygg::float_t>::infinity(); }
 
     [[nodiscard]] tyr::planning::HeuristicPtr<Kind> make_worker() const override { return std::make_shared<InfiniteHeuristic>(); }
 };
@@ -327,7 +327,7 @@ public:
     [[nodiscard]] tyr::planning::PruningStrategyPtr<Kind> make_worker(urd::index<tyr::planning::Worker>) const override
     { return std::make_shared<DuplicatePruningStrategy>(); }
 
-    bool should_prune_successor_state(const tyr::planning::StateBuilderView<Kind>&, const tyr::planning::StateDelta&, bool, bool is_new) override
+    bool should_prune_successor_state(const tyr::planning::UnextendedStateBuilderView<Kind>&, const tyr::planning::StateDelta&, bool, bool is_new) override
     { return !is_new; }
 };
 
@@ -338,7 +338,7 @@ public:
     [[nodiscard]] tyr::planning::PruningStrategyPtr<Kind> make_worker(urd::index<tyr::planning::Worker>) const override
     { return std::make_shared<AlwaysPruningStrategy>(); }
 
-    bool should_prune_state(const tyr::planning::StateBuilderView<Kind>&) override { return true; }
+    bool should_prune_state(const tyr::planning::UnextendedStateBuilderView<Kind>&) override { return true; }
 };
 
 template<TaskKind Kind>
@@ -348,7 +348,8 @@ public:
     [[nodiscard]] tyr::planning::PruningStrategyPtr<Kind> make_worker(urd::index<tyr::planning::Worker>) const override
     { return std::make_shared<AlwaysSuccessorPruningStrategy>(); }
 
-    bool should_prune_successor_state(const tyr::planning::StateBuilderView<Kind>&, const tyr::planning::StateDelta&, bool, bool) override { return true; }
+    bool should_prune_successor_state(const tyr::planning::UnextendedStateBuilderView<Kind>&, const tyr::planning::StateDelta&, bool, bool) override
+    { return true; }
 };
 
 template<TaskKind Kind>
@@ -360,7 +361,8 @@ public:
 
     bool is_static_goal_satisfied(const tyr::planning::Task<Kind>&) override { return true; }
 
-    bool is_dynamic_goal_satisfied(const tyr::planning::StateBuilderView<Kind>&, const tyr::planning::StateBuilderView<Kind>&) override { return true; }
+    bool is_dynamic_goal_satisfied(const tyr::planning::ExtendedStateBuilderView<Kind>&, const tyr::planning::ExtendedStateBuilderView<Kind>&) override
+    { return true; }
 };
 
 /// No goal, and longer to tell than the time between two checks for an interrupt.
@@ -373,7 +375,7 @@ public:
 
     bool is_static_goal_satisfied(const tyr::planning::Task<Kind>&) override { return true; }
 
-    bool is_dynamic_goal_satisfied(const tyr::planning::StateBuilderView<Kind>&, const tyr::planning::StateBuilderView<Kind>&) override
+    bool is_dynamic_goal_satisfied(const tyr::planning::ExtendedStateBuilderView<Kind>&, const tyr::planning::ExtendedStateBuilderView<Kind>&) override
     {
         std::this_thread::sleep_for(ygg::interrupt_interval + std::chrono::milliseconds(50));
         return false;
@@ -389,7 +391,8 @@ public:
 
     bool is_static_goal_satisfied(const tyr::planning::Task<Kind>&) override { return false; }
 
-    bool is_dynamic_goal_satisfied(const tyr::planning::StateBuilderView<Kind>&, const tyr::planning::StateBuilderView<Kind>&) override { return false; }
+    bool is_dynamic_goal_satisfied(const tyr::planning::ExtendedStateBuilderView<Kind>&, const tyr::planning::ExtendedStateBuilderView<Kind>&) override
+    { return false; }
 };
 
 template<TaskKind Kind>
@@ -401,16 +404,16 @@ public:
 
     bool is_static_goal_satisfied(const tyr::planning::Task<Kind>&) override { return true; }
 
-    bool is_dynamic_goal_satisfied(const std::type_identity_t<tyr::planning::StateBuilderView<Kind>>& seed_state,
-                                   const std::type_identity_t<tyr::planning::StateBuilderView<Kind>>& state) override
-    { return seed_state.pack().index() != state.pack().index(); }
+    bool is_dynamic_goal_satisfied(const tyr::planning::ExtendedStateBuilderView<Kind>& seed_state,
+                                   const tyr::planning::ExtendedStateBuilderView<Kind>& state) override
+    { return seed_state.unextended().pack().index() != state.unextended().pack().index(); }
 };
 
 template<TaskKind Kind>
 class SeedRecordingGoalStrategy final : public tyr::planning::GoalStrategy<Kind>
 {
     // A seed is identified as its state packed: its index and its repository.
-    using SeedIdentity = tyr::planning::StateView<Kind>;
+    using SeedIdentity = tyr::planning::UnextendedStateView<Kind>;
 
     struct Observations
     {
@@ -436,8 +439,8 @@ public:
     bool is_static_goal_satisfied(const tyr::planning::Task<Kind>& task) override
     { return tyr::planning::is_statically_applicable(m_goal, task.static_state()); }
 
-    bool is_dynamic_goal_satisfied(const std::type_identity_t<tyr::planning::StateBuilderView<Kind>>& seed_state,
-                                   const std::type_identity_t<tyr::planning::StateBuilderView<Kind>>& state) override
+    bool is_dynamic_goal_satisfied(const tyr::planning::ExtendedStateBuilderView<Kind>& seed_state,
+                                   const tyr::planning::ExtendedStateBuilderView<Kind>& state) override
     { return record(seed_state, state); }
 
     [[nodiscard]] bool observed_expected_seeds() const
@@ -452,18 +455,18 @@ public:
 
 private:
     template<typename V>
-    bool record(const std::type_identity_t<tyr::planning::StateBuilderView<Kind>>& seed_state, const V& state)
+    bool record(const std::type_identity_t<tyr::planning::ExtendedStateBuilderView<Kind>>& seed_state, const V& state)
     {
-        const auto context = tyr::planning::StateContext<Kind>(*seed_state.context().task(), state);
+        const auto context = tyr::planning::ExtendedStateContext<Kind>(*seed_state.context().task(), state);
         const auto is_goal = tyr::planning::is_dynamically_applicable(m_goal, context);
         if (is_goal)
         {
-            m_observations->successor_seed = seed_state.pack();
+            m_observations->successor_seed = seed_state.unextended().pack();
             ++m_observations->num_successor_checks;
         }
         else
         {
-            m_observations->root_seed = seed_state.pack();
+            m_observations->root_seed = seed_state.unextended().pack();
             ++m_observations->num_root_checks;
         }
         return is_goal;
@@ -504,6 +507,66 @@ void expect_astar_goal_precedes_heuristic(const tyr::planning::TaskPtr<Kind>& ta
             ASSERT_TRUE(result.plan);
             EXPECT_EQ(result.plan->size(), 1);
         });
+}
+
+/// The task's goal, counting the states it is tested on: it reads derived atoms, so on extended ones.
+template<TaskKind Kind>
+class CountingGoalStrategy final : public tyr::planning::ConjunctiveGoalStrategy<Kind>
+{
+public:
+    using tyr::planning::ConjunctiveGoalStrategy<Kind>::ConjunctiveGoalStrategy;
+
+    bool is_dynamic_goal_satisfied(const tyr::planning::ExtendedStateBuilderView<Kind>& seed_state,
+                                   const tyr::planning::ExtendedStateBuilderView<Kind>& state) override
+    {
+        ++num_tests;
+        return tyr::planning::ConjunctiveGoalStrategy<Kind>::is_dynamic_goal_satisfied(seed_state, state);
+    }
+
+    size_t num_tests = 0;
+};
+
+/// A goal of derived atoms is found by every search: by lazy GBFS once it expands the goal state, by the others once they generate it.
+template<TaskKind Kind>
+void expect_derived_goal_is_found(const tyr::planning::TaskPtr<Kind>& task)
+{
+    const auto expect_solved = [&](const auto& context, const auto& result, size_t length)
+    {
+        ASSERT_EQ(result.status, tyr::planning::SearchStatus::SOLVED);
+        ASSERT_TRUE(result.plan);
+        EXPECT_EQ(result.plan->size(), length);
+        const auto goal = tyr::tests::built_state(result.plan->goal_node());
+        EXPECT_FALSE(tyr::planning::ConjunctiveGoalStrategy<Kind>(context.axiom_evaluator).is_unextended_goal_satisfied(goal, goal).has_value());
+    };
+    for_each_execution_mode(
+        [&](size_t num_workers, bool concurrent)
+        {
+            const auto solve = [&](auto options, const auto& find_solution)
+            {
+                auto context = make_search_context(task, concurrent);
+                options.num_shared_search_workers = num_workers;
+                options.state_ownership = context.ownership;
+                expect_solved(context, find_solution(*context.environment, options), 2);
+            };
+            auto blind = tyr::planning::BlindHeuristic<Kind> {};
+            auto ff = tyr::planning::FFRPGHeuristic<Kind>::create(task);
+            solve(tyr::planning::gbfs_lazy::Options<Kind> {},
+                  [&](auto& environment, const auto& options) { return tyr::planning::gbfs_lazy::find_solution(environment, *ff, options); });
+            solve(tyr::planning::astar_eager::Options<Kind> {},
+                  [&](auto& environment, const auto& options) { return tyr::planning::astar_eager::find_solution(environment, blind, options); });
+            solve(tyr::planning::brfs::Options<Kind> {},
+                  [&](auto& environment, const auto& options) { return tyr::planning::brfs::find_solution(environment, options); });
+        });
+
+    // Lazy GBFS tests the start state, then what it takes from its queue: no state that it only generates.
+    auto context = make_search_context(task);
+    auto goal = std::make_shared<CountingGoalStrategy<Kind>>(context.axiom_evaluator);
+    auto heuristic = tyr::planning::FFRPGHeuristic<Kind>::create(task);
+    auto options = tyr::planning::gbfs_lazy::Options<Kind> {};
+    options.goal_strategy = goal;
+    const auto result = tyr::planning::gbfs_lazy::find_solution(*context.environment, *heuristic, options);
+    expect_solved(context, result, 2);
+    EXPECT_LE(goal->num_tests, 1 + result.statistics.num_queue_pops());
 }
 
 template<TaskKind Kind>
@@ -659,7 +722,7 @@ void expect_parallel_goal_workers_receive_caller_seed(const tyr::planning::TaskP
     {
         auto caller = make_search_context(task, concurrent);
         auto foreign = make_search_context(task);
-        const auto foreign_start = tyr::tests::owned_initial_node(*foreign.repository, *foreign.axiom_evaluator);
+        const auto foreign_start = tyr::tests::owned_initial_node(*foreign.repository);
         const auto normalized_start = caller.repository->share(caller.repository->insert(tyr::tests::built_state(foreign_start)));
         ASSERT_NE(normalized_start.pack(), tyr::tests::built_state(foreign_start).pack());
 
@@ -705,7 +768,7 @@ void expect_root_inclusive_state_limits(const tyr::planning::TaskPtr<Kind>& task
         });
 
     auto context = make_search_context(task);
-    const auto initial = tyr::tests::owned_initial_node(*context.repository, *context.axiom_evaluator);
+    const auto initial = tyr::tests::owned_initial_node(*context.repository);
     auto successors = tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial, {}, *context.repository, *context.axiom_evaluator);
     ASSERT_EQ(successors.size(), 1);
     auto options = tyr::planning::brfs::Options<Kind> {};
@@ -740,7 +803,7 @@ void expect_foreign_start_handling(const tyr::planning::TaskPtr<Kind>& task, con
             auto foreign = make_search_context(task);
             auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
             auto options = tyr::planning::astar_eager::Options<Kind> {};
-            options.start_node = tyr::tests::packed_initial_node(*foreign.repository, *foreign.axiom_evaluator, 7);
+            options.start_node = tyr::tests::packed_initial_node(*foreign.repository, 7);
             options.num_shared_search_workers = num_workers;
             options.state_ownership = caller.ownership;
 
@@ -760,9 +823,9 @@ void expect_foreign_start_handling(const tyr::planning::TaskPtr<Kind>& task, con
     auto foreign = make_search_context(other_task);
     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
     auto options = tyr::planning::astar_eager::Options<Kind> {};
-    const auto foreign_start = tyr::tests::owned_initial_node(*foreign.repository, *foreign.axiom_evaluator);
+    const auto foreign_start = tyr::tests::owned_initial_node(*foreign.repository);
     EXPECT_THROW(caller.repository->insert(tyr::tests::built_state(foreign_start)), std::invalid_argument);
-    EXPECT_THROW(tyr::tests::owned_initial_node(*foreign.repository, *caller.axiom_evaluator), std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(caller.axiom_evaluator->extend(tyr::tests::built_state(foreign_start))), std::invalid_argument);
     EXPECT_THROW(tyr::tests::get_applicable_action_bindings(*caller.successor_generator, foreign_start, {}), std::invalid_argument);
     options.start_node = tyr::tests::packed<Kind>(foreign_start);
     EXPECT_THROW(tyr::planning::astar_eager::find_solution(*caller.environment, *heuristic, options), std::invalid_argument);
@@ -872,7 +935,7 @@ void expect_non_finite_start_metrics_are_rejected(const tyr::planning::TaskPtr<K
                     auto context = make_search_context(task, concurrent);
                     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
                     auto options = tyr::planning::astar_eager::Options<Kind> {};
-                    options.start_node = tyr::tests::packed_initial_node(*context.repository, *context.axiom_evaluator, metric);
+                    options.start_node = tyr::tests::packed_initial_node(*context.repository, metric);
                     options.num_shared_search_workers = num_workers;
                     options.state_ownership = context.ownership;
 
@@ -883,7 +946,7 @@ void expect_non_finite_start_metrics_are_rejected(const tyr::planning::TaskPtr<K
                     auto context = make_search_context(task, concurrent);
                     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
                     auto options = tyr::planning::gbfs_lazy::Options<Kind> {};
-                    options.start_node = tyr::tests::packed_initial_node(*context.repository, *context.axiom_evaluator, metric);
+                    options.start_node = tyr::tests::packed_initial_node(*context.repository, metric);
                     options.num_shared_search_workers = num_workers;
                     options.state_ownership = context.ownership;
 
@@ -893,7 +956,7 @@ void expect_non_finite_start_metrics_are_rejected(const tyr::planning::TaskPtr<K
                 {
                     auto context = make_search_context(task, concurrent);
                     auto options = tyr::planning::brfs::Options<Kind> {};
-                    options.start_node = tyr::tests::packed_initial_node(*context.repository, *context.axiom_evaluator, metric);
+                    options.start_node = tyr::tests::packed_initial_node(*context.repository, metric);
                     options.num_shared_search_workers = num_workers;
                     options.state_ownership = context.ownership;
 
@@ -1336,7 +1399,8 @@ TEST(TyrPlanningSearchEngineTest, LazyGbfsBestHCallbackReleasesTheWorkerLock)
 
     const auto task = parse_tasks("parallel_search_simple.pddl").ground;
     auto context = make_search_context(task);
-    const auto start = tyr::tests::owned_initial_node(*context.repository, *context.axiom_evaluator);
+    const auto start = tyr::tests::owned_initial_node(*context.repository);
+    const auto start_state = tyr::tests::extended_state(start);
     auto heuristic = tyr::planning::BlindHeuristic<GroundTag> {};
     auto options = tyr::planning::gbfs_lazy::Options<GroundTag> {};
     auto policy = Policy(heuristic, options);
@@ -1353,6 +1417,7 @@ TEST(TyrPlanningSearchEngineTest, LazyGbfsBestHCallbackReleasesTheWorkerLock)
                                        return policy.prepare_expansion(
                                            Policy::PoppedEntry { tyr::tests::built_state(start).pack().index() },
                                            start,
+                                           start_state,
                                            search_node,
                                            statistics,
                                            evaluate_unlocked,
@@ -1368,6 +1433,14 @@ TEST(TyrPlanningSearchEngineTest, LazyGbfsBestHCallbackReleasesTheWorkerLock)
 }
 
 TEST(TyrPlanningSearchEngineTest, DestinationLockStatisticsAreOptInAndAggregated) { const auto tasks = parse_tasks("parallel_search_simple.pddl"); }
+
+TEST(TyrPlanningSearchEngineTest, DerivedGoalsAreFound)
+{
+    const auto root = std::filesystem::path(ROOT_DIR) / "tests/support/data/planning/state";
+    const auto tasks = parse_tasks(root / "state_closure_domain.pddl", root / "state_closure_problem.pddl");
+    expect_derived_goal_is_found(tasks.ground);
+    expect_derived_goal_is_found(tasks.lifted);
+}
 
 TEST(TyrPlanningSearchEngineTest, TerminalRootsSkipHeuristicEvaluation)
 {
@@ -1428,14 +1501,13 @@ void expect_plan_replays(const SearchContext<Kind>& context, const tyr::planning
         if (!successor.has_value())
             FAIL() << "a plan's transition has no successor";
         repository.find(*successor);
-        context.axiom_evaluator->extend(*successor, repository);
-        ASSERT_TRUE(context.successor_generator->applicable(*successor, repository));
+        ASSERT_TRUE(context.successor_generator->applicable(*successor, repository, *context.axiom_evaluator));
         const auto reached = repository.insert(*successor);
         EXPECT_EQ(urd::built(urd::built(reached.node).state).index, tyr::tests::built_state(labeled_node.node()).pack().index());
         node = tyr::tests::packed<Kind>(labeled_node.node());
     }
     auto goal = tyr::planning::ConjunctiveGoalStrategy<Kind>(context.axiom_evaluator);
-    EXPECT_TRUE(goal.is_dynamic_goal_satisfied(tyr::tests::built_state(plan.start_node()), tyr::tests::built_state(plan.goal_node())));
+    EXPECT_TRUE(goal.is_dynamic_goal_satisfied(tyr::tests::extended_state(plan.start_node()), tyr::tests::extended_state(plan.goal_node())));
 }
 
 /// The best-first and breadth-first searches expand a temporal task's states in the deterministic environment: each finds
@@ -1673,11 +1745,11 @@ public:
     bool is_static_goal_satisfied(const tyr::planning::Task<Kind>& task) override
     { return tyr::planning::is_statically_applicable(task.task().goal(), task.static_state()); }
 
-    bool is_dynamic_goal_satisfied(const tyr::planning::StateBuilderView<Kind>&, const tyr::planning::StateBuilderView<Kind>& state) override
+    bool is_dynamic_goal_satisfied(const tyr::planning::ExtendedStateBuilderView<Kind>&, const tyr::planning::ExtendedStateBuilderView<Kind>& state) override
     {
         const auto& task = *state.context().task();
         return std::ranges::empty(state.timeline().open())
-               && tyr::planning::is_dynamically_applicable(task.task().goal(), tyr::planning::StateContext<Kind>(task, state));
+               && tyr::planning::is_dynamically_applicable(task.task().goal(), tyr::planning::ExtendedStateContext<Kind>(task, state));
     }
 };
 
@@ -1687,7 +1759,7 @@ TEST(TyrPlanningSearchEngineTest, TimedLiteralGoalsMustRemainTrue)
     const auto check = []<TaskKind Kind>(const tyr::planning::TaskPtr<Kind>& task, bool restored)
     {
         auto context = make_search_context(task);
-        const auto initial = context.repository->initial_node(*context.axiom_evaluator);
+        const auto initial = context.repository->initial_node();
         const auto starts = context.environment->successors(initial);
         const auto start = std::ranges::find_if(starts,
                                                 [](const auto& step)
@@ -1701,8 +1773,8 @@ TEST(TyrPlanningSearchEngineTest, TimedLiteralGoalsMustRemainTrue)
         const auto end = std::ranges::find_if(ends, [](const auto& step) { return std::ranges::empty(built_state(step.node()).timeline().open()); });
         ASSERT_NE(end, ends.end());
         ASSERT_EQ(end->node().total_time(), 1);
-        const auto seed = built_state(initial);
-        const auto early = built_state(end->node());
+        const auto seed = extended_state(initial);
+        const auto early = extended_state(end->node());
         auto current = CurrentGoalStrategy<Kind> {};
         auto goal = tyr::planning::ConjunctiveGoalStrategy<Kind>(context.axiom_evaluator);
         EXPECT_TRUE(current.is_dynamic_goal_satisfied(seed, early));
@@ -1785,7 +1857,7 @@ TEST(TyrPlanningSearchEngineTest, HappeningsComeNoLaterThanTheNextTimedLiteral)
     const auto check = []<TaskKind Kind>(const tyr::planning::TaskPtr<Kind>& task)
     {
         auto context = make_search_context(task);
-        const auto initial = context.repository->initial_node(*context.axiom_evaluator);
+        const auto initial = context.repository->initial_node();
         auto finished = OwnedNodeBuilderViewList<Kind> {};
         auto after_literal = OwnedNodeBuilderViewList<Kind> {};
         for (const auto& start : context.environment->successors(initial))

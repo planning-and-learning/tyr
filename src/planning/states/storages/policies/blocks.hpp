@@ -81,14 +81,6 @@ void assign_blocks(Bits& bits, std::span<const Block> blocks)
                       });
 }
 
-/// Appends the flips that turn the first `size` blocks of the bits `from` into those of `to`, both given by their words.
-inline void append_flips(std::span<const urd::word_t> from, std::span<const urd::word_t> to, std::size_t size, urd::Sequence<urd::block_flip>& flips)
-{
-    for (std::size_t i = 0; i < size; ++i)
-        if (const auto mask = block_of(from, i) ^ block_of(to, i); mask != 0)
-            flips.push_back(urd::block_flip { static_cast<std::uint32_t>(i), mask });
-}
-
 /// Whether a pool holds its rows whole, to read in place; one with structural sharing holds them as trees.
 template<typename Pool>
 concept HoldsWholeRows = requires(const Pool& pool, typename Pool::handle_type handle) { pool.at(handle); };
