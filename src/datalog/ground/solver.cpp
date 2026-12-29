@@ -8,30 +8,13 @@
 #include "tyr/datalog/cost_buckets.hpp"
 #include "tyr/datalog/ground/contexts/program.hpp"
 #include "tyr/datalog/ground/rule_instance.hpp"
+#include "tyr/datalog/policies/aggregation.hpp"
 #include "tyr/datalog/policies/annotation.hpp"
-#include "tyr/datalog/rule_evaluation.hpp"
 
-#include <concepts>
-#include <ranges>
-#include <utility>
+#include <boost/mp11.hpp>
 
 namespace tyr::datalog
 {
-
-namespace
-{
-/// The heads of a ground rule, of each mutable fact kind, as the keys of their rows, which key the predicate annotations.
-struct GroundRuleHeads
-{
-    formalism::RuleView<GroundTag> rule;
-
-    template<formalism::FactKind F>
-    [[nodiscard]] auto get(F /*kind*/) const noexcept
-    {
-        return rule.heads(F {}) | std::views::transform([](auto head) { return head.row().index(); });
-    }
-};
-}
 
 template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
 class SolverPolicy<GroundTag, AP, TP, CP>
@@ -41,32 +24,59 @@ public:
 
     bool next_stratum() noexcept { return scheduler().next_stratum(); }
 
-    /// Fires every ready rule, each once: its conditions are all committed, so it fires with their aggregated cost, its
-    /// support. Its heads go to the cost buckets; none is committed here, so no rule becomes ready while they fire.
+    /// Generates the updates of every ready rule, each once and with its final cost: its conditions are all committed.
+    /// No update is staged, as the lifted rules' are, which run in parallel. No head is committed here, so no rule becomes
+    /// ready meanwhile.
     void generate_updates(CostBuckets& cost_buckets, PendingPredicateAchieverFamily<GroundTag>& pending_achievers)
     {
         auto& ready = scheduler().ready();
         for (const auto rule : ready)  // in program order (Scheduler::ready)
-            fire(scheduler().rule(rule), cost_buckets, pending_achievers);
+            if (generate(rule, cost_buckets, pending_achievers))
+                ++scheduler().statistics().num_rules_fired;
         ready.clear();
     }
 
     Scheduler<GroundTag>& scheduler() noexcept { return m_ctx->out().scheduler(); }
 
 private:
-    void fire(formalism::RuleView<GroundTag> rule, CostBuckets& pending_heads, PendingPredicateAchieverFamily<GroundTag>& pending_achievers)
+    /// Offers the rule's heads its cost; a head it makes cheaper moves to the bucket of that cost. False where it does
+    /// nothing: no head gets cheaper, nor are achievers recorded.
+    bool generate(urd::index<formalism::Rule<GroundTag>> rule, CostBuckets& cost_buckets, PendingPredicateAchieverFamily<GroundTag>& pending_achievers)
     {
         auto& out = m_ctx->out();
-        auto updates = scheduler().buffers().template draw<PredicateHeadUpdateFamily<GroundTag>>();
-        auto annotations = scheduler().buffers().template draw<StagedPredicateAnnotation<GroundTag>>();
-        const auto fact_sets = FactSets { m_ctx->in().facts().fact_sets, out.facts().fact_sets };
-        auto input = make_rule_update_input(RuleInstance<GroundTag>(rule), fact_sets, out.annotations(), out.annotation_policy(), out.cost_policy());
-        const auto heads = GroundRuleHeads { rule };
-        const auto result = fire_propositional_update(heads, input, *updates, *annotations, scheduler().support(rule));
-        if (result.status == RuleUpdateStatus::Completed)
-            ++scheduler().statistics().num_rules_fired;
-
-        reduce_predicate_head_updates(*updates, out.annotation_policy(), fact_sets, *annotations, out.annotations(), pending_heads, pending_achievers);
+        const auto& effects = m_ctx->in().effects();
+        if constexpr (AP::stores_annotations)
+        {
+            const auto credit = out.cost_policy().cost(RuleInstance<GroundTag>(scheduler().rule(rule)));
+            const auto witness = WitnessAnnotation<GroundTag>(rule, scheduler().support(rule) + reduce_cost(effects.cost(rule), credit));
+            auto updated = AP::records_propositional_achievers;
+            boost::mp11::mp_for_each<MutableTags>(
+                [&]<typename F>(F)
+                {
+                    for (const auto head : effects.template heads<F>(rule))
+                    {
+                        if constexpr (AP::records_propositional_achievers)
+                            insert_pending_achiever(pending_achievers, PredicateAchiever<GroundTag, F> { head, witness });
+                        if (const auto update = out.annotation_policy().publish_annotation(head, witness, out.annotations()))
+                        {
+                            cost_buckets.update(*update, head);
+                            updated = true;
+                        }
+                    }
+                });
+            return updated;
+        }
+        else
+        {
+            boost::mp11::mp_for_each<MutableTags>(
+                [&]<typename F>(F kind)
+                {
+                    for (const auto head : effects.template heads<F>(rule))
+                        if (!contains(out.facts().fact_sets.get(kind), head))
+                            cost_buckets.insert(static_cast<Cost>(0), head);
+                });
+            return true;
+        }
     }
 
     ProgramExecutionContext<GroundTag, AP, TP, CP>* m_ctx;

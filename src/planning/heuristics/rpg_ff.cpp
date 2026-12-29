@@ -102,7 +102,7 @@ private:
         if (!markings[head.index().template get<formalism::Predicate<F>>().value].insert(head.index().template get<ygg::Row<formalism::Predicate<F>>>()).second)
             return false;
 
-        if (const auto* witness = this->witness_of(head))
+        if (const auto witness = this->witness_of(head))
             extract_relaxed_plan(*witness);
         return true;
     }

@@ -27,16 +27,12 @@ concept AnnotationStoragePolicyFor = requires(T& policy,
                                               WitnessAnnotation<Kind> predicate_witness,
                                               PredicateAnnotations<Kind>& annotations,
                                               PredicateAnnotations<Kind, true>& delta_annotations,
-                                              const PredicateAnnotations<Kind, true>& const_delta_annotations,
-                                              StagedPredicateAnnotation<Kind>& staged_annotation) {
+                                              const PredicateAnnotations<Kind, true>& const_delta_annotations) {
     { policy.record_achiever(head, std::move(predicate_witness)) } -> std::same_as<void>;
     { const_policy.publish_annotation(head, std::move(predicate_witness), annotations) } -> std::same_as<std::optional<CostUpdate>>;
     { const_policy.can_update(head, Cost {}, annotations, const_delta_annotations) } -> std::same_as<bool>;
     { const_policy.try_update_candidate(head, std::move(predicate_witness), delta_annotations) } -> std::same_as<bool>;
     { const_policy.commit_annotation(head, const_delta_annotations, annotations) } -> std::same_as<CostUpdate>;
-    { const_policy.can_update(head, Cost {}, annotations, staged_annotation) } -> std::same_as<bool>;
-    { const_policy.try_update_candidate(head, std::move(predicate_witness), staged_annotation) } -> std::same_as<bool>;
-    { const_policy.commit_annotation(head, staged_annotation, annotations) } -> std::same_as<CostUpdate>;
 };
 
 template<typename T, typename Kind, typename F>

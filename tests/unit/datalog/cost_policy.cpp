@@ -118,9 +118,9 @@ TEST(TyrDatalogCostPolicyTest, CostBucketsRecycleNodesAndRetainTables)
 
 TEST(TyrDatalogCostPolicyTest, AnnotationStoresCost)
 {
-    const auto annotation = tyr::datalog::Annotation<GroundTag>(tyr::datalog::BaseAnnotation(static_cast<tyr::datalog::Cost>(7.5)));
+    const auto annotation = tyr::datalog::Annotation<GroundTag>(static_cast<tyr::datalog::Cost>(7.5));
 
-    EXPECT_DOUBLE_EQ(tyr::datalog::cost(annotation), 7.5);
+    EXPECT_DOUBLE_EQ(annotation.cost(), 7.5);
 }
 
 TEST(TyrDatalogCostPolicyTest, RuleCostPolicyDefaultsToZero)

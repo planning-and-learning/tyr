@@ -14,7 +14,6 @@ namespace tyr::datalog
 void bind_module_definitions(nb::module_& m)
 {
     bind_fact_sets(m);
-    bind_annotations(m);
     bind_policies(m);
 
     nb::class_<ProgramStatistics>(m, "ProgramStatistics")

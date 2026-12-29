@@ -240,13 +240,16 @@ protected:
     [[nodiscard]] datalog::Cost predicate_cost(formalism::PredicateRowView<F> head) const noexcept
     {
         const auto* annotation = m_workspace.annotations.find(head.index());
-        return annotation ? datalog::cost(*annotation) : static_cast<datalog::Cost>(0);
+        return annotation ? annotation->cost() : static_cast<datalog::Cost>(0);
     }
 
-    /// The cheapest rule instance that derives the fact, which the evaluation reached; null for a fact of the state.
+    /// The cheapest rule instance that derives the fact, which the evaluation reached; none for a fact of the state.
     template<formalism::FactKind F>
-    [[nodiscard]] const datalog::WitnessAnnotation<Kind>* witness_of(formalism::PredicateRowView<F> fact) const
-    { return std::get_if<datalog::WitnessAnnotation<Kind>>(m_workspace.annotations.find(fact.index())); }
+    [[nodiscard]] std::optional<datalog::WitnessAnnotation<Kind>> witness_of(formalism::PredicateRowView<F> fact) const
+    {
+        const auto* annotation = m_workspace.annotations.find(fact.index());
+        return annotation ? annotation->witness() : std::nullopt;
+    }
 
     /// Calls back the facts of the goal (not the added ones, for_each_added_goal).
     template<typename Callback>
@@ -276,10 +279,10 @@ protected:
         const auto add = [&](const auto fact)
         {
             const auto* annotation = m_workspace.annotations.find(fact);
-            if (!annotation || datalog::cost(*annotation) == std::numeric_limits<datalog::Cost>::max())
+            if (!annotation || annotation->cost() == std::numeric_limits<datalog::Cost>::max())
                 reachable = false;
             else
-                total = aggregate(total, datalog::cost(*annotation));
+                total = aggregate(total, annotation->cost());
         };
         for_each_goal_fact([&](const auto fact) { add(fact.index()); });
         for (const auto fact : m_added_goals)

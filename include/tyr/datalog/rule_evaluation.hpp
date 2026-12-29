@@ -147,7 +147,7 @@ void reduce_predicate_head_updates(PredicateHeadUpdateFamily<Kind>& head_update_
                     const auto* delta_annotation = delta_annotations.find(head);
                     if (contains(fact_sets, head))
                     {
-                        assert((!delta_annotation || cost(*delta_annotation) >= annotations.fetch_cost(head)) && "A committed predicate label must be final.");
+                        assert((!delta_annotation || delta_annotation->cost() >= annotations.fetch_cost(head)) && "A committed predicate label must be final.");
                         continue;
                     }
 
@@ -254,13 +254,13 @@ evaluate_annotated_rule(RuleInstance<Kind>& instance, const AP&, const RuleEvalu
 
                 const auto binding = instance.resolve(literal.atom()).index();
                 const auto* annotation = input.predicate_annotations().find(binding);
-                if (!annotation || cost(*annotation) == std::numeric_limits<Cost>::max())
+                if (!annotation || annotation->cost() == std::numeric_limits<Cost>::max())
                 {
                     supported = false;
                     return;
                 }
 
-                state.support_cost = aggregate(state.support_cost, cost(*annotation));
+                state.support_cost = aggregate(state.support_cost, annotation->cost());
                 supported = can_continue(state.support_cost, state.raw_edge);
             }
         });
@@ -493,34 +493,6 @@ RuleUpdateResult insert_propositional_update(const Heads& heads,
                                                                       delta_annotations,
                                                                       min_support);
     return apply_propositional_candidate(heads, input, head_updates, delta_annotations, candidate, pruned);
-}
-
-/// Fires a rule instance whose conditions are all committed: its cost is `support`, the aggregate of their costs, plus
-/// its edge cost (less its credit), so its body is not read; pruned, as insert_propositional_update prunes, where it
-/// improves no head.
-template<TaskKind Kind, AnnotationPolicyConcept AP, RuleCostPolicyConcept CP, PredicateAnnotationStore DeltaAnnotations, PredicateHeads Heads>
-RuleUpdateResult fire_propositional_update(const Heads& heads,
-                                           RuleUpdateInput<Kind, AP, CP>& input,
-                                           PredicateHeadUpdateFamily<Kind>& head_updates,
-                                           DeltaAnnotations& delta_annotations,
-                                           Cost support)
-{
-    assert(!has_no_heads(heads));
-    if constexpr (!AP::stores_annotations)
-    {
-        return apply_propositional_candidate(heads, input, head_updates, delta_annotations, PredicateCandidate { 0, 0 }, false);
-    }
-    else
-    {
-        const auto edge = rule_evaluation_detail::edge_cost(input.rule_instance, input.evaluation.fact_sets());
-        auto pruned = false;
-        if constexpr (!AP::records_propositional_achievers && std::same_as<CP, RuleCostPolicy>)
-            pruned = support + edge >= best_head_cost(heads, input.evaluation, delta_annotations);
-        if (pruned)
-            return apply_propositional_candidate(heads, input, head_updates, delta_annotations, std::nullopt, true);
-        const auto cost = support + reduce_cost(edge, rule_evaluation_detail::rule_credit(*input.cost_policy, input.rule_instance));
-        return apply_propositional_candidate(heads, input, head_updates, delta_annotations, PredicateCandidate { cost, cost }, false);
-    }
 }
 
 }

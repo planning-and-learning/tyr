@@ -17,8 +17,10 @@
 #include "tyr/formalism/datalog/analysis/stratification.hpp"
 #include "tyr/formalism/repository.hpp"
 
+#include <span>
 #include <type_traits>
 #include <urd/repr/maps/unordered_flat_map.hpp>
+#include <urd/repr/sequences/jagged.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <utility>
@@ -51,12 +53,35 @@ public:
     { return precondition_to_rules.get(F {}).find(fact); }
 };
 
+/// What firing each rule does, by rule index: its heads of each mutable kind, as the keys of their annotations, and its cost.
+class GroundRuleEffects
+{
+private:
+    template<typename F>
+    using Heads = urd::Sequence<urd::Sequence<formalism::PredicateRowKey<F>>, urd::fixed_shape>;
+
+public:
+    /// The costs are those of the program's static function values, which `fact_sets` has.
+    GroundRuleEffects(formalism::ProgramView<GroundTag> program, const FactSets& fact_sets);
+
+    template<formalism::FactKind F>
+    [[nodiscard]] std::span<const formalism::PredicateRowKey<F>> heads(urd::index<formalism::Rule<GroundTag>> rule) const noexcept
+    { return m_heads.get(F {})[rule.value]; }
+
+    [[nodiscard]] Cost cost(urd::index<formalism::Rule<GroundTag>> rule) const noexcept { return m_costs[rule.value]; }
+
+private:
+    MutableFamily<Heads> m_heads;
+    urd::Sequence<Cost> m_costs;
+};
+
 template<>
 struct ConstProgramWorkspace<GroundTag>
 {
     formalism::ProgramView<GroundTag> program;
     ConstFactsWorkspace<GroundTag> facts;
     GroundRuleDependencies dependencies;
+    GroundRuleEffects effects;
     formalism::analysis::RuleStrata<GroundTag> strata;
 
     explicit ConstProgramWorkspace(formalism::ProgramView<GroundTag> program);

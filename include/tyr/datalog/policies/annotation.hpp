@@ -55,7 +55,7 @@ public:
 
     template<TaskKind Kind, formalism::FactKind F>
     void initialize_annotation(formalism::PredicateRowKey<F> head, PredicateAnnotations<Kind>& annotations) const
-    { annotations.insert_or_assign(head, BaseAnnotation(static_cast<Cost>(0))); }
+    { annotations.insert_or_assign(head, Annotation<Kind>()); }
 
     void clear_achievers() noexcept {}
 

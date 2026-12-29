@@ -4,11 +4,17 @@
 #include "tyr/datalog/ground/workspaces/program.hpp"
 
 #include "tyr/datalog/applicability.hpp"
+#include "tyr/datalog/ground/rule_instance.hpp"
+#include "tyr/datalog/rule_evaluation.hpp"
 #include "tyr/formalism/expression_properties.hpp"
 
+#include <algorithm>
+#include <cstddef>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace tyr::datalog
 {
@@ -39,6 +45,23 @@ void initialize_dependencies(formalism::ProgramView<GroundTag> program, GroundRu
 }
 }
 
+GroundRuleEffects::GroundRuleEffects(formalism::ProgramView<GroundTag> program, const FactSets& fact_sets) :
+    m_costs(formalism::rule_index_bound(program.rules()))
+{
+    m_heads.for_each_tag(
+        [&]<typename F>(F kind, auto& heads)
+        {
+            auto lengths = urd::Sequence<std::size_t>(m_costs.size());
+            for (const auto rule : program.rules())
+                lengths[rule.index().value] = rule.heads(kind).size();
+            heads = Heads<F>(urd::row_lengths(lengths));
+            for (const auto rule : program.rules())
+                std::ranges::transform(rule.heads(kind), heads[rule.index().value].begin(), [](const auto head) { return head.row().index(); });
+        });
+    for (const auto rule : program.rules())
+        m_costs[rule.index().value] = rule_evaluation_detail::edge_cost(RuleInstance<GroundTag>(rule), fact_sets);
+}
+
 ConstProgramWorkspace<GroundTag>::ConstProgramWorkspace(formalism::ProgramView<GroundTag> program_) :
     program(program_),
     facts(program.predicates(formalism::StaticTag {}),
@@ -47,6 +70,7 @@ ConstProgramWorkspace<GroundTag>::ConstProgramWorkspace(formalism::ProgramView<G
           program.fterm_values(formalism::StaticTag {}),
           program.context()),
     dependencies(program),
+    effects(program, FactSets { facts.fact_sets, MutableFactSets(program, program.context()) }),
     strata(formalism::analysis::compute_rule_stratification(program))
 {
     auto mutable_fact_sets = MutableFactSets(program, program.context());

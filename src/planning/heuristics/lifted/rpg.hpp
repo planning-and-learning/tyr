@@ -120,8 +120,7 @@ struct RPGPolicy<LiftedTag>
                                         {
                                             const auto fact = instance.resolve(workspace.workspace_repository->view(atom)).index();
                                             // A derived fact always has a witness.
-                                            const auto& projection = std::get<datalog::WitnessAnnotation<LiftedTag>>(*workspace.annotations.find(fact));
-                                            recover_split_binding(projection_binding, workspace, projection);
+                                            recover_split_binding(projection_binding, workspace, *workspace.annotations.find(fact)->witness());
                                         }
                                     });
     }

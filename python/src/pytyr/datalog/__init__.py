@@ -5,7 +5,6 @@
 # Import all classes for better IDE support
 
 from pytyr._pytyr.datalog import (
-    BaseAnnotation as BaseAnnotation,
     DerivedFactSets as DerivedFactSets,
     FluentFactSets as FluentFactSets,
     GroundQueueStatistics as GroundQueueStatistics,

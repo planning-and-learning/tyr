@@ -13,7 +13,6 @@
 #include <string>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
-#include <variant>
 #include <vector>
 
 namespace tyr::tests
@@ -443,7 +442,7 @@ TEST(TyrDatalogGroundQueueTest, GroundUsedCostOverrideDoesNotCreateEdgeCost)
     EXPECT_EQ(binding_views(ctx), binding_views({ a, b }));
     const auto* annotation = ctx.out().annotations().find(a.row().index());
     ASSERT_NE(annotation, nullptr);
-    EXPECT_EQ(datalog::cost(*annotation), 0);
+    EXPECT_EQ(annotation->cost(), 0);
 }
 
 TEST(TyrDatalogGroundQueueTest, GroundTerminationSkipsWorkWhenInitialFactsSatisfyGoal)
@@ -524,14 +523,14 @@ TEST(TyrDatalogGroundQueueTest, GroundTerminationCommitsLowestCostBucket)
     auto ctx = datalog::ProgramExecutionContext(workspace);
 
     ctx.initialize(fixture.initial_fluent_atoms);
-    ctx.out().annotations().insert_or_assign(expensive_source.row().index(), datalog::BaseAnnotation(static_cast<datalog::Cost>(2)));
+    ctx.out().annotations().insert_or_assign(expensive_source.row().index(), datalog::Annotation<GroundTag>(static_cast<datalog::Cost>(2)));
     tyr::datalog::compute_model(ctx);
 
     EXPECT_TRUE(tyr::datalog::contains(ctx.out().facts().fact_sets, goal_atom.row().index()));
     EXPECT_TRUE(tyr::datalog::contains(ctx.out().facts().fact_sets, peer_atom.row().index()));
     const auto* goal_annotation = ctx.out().annotations().find(goal_atom.row().index());
     ASSERT_NE(goal_annotation, nullptr);
-    EXPECT_EQ(datalog::cost(*goal_annotation), 0);
+    EXPECT_EQ(goal_annotation->cost(), 0);
     EXPECT_EQ(ctx.out().scheduler().statistics().num_rules_fired, 2);
 }
 
@@ -581,8 +580,8 @@ TEST(TyrDatalogGroundQueueTest, GroundRetainsFirstEqualCostWitness)
 
     const auto* annotation = ctx.out().annotations().find(goal.row().index());
     ASSERT_NE(annotation, nullptr);
-    const auto* witness = std::get_if<datalog::WitnessAnnotation<GroundTag>>(annotation);
-    ASSERT_NE(witness, nullptr);
+    const auto witness = annotation->witness();
+    ASSERT_TRUE(witness);
     EXPECT_EQ(witness->rule_key(), scheduled_first.index());
 }
 

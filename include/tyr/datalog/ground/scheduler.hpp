@@ -27,7 +27,6 @@
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
 #include <vector>
-#include <yggdrasil/core/buffers.hpp>
 #include <yggdrasil/core/config.hpp>
 #include <yggdrasil/core/family.hpp>
 
@@ -60,10 +59,6 @@ Cost support_start()
     else
         return static_cast<Cost>(0);
 }
-
-/// The buffers a ground scheduler's rule firing draws (ygg::Buffers): the head updates of a firing and their staged
-/// annotations.
-using GroundSchedulerBuffers = ygg::Buffers<PredicateHeadUpdateFamily<GroundTag>, StagedPredicateAnnotation<GroundTag>>;
 
 template<>
 class Scheduler<GroundTag>
@@ -159,7 +154,7 @@ public:
     [[nodiscard]] formalism::RuleView<GroundTag> rule(urd::index<formalism::Rule<GroundTag>> index) const noexcept { return m_rules[index.value]; }
 
     /// The cost a ready rule fires with: the aggregate of its conditions' costs.
-    [[nodiscard]] Cost support(formalism::RuleView<GroundTag> rule) const noexcept { return m_states[rule.index().value].support; }
+    [[nodiscard]] Cost support(urd::index<formalism::Rule<GroundTag>> rule) const noexcept { return m_states[rule.value].support; }
 
     template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
     void begin_stratum(ProgramExecutionContext<GroundTag, AP, TP, CP>& ctx);
@@ -179,8 +174,6 @@ public:
     GroundQueueStatistics& statistics() noexcept { return m_statistics; }
 
     [[nodiscard]] const GroundQueueStatistics& statistics() const noexcept { return m_statistics; }
-
-    GroundSchedulerBuffers& buffers() noexcept { return m_buffers; }
 
 private:
     template<formalism::FactKind F, AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
@@ -212,7 +205,6 @@ private:
     /// The rules whose conditions all hold and that have not fired yet.
     RuleIndices m_ready;
     GroundQueueStatistics m_statistics;
-    GroundSchedulerBuffers m_buffers;
 };
 
 }

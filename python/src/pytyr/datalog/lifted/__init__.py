@@ -5,6 +5,7 @@
 # Import all classes for better IDE support
 
 from pytyr._pytyr.datalog.lifted import (
+    Annotation as Annotation,
     ConstFactsWorkspace as ConstFactsWorkspace,
     ConstProgramWorkspace as ConstProgramWorkspace,
     FactsWorkspace as FactsWorkspace,

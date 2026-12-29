@@ -56,7 +56,7 @@ TEST(TyrDatalogLiftedBottomUpTest, PreparedContextMatchesOrdinaryContextAfterWor
     const auto expected_atoms = collect_atoms_by_predicate(workspace);
     const auto* expected_annotation = workspace.annotations.find(fixture.goal.index());
     ASSERT_NE(expected_annotation, nullptr);
-    const auto expected_cost = tyr::datalog::cost(*expected_annotation);
+    const auto expected_cost = expected_annotation->cost();
 
     const auto insert_inputs = [&]
     {
@@ -78,7 +78,7 @@ TEST(TyrDatalogLiftedBottomUpTest, PreparedContextMatchesOrdinaryContextAfterWor
         EXPECT_EQ(collect_atoms_by_predicate(workspace), expected_atoms);
         const auto* annotation = workspace.annotations.find(fixture.goal.index());
         ASSERT_NE(annotation, nullptr);
-        EXPECT_EQ(tyr::datalog::cost(*annotation), expected_cost);
+        EXPECT_EQ(annotation->cost(), expected_cost);
 
         // LM-cut also rebuilds a context with new facts without resetting its repository.
         workspace.facts.reset();
@@ -88,7 +88,7 @@ TEST(TyrDatalogLiftedBottomUpTest, PreparedContextMatchesOrdinaryContextAfterWor
         EXPECT_EQ(collect_atoms_by_predicate(workspace), expected_atoms);
         annotation = workspace.annotations.find(fixture.goal.index());
         ASSERT_NE(annotation, nullptr);
-        EXPECT_EQ(tyr::datalog::cost(*annotation), expected_cost);
+        EXPECT_EQ(annotation->cost(), expected_cost);
     }
 }
 

@@ -41,6 +41,8 @@ struct ProgramExecutionContext<GroundTag, AP, TP, CP>
 
         [[nodiscard]] const auto& dependencies() const noexcept { return m_cws->dependencies; }
 
+        [[nodiscard]] const auto& effects() const noexcept { return m_cws->effects; }
+
     private:
         const ConstProgramWorkspace<GroundTag>* m_cws;
     };

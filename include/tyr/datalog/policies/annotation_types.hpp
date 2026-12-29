@@ -40,7 +40,6 @@
 #include <urd/store.hpp>
 #include <urd/tags.hpp>
 #include <utility>
-#include <variant>
 #include <vector>
 #include <yggdrasil/core/closed_interval.hpp>
 #include <yggdrasil/core/config.hpp>
@@ -175,35 +174,26 @@ void publish_pending_achievers(PendingPredicateAchieverFamily<Kind>& pending_fam
         });
 }
 
-struct BaseAnnotation : urd::compared_by_identity<BaseAnnotation>
+/// The cost of a fact and, where a rule derives it, the rule instance that does at that cost; an initial fact has none.
+template<TaskKind Kind>
+struct Annotation : urd::compared_by_identity<Annotation<Kind>>
 {
-public:
-    BaseAnnotation() : m_cost(static_cast<Cost>(0)) {}
+    explicit Annotation(Cost cost_ = static_cast<Cost>(0)) : m_cost(cost_) {}
 
-    explicit BaseAnnotation(Cost cost) : m_cost(cost) {}
+    explicit Annotation(const WitnessAnnotation<Kind>& witness) : m_cost(witness.cost()), m_rule_key(witness.rule_key()) {}
 
     [[nodiscard]] auto cost() const noexcept { return m_cost; }
 
+    [[nodiscard]] std::optional<WitnessAnnotation<Kind>> witness() const
+    { return m_rule_key ? std::optional(WitnessAnnotation<Kind>(*m_rule_key, m_cost)) : std::nullopt; }
+
 private:
     Cost m_cost;
+    std::optional<RuleKey<Kind>> m_rule_key;
 
 public:
-    using identifying_members = urd::Members<&BaseAnnotation::m_cost>;
+    using identifying_members = urd::Members<&Annotation::m_cost, &Annotation::m_rule_key>;
 };
-
-template<TaskKind Kind>
-using Annotation = std::variant<BaseAnnotation, WitnessAnnotation<Kind>>;
-
-template<TaskKind Kind>
-Cost cost(const std::variant<BaseAnnotation, WitnessAnnotation<Kind>>& annotation) noexcept
-{
-    // get_if rather than std::visit, which throws for a valueless variant; annotations are never valueless.
-    if (const auto* base = std::get_if<BaseAnnotation>(&annotation))
-        return base->cost();
-    const auto* witness = std::get_if<WitnessAnnotation<Kind>>(&annotation);
-    URD_ASSUME(witness != nullptr);
-    return witness->cost();
-}
 
 struct CostUpdate
 {
@@ -342,7 +332,7 @@ public:
     template<formalism::FactKind F>
     [[nodiscard]] Cost fetch_cost(formalism::PredicateRowKey<F> key) const noexcept
     {
-        return m_annotations.get(F {}).read(key, [](const auto& annotation) { return cost(annotation); }, std::numeric_limits<Cost>::max());
+        return m_annotations.get(F {}).read(key, [](const auto& annotation) { return annotation.cost(); }, std::numeric_limits<Cost>::max());
     }
 
     template<formalism::FactKind F>
@@ -351,8 +341,8 @@ public:
         return m_annotations.get(F {}).update(key,
                                               [&](auto& incumbent, bool initialized)
                                               {
-                                                  const auto new_cost = cost(annotation);
-                                                  const auto old_cost = initialized ? std::optional<Cost>(cost(incumbent)) : std::nullopt;
+                                                  const auto new_cost = annotation.cost();
+                                                  const auto old_cost = initialized ? std::optional<Cost>(incumbent.cost()) : std::nullopt;
                                                   if (old_cost && *old_cost <= new_cost)
                                                       return std::optional<CostUpdate> {};
 
@@ -394,64 +384,12 @@ inline constexpr bool is_predicate_annotation_store_for_all = false;
 template<typename T, typename... Fs>
 inline constexpr bool is_predicate_annotation_store_for_all<T, boost::mp11::mp_list<Fs...>> = (PredicateAnnotationStoreFor<T, Fs> && ...);
 
-/// Stores of staged predicate annotations, for each mutable fact kind: PredicateAnnotations<LiftedTag, true> for the
-/// parallel lifted engine, StagedPredicateAnnotation<GroundTag> for the ground engine.
+/// Stores of staged predicate annotations, for each mutable fact kind: PredicateAnnotations<LiftedTag, true> of the
+/// parallel lifted engine.
 template<typename T>
 concept PredicateAnnotationStore = is_predicate_annotation_store_for_all<T, MutableTags> && requires(T& store) { store.clear(); };
 
-/// The predicate annotations staged by one ground rule firing; the ground engine fires one rule, i.e. its few heads, at a time.
-template<TaskKind Kind>
-class StagedPredicateAnnotation
-{
-public:
-    using Annotation = datalog::Annotation<Kind>;
-
-    void clear() noexcept { m_entries.clear(); }
-
-    template<formalism::FactKind F>
-    [[nodiscard]] Cost fetch_cost(formalism::PredicateRowKey<F> key) const noexcept
-    {
-        const auto* annotation = find(key);
-        return annotation ? cost(*annotation) : std::numeric_limits<Cost>::max();
-    }
-
-    template<formalism::FactKind F>
-    [[nodiscard]] const Annotation* find(formalism::PredicateRowKey<F> key) const noexcept
-    {
-        const auto& entries = m_entries.get(F {});
-        const auto it = std::find_if(entries.begin(), entries.end(), [&](const auto& entry) { return entry.first == key; });
-        return it != entries.end() ? &it->second : nullptr;
-    }
-
-    template<formalism::FactKind F>
-    std::optional<CostUpdate> insert_if_better(formalism::PredicateRowKey<F> key, Annotation annotation)
-    {
-        auto& entries = m_entries.get(F {});
-        const auto new_cost = cost(annotation);
-        const auto it = std::find_if(entries.begin(), entries.end(), [&](const auto& entry) { return entry.first == key; });
-        if (it == entries.end())
-        {
-            entries.emplace_back(key, annotation);
-            return std::optional<CostUpdate>(std::in_place, std::nullopt, new_cost);
-        }
-
-        const auto old_cost = cost(it->second);
-        if (old_cost <= new_cost)
-            return std::nullopt;
-
-        it->second = annotation;
-        return std::optional<CostUpdate>(std::in_place, old_cost, new_cost);
-    }
-
-private:
-    template<typename F>
-    using Entries = urd::Sequence<std::pair<formalism::PredicateRowKey<F>, Annotation>>;
-
-    MutableFamily<Entries> m_entries;
-};
-
 static_assert(PredicateAnnotationStore<PredicateAnnotations<LiftedTag, true>>);
-static_assert(PredicateAnnotationStore<StagedPredicateAnnotation<GroundTag>>);
 }
 
 #endif

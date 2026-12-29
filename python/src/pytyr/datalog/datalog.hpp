@@ -10,10 +10,10 @@
 #include <memory>
 #include <nanobind/make_iterator.h>
 #include <nanobind/stl/chrono.h>
+#include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/shared_ptr.h>
 #include <nanobind/stl/string.h>
-#include <nanobind/stl/variant.h>
 #include <nanobind/stl/vector.h>
 #include <ranges>
 #include <tyr/datalog/applicability.hpp>
@@ -95,16 +95,6 @@ void bind_task_facts(nb::module_& m)
     nb::class_<ConstFactsWorkspace<Kind>>(m, "ConstFactsWorkspace").def_ro("fact_sets", &ConstFactsWorkspace<Kind>::fact_sets);
 }
 
-/// The engine-independent annotation: a cost alone.
-inline void bind_annotations(nb::module_& m)
-{
-    using namespace nb::literals;
-
-    auto base_annotation_cls =
-        nb::class_<BaseAnnotation>(m, "BaseAnnotation").def(nb::init<>()).def(nb::init<Cost>(), "cost"_a).def("cost", &BaseAnnotation::cost);
-    urd::python::add_comparison(base_annotation_cls);
-}
-
 /// The witnesses name rule instances by RuleKey<Kind>: a ground rule's index, a lifted rule's (rule, binding) row.
 template<TaskKind Kind>
 void bind_task_annotations(nb::module_& m)
@@ -119,6 +109,13 @@ void bind_task_annotations(nb::module_& m)
                                       .def("rule_key", &WitnessAnnotationT::rule_key)
                                       .def("cost", &WitnessAnnotationT::cost);
     urd::python::add_comparison(witness_annotation_cls);
+
+    auto annotation_cls = nb::class_<Annotation<Kind>>(m, "Annotation")
+                              .def(nb::init<Cost>(), "cost"_a = static_cast<Cost>(0))
+                              .def(nb::init<const WitnessAnnotationT&>(), "witness"_a)
+                              .def("cost", &Annotation<Kind>::cost)
+                              .def("witness", &Annotation<Kind>::witness);
+    urd::python::add_comparison(annotation_cls);
 
     nb::class_<PredicateAnnotationStore>(m, "PredicateAnnotations")
         .def(nb::init<>())

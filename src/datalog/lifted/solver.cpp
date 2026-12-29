@@ -160,7 +160,7 @@ private:
                 for (const auto atom : rows(facts))
                     if (const auto* annotation = program_out.annotations().find(atom.index()))
                     {
-                        result = cost(*annotation);
+                        result = annotation->cost();
                         return;
                     }
             });
@@ -195,7 +195,7 @@ private:
                     if (contains(facts.get(kind), atom))
                         observe_goal_atom(i, static_cast<Cost>(0));
                     else if (const auto* annotation = program_out.annotations().find(atom))
-                        observe_goal_atom(i, cost(*annotation));
+                        observe_goal_atom(i, annotation->cost());
                 }
             });
     }
@@ -211,7 +211,7 @@ private:
                 for (const auto head : heads.get(kind))
                     if (const auto it = positions.find(head); it != positions.end())
                         if (const auto* annotation = ctx.out().program().delta_annotations().find(head))
-                            observe_goal_atom(it->second, cost(*annotation));
+                            observe_goal_atom(it->second, annotation->cost());
             });
     }
 
