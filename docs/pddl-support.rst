@@ -70,8 +70,8 @@ it by an equality. Values therefore never depend on a duration still open. Of th
 ``?duration`` elsewhere (the four that read it in effects fix it at the start).
 
 A ``when`` whose condition is at the start or over all and whose effect is at the end is enabled at the start where the
-start part holds (``Timeline.enabled``, part of the state), disabled when the over-all part fails while the action
-runs, and applied at the end where the end part holds.
+start part holds (``Timeline.enabled``, part of the state), disabled by the transition that leaves a state in which the
+over-all part fails while the action runs, and applied at the end where the end part holds.
 
 A state carries its temporal network, not fixed times; a plan gets a schedule (``Plan.times()``: each step's time;
 ``Plan.durations()``: each start's duration): its steps are replayed with each happening's network recorded into one

@@ -418,6 +418,7 @@ template void SuccessorGenerator<GroundTag>::generate_end_successor<Nondetermini
                                                                                          const StateRepository<GroundTag>& repository,
                                                                                          SuccessorBuilder<NondeterministicTag, GroundTag>& out);
 template void SuccessorGenerator<GroundTag>::generate_timed_literal_successor<NondeterministicTag>(const Source& node,
+                                                                                                   const State& state,
                                                                                                    const StateRepository<GroundTag>& repository,
                                                                                                    SuccessorBuilder<NondeterministicTag, GroundTag>& out);
 template void SuccessorGenerator<GroundTag>::generate_successor<ProbabilisticTag, formalism::ActionRowView>(const ApplicableActions<GroundTag>& actions,
@@ -435,6 +436,7 @@ template void SuccessorGenerator<GroundTag>::generate_end_successor<Probabilisti
                                                                                       const StateRepository<GroundTag>& repository,
                                                                                       SuccessorBuilder<ProbabilisticTag, GroundTag>& out);
 template void SuccessorGenerator<GroundTag>::generate_timed_literal_successor<ProbabilisticTag>(const Source& node,
+                                                                                                const State& state,
                                                                                                 const StateRepository<GroundTag>& repository,
                                                                                                 SuccessorBuilder<ProbabilisticTag, GroundTag>& out);
 template void SuccessorGenerator<GroundTag>::generate_successor<GeneralTag, formalism::ActionRowView>(const ApplicableActions<GroundTag>& actions,
@@ -451,6 +453,7 @@ template void SuccessorGenerator<GroundTag>::generate_end_successor<GeneralTag>(
                                                                                 const StateRepository<GroundTag>& repository,
                                                                                 SuccessorBuilder<GeneralTag, GroundTag>& out);
 template void SuccessorGenerator<GroundTag>::generate_timed_literal_successor<GeneralTag>(const Source& node,
+                                                                                          const State& state,
                                                                                           const StateRepository<GroundTag>& repository,
                                                                                           SuccessorBuilder<GeneralTag, GroundTag>& out);
 

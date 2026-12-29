@@ -267,6 +267,7 @@ bool write_end(const NodeBuilderView<Kind>& node,
 /// Writes into `out` the successor of `node` by the next timed initial literals in environment E; whether it can happen.
 template<EnvironmentTag E, TaskKind Kind, typename... Recorder>
 bool write_timed_literals(const NodeBuilderView<Kind>& node,
+                          const ExtendedStateBuilderView<Kind>& state,
                           SuccessorGenerator<Kind>& generator,
                           const StateRepository<Kind>& repository,
                           SuccessorBuilder<E, Kind>& out,
@@ -274,12 +275,12 @@ bool write_timed_literals(const NodeBuilderView<Kind>& node,
 {
     if constexpr (std::same_as<E, DeterministicTag>)
     {
-        return generator.generate_timed_literal_successor(node, repository, out, recorder...);
+        return generator.generate_timed_literal_successor(node, state, repository, out, recorder...);
     }
     else
     {
         static_assert(sizeof...(Recorder) == 0, "successor: only a deterministic successor is recorded.");
-        generator.template generate_timed_literal_successor<E>(node, repository, out);
+        generator.template generate_timed_literal_successor<E>(node, state, repository, out);
         return has_outcomes(out);
     }
 }
@@ -357,7 +358,7 @@ bool write(const Where& where,
                                 else if constexpr (std::same_as<T, EndTransition>)
                                     return write_end<E>(where.node(), where.state(), view.open(), generator, repository, out, recorder...);
                                 else if constexpr (std::same_as<T, TimedLiteralTransition>)
-                                    return write_timed_literals<E>(where.node(), generator, repository, out, recorder...);
+                                    return write_timed_literals<E>(where.node(), where.state(), generator, repository, out, recorder...);
                                 else
                                     return write_initial<E>(where.node(), generator, repository, out, recorder...);
                             });

@@ -77,11 +77,13 @@ One run of 8 s each.
 
 ## Open
 
-- [ ] Breadth-first search extends on generation only for a goal with derived atoms. Leaving it to the expansion costs up to a
-  layer of expansions: to be measured. IW and SIW have to keep it: they test a state for the goal before they prune it, and a
-  pruned state is never expanded.
-- [ ] A timed effect's over-all part reads no derived atom as true, as before: an effect that needs one is always disabled.
-  No domain of the benchmark set has a timed effect with an over-all part.
+- [x] Breadth-first search extends on generation only for a goal with derived atoms, and keeps doing so. Leaving it to the
+  expansion was measured (ground, instructions of the whole run, geometric means): philosophers 0.78x (4 tasks) and
+  optical-telegraphs 0.67x (1), but psr-middle 1.32x (14) and psr-large 1.42x (6), up to 2.4x, for the extra expansions in
+  the last layer. IW and SIW have to keep it: they test a state for the goal before they prune it, and a pruned state is
+  never expanded.
+- [x] A timed effect's over-all part reads derived atoms: it is checked in the state a transition leaves, which is extended,
+  instead of in the successor. A state may therefore hold an enabled effect whose over-all part fails in it, until it is left.
 - [ ] The lifted heuristics leave out derived atoms and negated conditions (no positive normal form): 0 in every state where
   the goal has only derived atoms.
 - [ ] runir evaluates features on derived atoms, also of program states it has stored: it has to extend those when it reads

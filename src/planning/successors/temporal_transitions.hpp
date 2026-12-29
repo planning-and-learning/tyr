@@ -155,9 +155,9 @@ public:
     /// Adds `happening` to `timeline`: false if the network becomes inconsistent (the happening cannot be scheduled).
     /// The total-time of `accumulators` (the successor's) becomes the latest earliest time of a happening so far (it is
     /// the parent's on entry), a strict one epsilon inside its bound (TemporalNetwork::earliest_time). The network is
-    /// stepped with its origin at time 0 and stored with it at its origin_time (the task has `timed_literals`). Once the open
-    /// actions are updated, `monitor(timeline)` disables the timed effects whose over-all part fails; then what the state no
-    /// longer reads goes.
+    /// stepped with its origin at time 0 and stored with it at its origin_time (the task has `timed_literals`). Before
+    /// the open actions are updated, `monitor(timeline)` disables the timed effects whose over-all part fails in the state left;
+    /// at the end, what the state no longer reads goes.
     /// `recording` (a ScheduleRecorder, or NoRecording) records the step's network before it is projected, the action it
     /// ends, and the projection. Its network and open actions are read through `symbols`, built from `rows` (a state
     /// repository's builder storage) and, projected, interned into `symbols`.
@@ -189,8 +189,8 @@ public:
         recording.record(TemporalNetworkBuilderView(&network, &symbols));
         if (const auto* end = std::get_if<End>(&kind))
             recording.end(urd::built(timeline.open[end->open]).start, now);
+        monitor(timeline);  // the state left, before a start opens its action
         record(timeline, rows, happening, kind, now);
-        monitor(timeline);  // timed effects' over-all timeline
         const auto read = TemporalNetworkBuilderView(&network, &symbols);
         accumulators.total_time = std::max(accumulators.total_time, read.makespan());
         project(timeline, read, recording);
@@ -278,7 +278,7 @@ private:
 
 /// The successor of the next timed initial literals (those of the earliest time not yet reached; none if all happened):
 /// one happening at their fixed time, its writes their FDR variables; failed where it does not fit the temporal network
-/// (an open over-all condition is the axiom step's to check; `monitor(state, timeline)` disables the timed effects whose
+/// (an open over-all condition is the axiom step's to check; `monitor(timeline)` disables the timed effects whose
 /// over-all part fails). The total-time the successor accumulates is the makespan. Written into `out`.
 template<TaskKind Kind, typename Workspace, typename Monitor, typename Recording, typename Out>
 void timed_literal_transition(Workspace& workspace,
@@ -323,16 +323,15 @@ void timed_literal_transition(Workspace& workspace,
                                      happening.clear();
                                      collect_timed_literals(timed_literal, happening.effects);
                                      auto accumulators = apply_fired_effects(state_context, happening.effects, state);
-                                     const auto scheduled = workspace.stepper.add(
-                                         urd::built(state.timeline),
-                                         repository.template get<StateSymbolRepository>(),
-                                         repository.builders(),
-                                         timed_literals,
-                                         happening,
-                                         temporal,
-                                         accumulators,
-                                         [&](TimelineBuilder& timeline) { return monitor(state, timeline); },
-                                         recording);
+                                     const auto scheduled = workspace.stepper.add(urd::built(state.timeline),
+                                                                                  repository.template get<StateSymbolRepository>(),
+                                                                                  repository.builders(),
+                                                                                  timed_literals,
+                                                                                  happening,
+                                                                                  temporal,
+                                                                                  accumulators,
+                                                                                  monitor,
+                                                                                  recording);
                                      return Applied { accumulators, scheduled };
                                  });
         });

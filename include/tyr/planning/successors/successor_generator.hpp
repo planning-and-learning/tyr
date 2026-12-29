@@ -190,10 +190,14 @@ public:
 
     /// The deterministic successor of the next timed initial literals (false once all happened, or if they cannot be
     /// scheduled).
-    bool generate_timed_literal_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out);
+    bool generate_timed_literal_successor(const Source& node,
+                                          const State& state,
+                                          const StateRepository<Kind>& repository,
+                                          SuccessorBuilder<DeterministicTag, Kind>& out);
 
     /// As generate_timed_literal_successor, recorded into `recorder`.
     bool generate_timed_literal_successor(const Source& node,
+                                          const State& state,
                                           const StateRepository<Kind>& repository,
                                           SuccessorBuilder<DeterministicTag, Kind>& out,
                                           ScheduleRecorder& recorder);
@@ -223,7 +227,7 @@ public:
     /// The successor of the next timed initial literals (no distributions once all happened, or if they cannot be
     /// scheduled).
     template<NatureEnvironment E>
-    void generate_timed_literal_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& out);
+    void generate_timed_literal_successor(const Source& node, const State& state, const StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& out);
 
     /// The successor of the task's initial outcomes from `node`, the initial node (PPDDL's probabilistic initial effects:
     /// an outcome per joint pick of the effects' outcomes, its probability their product). Not checked here that `node` is
@@ -280,6 +284,7 @@ private:
 
     template<typename Recording>
     bool write_timed_literal_successor(const Source& node,
+                                       const State& state,
                                        const StateRepository<Kind>& repository,
                                        SuccessorBuilder<DeterministicTag, Kind>& out,
                                        Recording& recording);

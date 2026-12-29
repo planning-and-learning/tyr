@@ -19,9 +19,9 @@ namespace urd
 {
 
 /// A timed conditional effect of an open durative action whose start part held when it started (and whose over-all part
-/// has held since): the effect by its position in the temporal part's timed effects, and the objects of its variables
-/// (after the action's). Its open action holds its key (open_action_data.hpp); its end applies it where its end part
-/// holds.
+/// has held in every state left since: in this one it may fail): the effect by its position in the temporal part's timed
+/// effects, and the objects of its variables (after the action's). Its open action holds its key (open_action_data.hpp); its
+/// end applies it where its over-all and its end part hold.
 template<>
 struct data<::tyr::planning::EnabledEffect> : urd::move_only
 {

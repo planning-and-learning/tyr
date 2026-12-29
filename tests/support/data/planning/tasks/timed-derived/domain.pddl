@@ -1,0 +1,17 @@
+; lit is power, as a derived atom: run and boot apply the effect that needs lit over all exactly where the one that needs power
+; over all applies. see-derived and see-plain are applicable once it did.
+(define (domain timed-derived)
+  (:requirements :strips :durative-actions :conditional-effects :derived-predicates :timed-initial-literals)
+  (:predicates (power) (lit) (derived-done) (plain-done) (derived-seen) (plain-seen))
+  (:derived (lit) (power))
+  (:durative-action run :parameters () :duration (= ?duration 4) :condition ()
+    :effect (and (when (over all (lit)) (at end (derived-done)))
+                 (when (over all (power)) (at end (plain-done)))))
+  (:durative-action boot :parameters () :duration (= ?duration 4) :condition ()
+    :effect (and (at start (power))
+                 (when (over all (lit)) (at end (derived-done)))
+                 (when (over all (power)) (at end (plain-done)))))
+  (:action cut :parameters () :precondition (power) :effect (not (power)))
+  (:action restore :parameters () :precondition () :effect (power))
+  (:action see-derived :parameters () :precondition (derived-done) :effect (derived-seen))
+  (:action see-plain :parameters () :precondition (plain-done) :effect (plain-seen)))

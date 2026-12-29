@@ -327,17 +327,14 @@ bool open_actions_can_end(Impl& impl, const ExtendedStateBuilderView<Kind>& stat
     return true;
 }
 
-/// Disables the timed effects of the successor `state` (whose timeline is `timeline`) whose over-all part fails in it
-/// (the stepper's monitor), in the monitor's own binding. Whether the open actions' over-all conditions hold is the axiom
-/// step's to say (applicable).
+/// Disables the timed effects of the open actions of `timeline` whose over-all part fails in `source`, the state a
+/// transition leaves (the stepper's monitor), in the monitor's own binding: every state an action is open in is left before
+/// the action ends. Whether the open actions' over-all conditions hold is the axiom step's to say (applicable).
 template<TaskKind Kind, typename Impl>
-void monitor_open_actions(Impl& impl, const StateRepository<Kind>& repository, const UnextendedStateBuilder<Kind>& state, TimelineBuilder& timeline)
+void monitor_open_actions(Impl& impl, const StateRepository<Kind>& repository, const ExtendedStateContext<Kind>& source, TimelineBuilder& timeline)
 {
     using Policy = TransitionPolicy<Kind, Impl>;
     const auto binder = Policy::monitor_binder(impl);
-    // ponytail: a timed effect's over-all part reads no derived atom as true here (the successor is extended only later).
-    const auto no_derived_atoms = ygg::formalism::checkout<AtomStorage<Kind>>(repository.builders());
-    const auto context = ExtendedStateContext<Kind>(StateContext<Kind>(repository, state), AtomStorageBuilderView<Kind>(no_derived_atoms.get(), &repository));
     for (auto& held : timeline.open)
     {
         auto& open = urd::built(held);
@@ -353,7 +350,7 @@ void monitor_open_actions(Impl& impl, const StateRepository<Kind>& repository, c
                                                   {
                                                       const auto& enabled = urd::built(held_enabled);
                                                       bind_enabled<Kind, Impl>(binder, row, enabled);
-                                                      return !holds(binder, timed_effects[enabled.effect.value].over_all_condition(), context);
+                                                      return !holds(binder, timed_effects[enabled.effect.value].over_all_condition(), source);
                                                   });
                                      });
     }
@@ -491,7 +488,7 @@ void apply_transition(Impl& impl,
                                              workspace.happening,
                                              temporal,
                                              accumulators,
-                                             [&](TimelineBuilder& timeline) { return monitor_open_actions<Kind>(impl, repository, state, timeline); },
+                                             [&](TimelineBuilder& timeline) { return monitor_open_actions<Kind>(impl, repository, context, timeline); },
                                              recording);
                                      return Applied { accumulators, scheduled };
                                  });
@@ -627,17 +624,24 @@ void action_transition(Impl& impl,
     apply_transition<Kind>(impl, binder, repository, context, label, set, firing, temporal, recording, out);
 }
 
-/// Calls `f` in each binding its start enabled the timed effect at `effect` of the open action at position `open` (its
-/// row `row`) in; the binder's binding the open action's after.
-template<TaskKind Kind, typename Impl, typename F>
-void for_each_enabled_binding(formalism::Binder<Kind> binder, formalism::ActionRowView row, const OpenActionChildView& open, std::uint32_t effect, F f)
+/// Calls `f(position)` for each timed effect the start of the open action `open` (its row `row`, its durative action
+/// `part`) enabled and whose over-all part holds in `state`, the state its end leaves, in the effect's binding; the
+/// binder's binding the open action's after.
+template<TaskKind Kind, typename Impl, EnvironmentTag E, typename F>
+void for_each_enabled_effect(formalism::Binder<Kind> binder,
+                             formalism::ActionRowView row,
+                             formalism::DurativeActionView<Kind, E> part,
+                             const OpenActionChildView& open,
+                             const ExtendedStateContext<Kind>& state,
+                             F f)
 {
+    const auto timed_effects = part.timed_effects();
     for (const auto enabled : open.enabled())
-        if (enabled.effect().value == effect)
-        {
-            bind_enabled<Kind, Impl>(binder, row, enabled);
-            f();
-        }
+    {
+        bind_enabled<Kind, Impl>(binder, row, enabled);
+        if (holds(binder, timed_effects[enabled.effect().value].over_all_condition(), state))
+            f(enabled.effect().value);
+    }
     TransitionPolicy<Kind, Impl>::bind(binder, row);
 }
 
@@ -650,7 +654,8 @@ void read_end(Impl& impl,
               formalism::ActionVariantView<Kind> action,
               formalism::ActionRowView row,
               formalism::DurativeActionView<Kind, E> part,
-              const OpenActionChildView& open)
+              const OpenActionChildView& open,
+              const ExtendedStateContext<Kind>& state)
 {
     auto& happening = impl.evaluator.transitions.happening;
     auto& reads = happening.reads;
@@ -661,13 +666,17 @@ void read_end(Impl& impl,
     add_reads(part.over_all(), binder, happening.over_all);
     read_effects<Kind>(impl, binder, action, TransitionPolicy<Kind, Impl>::end_node(impl, action, part));
     const auto timed_effects = part.timed_effects();
-    for (const auto enabled : open.enabled())
-    {
-        bind_enabled<Kind, Impl>(binder, row, enabled);
-        const auto timed = timed_effects[enabled.effect().value];
-        add_reads(timed.effect().condition(), binder, reads);
-        add_reads(timed.over_all_condition(), binder, happening.over_all);
-    }
+    for_each_enabled_effect<Kind, Impl>(binder,
+                                        row,
+                                        part,
+                                        open,
+                                        state,
+                                        [&](auto position)
+                                        {
+                                            const auto timed = timed_effects[position];
+                                            add_reads(timed.effect().condition(), binder, reads);
+                                            add_reads(timed.over_all_condition(), binder, happening.over_all);
+                                        });
     // ponytail: numeric and derived over-all conditions stay point reads at the end (epsilon after their writers and
     // before their later ones); only FDR variables read over all are open at the end.
     reads.terms.insert(happening.over_all.terms.begin(), happening.over_all.terms.end());
@@ -720,14 +729,23 @@ void end_open_action(Impl& impl,
         };
         const auto timed = std::ranges::find(timed_effects, effect, [](auto each) { return each.effect(); });
         if (timed != timed_effects.end())
-            for_each_enabled_binding<Kind, Impl>(binder, row, open_action, static_cast<std::uint32_t>(timed - timed_effects.begin()), fire);
+            for_each_enabled_effect<Kind, Impl>(binder,
+                                                row,
+                                                part,
+                                                open_action,
+                                                state,
+                                                [&](auto position)
+                                                {
+                                                    if (timed_effects.begin() + position == timed)
+                                                        fire();
+                                                });
         else
             Policy::for_each_static_binding(impl, binder, effect_action, node, fire);
     };
 
     const auto& end_node = Policy::end_node(impl, action, part);
     workspace.happening.clear();
-    read_end<Kind>(impl, binder, action, row, part, open_action);
+    read_end<Kind>(impl, binder, action, row, part, open_action, state);
     const auto set = outcome_set<Kind>(impl, binder, action, end_node, firing);
     workspace.transition_parts.clear();
     workspace.transition_parts.push_back(BoundEffects<Kind> { action, node_effects(end_node), objects });
