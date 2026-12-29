@@ -187,14 +187,6 @@ struct GroundQueueFixture
     }
 };
 
-urd::Sequence<urd::index<tyr::formalism::Rule<GroundTag>>> rule_indices(const urd::Sequence<tyr::formalism::RuleView<GroundTag>>& rules)
-{
-    auto indices = urd::Sequence<urd::index<tyr::formalism::Rule<GroundTag>>> {};
-    for (const auto rule : rules)
-        indices.push_back(rule.index());
-    return indices;
-}
-
 struct SolvedGroundQueue
 {
     PredicateRowViews fluent_bindings;
@@ -335,8 +327,8 @@ TEST(TyrDatalogGroundQueueTest, PositiveFluentPreconditionIndexMapsFactToWaiting
 
     ASSERT_NE(a_rules, nullptr);
     ASSERT_NE(d_rules, nullptr);
-    EXPECT_EQ(rule_indices(*a_rules), (urd::Sequence<urd::index<tyr::formalism::Rule<GroundTag>>>({ fixture.ground_rules[0], fixture.ground_rules[1] })));
-    EXPECT_EQ(rule_indices(*d_rules), (urd::Sequence<urd::index<tyr::formalism::Rule<GroundTag>>>({ fixture.ground_rules[2] })));
+    EXPECT_EQ(*a_rules, (urd::Sequence<urd::index<tyr::formalism::Rule<GroundTag>>>({ fixture.ground_rules[0], fixture.ground_rules[1] })));
+    EXPECT_EQ(*d_rules, (urd::Sequence<urd::index<tyr::formalism::Rule<GroundTag>>>({ fixture.ground_rules[2] })));
 }
 
 TEST(TyrDatalogGroundQueueTest, InitialFluentFactsSatisfyDynamicUnsatisfiedCounts)
@@ -355,7 +347,7 @@ TEST(TyrDatalogGroundQueueTest, InitialFluentFactsSatisfyDynamicUnsatisfiedCount
     const auto* a_rules = dependencies.find(a.row().index());
 
     ASSERT_NE(a_rules, nullptr);
-    EXPECT_EQ(rule_indices(*a_rules), (urd::Sequence<urd::index<tyr::formalism::Rule<GroundTag>>>({ fixture.ground_rules[0] })));
+    EXPECT_EQ(*a_rules, (urd::Sequence<urd::index<tyr::formalism::Rule<GroundTag>>>({ fixture.ground_rules[0] })));
 
     ctx.initialize(fixture.initial_fluent_atoms);
     EXPECT_EQ(ctx.out().scheduler().states()[fixture.ground_rules[0].value].unsatisfied_count, 0);

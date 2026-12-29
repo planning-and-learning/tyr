@@ -17,11 +17,9 @@
 namespace tyr::datalog
 {
 template<AnnotationPolicyConcept<GroundTag> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<GroundTag> CP>
-void Scheduler<GroundTag>::update_numeric_constraint_satisfaction(formalism::RuleView<GroundTag> rule, ProgramExecutionContext<GroundTag, AP, TP, CP>& ctx)
+void Scheduler<GroundTag>::update_numeric_constraint_satisfaction(NumericRule& numeric_rule, ProgramExecutionContext<GroundTag, AP, TP, CP>& ctx)
 {
-    const auto rule_index = rule.index();
-    auto& states = m_states;
-    auto& satisfied = states[rule_index.value].numeric_constraint_satisfied;
+    auto& [rule, satisfied] = numeric_rule;
     const auto numeric_constraints = rule.body().numeric_constraints();
 
     const auto fact_sets = FactSets { ctx.in().facts().fact_sets, ctx.out().facts().fact_sets };
@@ -31,7 +29,7 @@ void Scheduler<GroundTag>::update_numeric_constraint_satisfaction(formalism::Rul
             continue;
 
         satisfied.insert(i);
-        auto& unsatisfied_count = states[rule_index.value].unsatisfied_count;
+        auto& unsatisfied_count = m_states[rule.index().value].unsatisfied_count;
         assert(unsatisfied_count > 0);
         if (--unsatisfied_count == 0)
             m_ready.insert(rule.index());
@@ -49,15 +47,15 @@ void Scheduler<GroundTag>::notify_predicate_generated_for(formalism::PredicateRo
     const auto cost = ctx.out().annotations().fetch_cost(fact);
     const auto aggregate = support_aggregation<AP>();
     for (const auto dependent_rule : *dependent_rules)
-        if (m_states[dependent_rule.index().value].unsatisfied_count != 0)
+        if (m_states[dependent_rule.value].unsatisfied_count != 0)
             satisfy(dependent_rule, cost, aggregate);
 }
 
 template<AnnotationPolicyConcept<GroundTag> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<GroundTag> CP>
 void Scheduler<GroundTag>::begin_stratum(ProgramExecutionContext<GroundTag, AP, TP, CP>& ctx)
 {
-    for (const auto rule : m_numeric_rules)
-        update_numeric_constraint_satisfaction(rule, ctx);
+    for (auto& numeric_rule : m_numeric_rules)
+        update_numeric_constraint_satisfaction(numeric_rule, ctx);
 
     // A negative literal holds of no cost: it takes nothing into the support.
     const auto fact_sets = FactSets { ctx.in().facts().fact_sets, ctx.out().facts().fact_sets };
@@ -68,7 +66,7 @@ void Scheduler<GroundTag>::begin_stratum(ProgramExecutionContext<GroundTag, AP, 
             {
                 for (const auto literal : rule.body().literals(F {}))
                     if (!literal.polarity() && is_applicable(literal, fact_sets))
-                        satisfy(rule, support_start<AP>(), aggregate);
+                        satisfy(rule.index(), support_start<AP>(), aggregate);
             });
 }
 

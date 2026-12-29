@@ -33,7 +33,7 @@ namespace tyr::datalog
 struct GroundRuleDependencies
 {
 private:
-    using Rules = urd::Sequence<formalism::RuleView<GroundTag>>;
+    using Rules = urd::Sequence<urd::index<formalism::Rule<GroundTag>>>;
 
     template<typename F>
     using PreconditionToRules = DenseRelationMap<formalism::PredicateTag, F, Rules>;

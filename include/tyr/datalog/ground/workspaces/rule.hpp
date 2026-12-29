@@ -8,9 +8,7 @@
 
 #include <urd/kinds.hpp>
 #include <urd/repr/sequences/sequence.hpp>
-#include <urd/repr/values/dense_set.hpp>
 #include <urd/store.hpp>
-#include <urd/tags.hpp>
 #include <yggdrasil/core/config.hpp>
 
 namespace tyr::datalog
@@ -22,8 +20,6 @@ struct RuleState
     /// The aggregate (max, sum) of the costs of its fluent conditions committed so far: when the last one is, the cost
     /// the rule fires with, without reading its body.
     Cost support = 0;
-    /// The positions of the rule's numeric constraints that hold.
-    urd::Set<ygg::uint_t, urd::dense> numeric_constraint_satisfied;
 };
 
 /// The states of the ground rules of relation kind R, by rule index (an ygg::Family member).

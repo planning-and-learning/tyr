@@ -39,7 +39,7 @@ void initialize_dependencies(formalism::ProgramView<GroundTag> program, GroundRu
             {
                 for (const auto literal : body.literals(kind))
                     if (literal.polarity())
-                        waiting_rules.update(literal.atom().row().index(), [&](auto& rules, bool) { rules.push_back(rule); });
+                        waiting_rules.update(literal.atom().row().index(), [&](auto& rules, bool) { rules.push_back(rule.index()); });
             });
     }
 }
