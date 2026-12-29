@@ -254,6 +254,7 @@
 #include "tyr/planning/environments/successors/environment.hpp"
 #include "tyr/planning/environments/successors/successor_concepts.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
+#include "tyr/planning/heuristics/action_cost_policy.hpp"
 #include "tyr/planning/heuristics/blind.hpp"
 #include "tyr/planning/heuristics/goal_count.hpp"
 #include "tyr/planning/heuristics/heuristic.hpp"

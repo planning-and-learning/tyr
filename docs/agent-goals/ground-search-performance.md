@@ -60,4 +60,12 @@ Deferring them was tried and removed as less robust. Open: what building one cos
 
 ## 3. Extracting the relaxed plan
 
-Half of the time in visitall. Not looked into yet.
+Half of the time in visitall, whose relaxed plans are long (1023 and 3135 actions in the start states measured, against
+68-188 in parking, transport and elevators).
+
+- [x] **From a rule to its actions' rows**, 37% of the extraction: a hash lookup, the actions, then each action's row.
+  - Done: a ground program maps each rule to the rows of its actions, by rule index.
+  - Result, expanded states per second: visitall-sat14 752 to 967, visitall-sat11 2459 to 3135. Ground LM-cut, which reads
+    the same mapping: about 10% fewer instructions per state over 11 tasks; lifted is unchanged.
+- [ ] Left in visitall-sat14, as a share of the extraction: finding the preconditions (34%), reading an action's cost (26%),
+  adding the action to the plan's set (26%).

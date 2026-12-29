@@ -1,0 +1,707 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
+#ifndef TYR_SRC_DATALOG_LIFTED_SOLVER_IMPL_HPP_
+#define TYR_SRC_DATALOG_LIFTED_SOLVER_IMPL_HPP_
+
+#include "../solver_impl.hpp"
+#include "tyr/datalog/applicability.hpp"
+#include "tyr/datalog/applicability_lifted.hpp"
+#include "tyr/datalog/declarations.hpp"
+#include "tyr/datalog/fact_sets.hpp"
+#include "tyr/datalog/lifted/contexts/program.hpp"
+#include "tyr/datalog/lifted/contexts/stratum.hpp"
+#include "tyr/datalog/lifted/kckp/assignment_sets.hpp"
+#include "tyr/datalog/lifted/kckp/consistency_graph.hpp"
+#include "tyr/datalog/lifted/kckp/contexts/rule.hpp"
+#include "tyr/datalog/lifted/kckp/workspaces/rule.hpp"
+#include "tyr/datalog/lifted/rule_evaluation.hpp"
+#include "tyr/datalog/lifted/rule_instance.hpp"
+#include "tyr/datalog/lifted/scheduler.hpp"
+#include "tyr/datalog/lifted/workspaces/facts.hpp"
+#include "tyr/datalog/lifted/workspaces/program.hpp"
+#include "tyr/datalog/policies/aggregation.hpp"
+#include "tyr/datalog/policies/annotation.hpp"
+#include "tyr/datalog/policies/termination.hpp"
+#include "tyr/declarations.hpp"
+#include "tyr/formalism/atom_view.hpp"
+#include "tyr/formalism/binary_operator_view.hpp"
+#include "tyr/formalism/conjunctive_condition_view.hpp"
+#include "tyr/formalism/datalog/declarations.hpp"
+#include "tyr/formalism/datalog/grounder.hpp"
+#include "tyr/formalism/datalog/program_view.hpp"
+#include "tyr/formalism/datalog/rule_body_view.hpp"
+#include "tyr/formalism/datalog/rule_view.hpp"
+#include "tyr/formalism/declarations.hpp"
+#include "tyr/formalism/function_term_value_view.hpp"
+#include "tyr/formalism/function_term_view.hpp"
+#include "tyr/formalism/function_view.hpp"
+#include "tyr/formalism/literal_view.hpp"
+#include "tyr/formalism/multi_operator_view.hpp"
+#include "tyr/formalism/numeric_effect_view.hpp"
+#include "tyr/formalism/object_view.hpp"
+#include "tyr/formalism/parameter_position.hpp"
+#include "tyr/formalism/predicate_view.hpp"
+#include "tyr/formalism/repository.hpp"
+#include "tyr/formalism/unary_operator_view.hpp"
+#include "tyr/formalism/variable_view.hpp"
+
+#include <algorithm>
+#include <assert.h>
+#include <boost/mp11.hpp>
+#include <concepts>
+#include <optional>
+#include <span>
+#include <urd/elements/flat_containers.hpp>
+#include <urd/repr/maps/std_map.hpp>
+#include <urd/repr/maps/unordered_flat_map.hpp>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/repr/values/dense_set.hpp>
+#include <urd/repr/values/std_set.hpp>
+#include <urd/repr/values/unordered_flat_set.hpp>
+#include <urd/store.hpp>
+#include <utility>
+#include <vector>
+#include <vefr/kckp/delta_kckp.hpp>
+#include <yggdrasil/core/chrono.hpp>
+#include <yggdrasil/core/config.hpp>
+#include <yggdrasil/formalism/row_view.hpp>
+
+namespace tyr::datalog
+{
+
+template<AnnotationPolicyConcept<LiftedTag> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<LiftedTag> CP>
+class SolverPolicy<LiftedTag, AP, TP, CP>
+{
+public:
+    explicit SolverPolicy(ProgramExecutionContext<LiftedTag, AP, TP, CP>& ctx) : m_ctx(&ctx), m_program_stopwatch(ctx.out().statistics().total_time)
+    {
+        ++ctx.out().statistics().num_executions;
+        initialize_goal_cutoff();
+    }
+
+    bool next_stratum()
+    {
+        auto& schedulers = m_ctx->out().schedulers();
+        if (m_next_stratum == schedulers.size())
+            return false;
+        m_stratum.emplace(schedulers[m_next_stratum++], *m_ctx);
+        return true;
+    }
+
+    void generate_updates(CostBuckets& cost_buckets, PendingPredicateAchieverFamily<LiftedTag>& pending_achievers)
+    {
+        auto& ctx = stratum();
+        begin_iteration(ctx);
+        run_active_rules(ctx);
+        // The rules consumed the facts committed since they last ran; the commit phase collects the next ones.
+        clear(ctx.out().program().facts().delta_fact_sets);
+        reduce_worker_results(ctx, cost_buckets, pending_achievers);
+    }
+
+    Scheduler<LiftedTag>& scheduler() { return stratum().out().scheduler(); }
+
+private:
+    /// Whether no binding can update a committed fact: otherwise it still receives achievers.
+    static constexpr bool committed_heads_are_final = !AP::records_propositional_achievers;
+
+    /// The goal atoms of kind F, by their position among all goal atoms.
+    template<typename F>
+    using GoalPositions = urd::Map<formalism::PredicateRowKey<F>, size_t>;
+
+    /// Enables the goal cutoff where stopping an iteration early keeps every witness: positive fluent goals without numeric
+    /// constraints, propositional rules only, one stratum, and annotations without achievers.
+    void initialize_goal_cutoff()
+    {
+        if constexpr (AP::stores_annotations && !AP::records_propositional_achievers && std::same_as<CP, RuleCostPolicy>)
+        {
+            const auto goal = m_ctx->out().tp().goal();
+            if (!goal || !goal->numeric_constraints().empty() || m_ctx->out().schedulers().size() != 1)
+                return;
+            const auto fact_sets = FactSets { m_ctx->in().facts().fact_sets, m_ctx->out().facts().fact_sets };
+            if (!is_applicable(goal->literals(formalism::StaticTag {}), fact_sets))
+                return;
+
+            auto min_edge_cost = std::numeric_limits<Cost>::max();
+            for (const auto& rule : m_ctx->in().engine().rules)
+                if (rule)
+                    min_edge_cost = std::min(min_edge_cost, Cost(rule->rule().cost().constant()));
+
+            m_goal_positions.clear();
+            m_num_goal_atoms = 0;
+            m_goal_positions.for_each_tag(
+                [&](auto kind, auto& positions)
+                {
+                    for (const auto literal : goal->literals(kind))
+                        if (positions.emplace(literal.atom().row().index(), m_num_goal_atoms).second)
+                            ++m_num_goal_atoms;
+                });
+            // The added goals too: the cutoff stops once all of them are final.
+            for (const auto fact : m_ctx->out().tp().added_goals())
+                if (m_goal_positions.get(formalism::FluentTag {}).emplace(fact, m_num_goal_atoms).second)
+                    ++m_num_goal_atoms;
+            m_goal_final.clear();
+            m_min_edge_cost = min_edge_cost == std::numeric_limits<Cost>::max() ? static_cast<Cost>(0) : min_edge_cost;
+            m_goal_cutoff_enabled = m_num_goal_atoms != 0;
+        }
+    }
+
+    /// The committed cost of the delta: later candidates contain an atom committed from now on, and buckets commit in
+    /// nondecreasing cost order. 0, a valid lower bound, if the delta has no predicate atom.
+    Cost delta_cost(StratumExecutionContext<AP, TP, CP>& ctx) const
+    {
+        const auto& program_out = ctx.out().program();
+        auto result = std::optional<Cost> {};
+        program_out.facts().delta_fact_sets.for_each(
+            [&](const auto& facts)
+            {
+                if (result)
+                    return;
+                for (const auto atom : rows(facts))
+                    if (const auto* annotation = program_out.annotations().find(atom.index()))
+                    {
+                        result = annotation->cost();
+                        return;
+                    }
+            });
+        return result.value_or(static_cast<Cost>(0));
+    }
+
+    /// Marks the goal atom at position i final if its tentative cost cannot decrease any more.
+    void observe_goal_atom(size_t i, Cost tentative_cost)
+    {
+        if (m_goal_final.contains(i) || tentative_cost > m_delta_cost + m_min_edge_cost)
+            return;
+        m_goal_final.insert(i);
+        if (m_goal_final.size() == m_num_goal_atoms)
+            m_goal_cutoff_stopped = true;
+    }
+
+    void begin_iteration(StratumExecutionContext<AP, TP, CP>& ctx)
+    {
+        m_goal_cutoff_stopped = false;
+        if (!m_goal_cutoff_enabled)
+            return;
+
+        m_delta_cost = delta_cost(ctx);
+        m_goal_final.clear();
+        const auto& program_out = ctx.out().program();
+        const auto facts = FactSets { m_ctx->in().facts().fact_sets, program_out.facts().fact_sets };
+        m_goal_positions.for_each_tag(
+            [&](auto kind, const auto& positions)
+            {
+                for (const auto& [atom, i] : positions)
+                {
+                    if (contains(facts.get(kind), atom))
+                        observe_goal_atom(i, static_cast<Cost>(0));
+                    else if (const auto* annotation = program_out.annotations().find(atom))
+                        observe_goal_atom(i, annotation->cost());
+                }
+            });
+    }
+
+    /// Observes the tentative costs of the goal atoms among the heads of a processed binding.
+    void observe_goal_heads(StratumExecutionContext<AP, TP, CP>& ctx, const MutableFamily<HeadBindings>& heads)
+    {
+        if (!m_goal_cutoff_enabled || m_goal_cutoff_stopped)
+            return;
+        m_goal_positions.for_each_tag(
+            [&](auto kind, const auto& positions)
+            {
+                for (const auto head : heads.get(kind))
+                    if (const auto it = positions.find(head); it != positions.end())
+                        if (const auto* annotation = ctx.out().program().delta_annotations().find(head))
+                            observe_goal_atom(it->second, annotation->cost());
+            });
+    }
+
+    [[nodiscard]] bool goal_cutoff_stopped() const noexcept { return m_goal_cutoff_stopped; }
+
+    static void create_nullary_binding(urd::Sequence<urd::index<formalism::Object>, urd::flat>& binding) { binding.clear(); }
+
+    static void create_general_binding(std::span<const urd::data<vefr::kckp::Vertex>> clique,
+                                       const StaticConsistencyGraph& consistency_graph,
+                                       urd::Sequence<urd::index<formalism::Object>, urd::flat>& binding)
+    {
+        const auto k = clique.size();
+        const auto& graph = consistency_graph.graph();
+
+        binding.resize(k);
+
+        for (ygg::uint_t p = 0; p < k; ++p)
+        {
+            assert(graph.part_of(clique[p]) == p);
+            binding[p] = urd::index<formalism::Object>(graph.label(clique[p]));
+        }
+    }
+
+    void insert_nullary_update(RuleUpdateInput<AP, CP>& input, RuleWorkerExecutionContext<AP, TP, CP>& ctx)
+    {
+        auto& out = ctx.out();
+        auto& heads = out.head_bindings();
+        heads.clear();
+        heads.for_each_tag(
+            [&](auto kind, auto& kind_heads)
+            {
+                for (const auto head_atom : ctx.in().cws_rule().rule().heads(kind))
+                    kind_heads.push_back(formalism::ground_row(head_atom, out.ground_context()).first);
+            });
+        insert_propositional_update(std::as_const(heads), input, out.head_updates(), out.delta_annotations());
+    }
+
+    static RuleUpdateInput<AP, CP> make_input(RuleWorkerExecutionContext<AP, TP, CP>& wrctx)
+    {
+        auto& in = wrctx.in();
+        return make_rule_update_input(RuleInstance<LiftedTag> { in.cws_rule().rule(), wrctx.out().ground_context() },
+                                      in.fact_sets(),
+                                      in.annotations(),
+                                      in.annotation_policy(),
+                                      in.cost_policy());
+    }
+
+    void generate_nullary_case(RuleExecutionContext<AP, TP, CP>& rctx)
+    {
+        auto wrctx = rctx.rule_worker_execution_context();
+
+        auto& in = wrctx.in();
+        auto& out = wrctx.out();
+        auto input = make_input(wrctx);
+        ++out.statistics().num_executions;
+        ++out.statistics().num_generated_rules;
+
+        create_nullary_binding(out.ground_context().binding());
+
+        const auto nullary_condition = in.cws_rule().nullary_condition();
+        const auto conflicting_condition = in.cws_rule().rule().body();
+        const auto applicability_context = ApplicabilityContext { in.fact_sets(), out.ground_context() };
+        auto& applicability_cache = out.applicability_cache();
+
+        const auto statically_applicable = [&]()
+        { return applicability_cache.static_nullary && is_applicable(conflicting_condition.literals(formalism::StaticTag {}), applicability_context); };
+        const auto dynamically_applicable = [&]()
+        {
+            if (!applicability_cache.dynamic_nullary)
+                applicability_cache.dynamic_nullary = is_dynamically_applicable(nullary_condition, in.fact_sets());
+            return applicability_cache.dynamic_nullary && is_dynamically_applicable(conflicting_condition, applicability_context);
+        };
+
+        // Note: we never go through the consistency graph, and hence, have to check validity on the entire rule body.
+        if (statically_applicable() && dynamically_applicable())
+            insert_nullary_update(input, wrctx);
+        else
+            ++out.statistics().num_rejected_rules;
+    }
+
+    [[maybe_unused]] static bool ensure_novel_binding(const urd::Sequence<urd::index<formalism::Object>, urd::flat>& binding,
+                                                      urd::Set<urd::Sequence<urd::index<formalism::Object>, urd::flat>>& set)
+    { return set.insert(binding).second; }
+
+    template<typename Callback>
+    void for_each_relevant_clique(vefr::kckp::DeltaKCKP& algorithm, Callback&& callback, vefr::kckp::Workspace& workspace, [[maybe_unused]] bool enumerate_all)
+    {
+#ifdef TYR_ENABLE_SEMI_NAIVE
+        if (!enumerate_all)
+        {
+            algorithm.for_each_delta_clique(std::forward<Callback>(callback), workspace);
+            return;
+        }
+#endif
+        algorithm.for_each_clique(std::forward<Callback>(callback), workspace);
+    }
+
+    inline bool require_novel_binding() noexcept
+    {
+#ifdef TYR_ENABLE_SEMI_NAIVE
+        return true;
+#else
+        return false;
+#endif
+    }
+
+    bool is_current_binding_dynamically_applicable(RuleWorkerExecutionContext<AP, TP, CP>& wrctx, const ApplicabilityContext& applicability_context)
+    {
+        auto& in = wrctx.in();
+        auto& applicability_cache = wrctx.out().applicability_cache();
+        if (!applicability_cache.dynamic_nullary)
+            applicability_cache.dynamic_nullary = is_dynamically_applicable(in.cws_rule().nullary_condition(), in.fact_sets());
+        return applicability_cache.dynamic_nullary && is_dynamically_applicable(in.cws_rule().conflicting_overapproximation_condition(), applicability_context);
+    }
+
+    /// Whether the head is a committed fact, where that is known without building its row: a head without terms from its
+    /// predicate's facts (it has at most one), a head of one or two terms from the assignment sets, which are exact
+    /// there. False for other heads, whose assignments do not tell.
+    template<formalism::FactKind F>
+    bool is_known_committed_head(formalism::AtomView<LiftedTag, F> head, const formalism::GroundingContext<formalism::Builder, formalism::Repository>& context)
+    {
+        const auto terms = head.terms();
+        if (terms.empty())
+            return is_committed_nullary_head(head);
+        if (terms.size() > 2)
+            return false;
+
+        const auto object = [&](size_t position)
+        {
+            return visit(
+                [&]<typename Alternative>(const Alternative& arg) -> urd::index<formalism::Object>
+                {
+                    if constexpr (std::same_as<Alternative, formalism::ParameterPosition>)
+                        return context.binding()[arg.value];
+                    else
+                        return arg.index();
+                },
+                terms[position]);
+        };
+        const auto& committed = stratum().out().program().engine().assignment_sets.get(F {}).predicate.set(head.predicate().index());
+        const auto first = object(0);
+        if (terms.size() == 1)
+            return committed[VertexAssignment(formalism::ParameterPosition(0), first)];
+        return committed[EdgeAssignment(formalism::ParameterPosition(0), first, formalism::ParameterPosition(1), object(1))];
+    }
+
+    template<formalism::FactKind F>
+    bool is_committed_nullary_head(formalism::AtomView<LiftedTag, F> head)
+    { return head.terms().empty() && !stratum().out().program().facts().fact_sets.get(F {}).predicate[head.predicate().index().value].empty(); }
+
+    /// Whether no binding of the rule can update a head: each is a committed fact without terms, which are final.
+    bool has_only_committed_nullary_heads(formalism::RuleView<LiftedTag> rule)
+    {
+        auto result = committed_heads_are_final;
+        boost::mp11::mp_for_each<MutableTags>(
+            [&]<typename F>(F) { result = result && std::ranges::all_of(rule.heads(F {}), [&](auto head) { return is_committed_nullary_head(head); }); });
+        return result;
+    }
+
+    /// Collects the heads the binding can update: committed facts are final, but still receive achievers. Each head is
+    /// found or interned in one step (the repository's insert gives an existing row), so it is encoded once.
+    void collect_predicate_heads(RuleWorkerExecutionContext<AP, TP, CP>& wrctx)
+    {
+        auto& in = wrctx.in();
+        auto& out = wrctx.out();
+        auto& ground_context = out.ground_context();
+        auto& heads = out.head_bindings();
+        heads.clear();
+        heads.for_each_tag(
+            [&](auto kind, auto& kind_heads)
+            {
+                for (const auto head_atom : in.cws_rule().rule().heads(kind))
+                {
+                    if (committed_heads_are_final && is_known_committed_head(head_atom, ground_context))
+                        continue;
+                    const auto head = formalism::ground_row(head_atom, ground_context).first;
+                    if (committed_heads_are_final && contains(in.fact_sets().get(kind), head))
+                        continue;
+                    kind_heads.push_back(head);
+                }
+            });
+    }
+
+    /// `min_support` bounds the cost of the binding's body from below.
+    bool try_process_predicate_binding(RuleWorkerExecutionContext<AP, TP, CP>& wrctx,
+                                       RuleUpdateInput<AP, CP>& input,
+                                       const ApplicabilityContext& applicability_context,
+                                       Cost min_support)
+    {
+        [[maybe_unused]] auto& in = wrctx.in();
+        auto& out = wrctx.out();
+        if (!is_current_binding_dynamically_applicable(wrctx, applicability_context))
+            return false;
+
+        collect_predicate_heads(wrctx);
+        if (has_no_heads(out.head_bindings()))
+            return true;
+
+        assert(is_applicable(in.cws_rule().rule(), applicability_context));
+        const auto handled =
+            insert_propositional_update(std::as_const(out.head_bindings()), input, out.head_updates(), out.delta_annotations(), min_support).is_handled();
+        observe_goal_heads(stratum(), out.head_bindings());
+        return handled;
+    }
+
+    void process_clique_head(RuleWorkerExecutionContext<AP, TP, CP>& wrctx,
+                             RuleUpdateInput<AP, CP>& input,
+                             const ApplicabilityContext& applicability_context,
+                             Cost min_support)
+    {
+        // A rejected binding is generated again by the delta that makes it applicable (see generate_hyperedge_cliques).
+        // Bindings rejected by a numeric constraint are retried because its fluent reads trigger a full enumeration of the rule.
+        if (!try_process_predicate_binding(wrctx, input, applicability_context, min_support))
+            ++wrctx.out().statistics().num_rejected_rules;
+    }
+
+    void process_clique(RuleWorkerExecutionContext<AP, TP, CP>& wrctx, std::span<const urd::data<vefr::kckp::Vertex>> clique, bool require_novel_binding)
+    {
+        create_general_binding(clique, wrctx.in().cws_rule().static_consistency_graph(), wrctx.out().ground_context().binding());
+        process_binding(wrctx, require_novel_binding);
+    }
+
+    /// Processes the binding in the worker's ground context.
+    void process_binding(RuleWorkerExecutionContext<AP, TP, CP>& wrctx, bool require_novel_binding)
+    {
+        auto& in = wrctx.in();
+        auto& out = wrctx.out();
+        auto input = make_input(wrctx);
+
+        ++out.statistics().num_generated_rules;
+
+        const auto conflicting_condition = in.cws_rule().conflicting_overapproximation_condition();
+        const auto applicability_context = ApplicabilityContext { in.fact_sets(), out.ground_context() };
+        auto& applicability_cache = out.applicability_cache();
+
+        const auto statically_applicable = [&]()
+        { return applicability_cache.static_nullary && is_applicable(conflicting_condition.literals(formalism::StaticTag {}), applicability_context); };
+
+        if (!statically_applicable())
+        {
+            ++out.statistics().num_rejected_rules;
+            return;
+        }
+
+#ifndef NDEBUG
+        // Only applicable bindings count: a rejected binding is generated again once it becomes applicable.
+        // The check only fills the nullary cache with the value the gating in run_active_rules established.
+        if (is_current_binding_dynamically_applicable(wrctx, applicability_context))
+        {
+            const auto novel_binding = ensure_novel_binding(out.ground_context().binding(), out.seen_bindings());
+            assert((!require_novel_binding || novel_binding) && "Delta-KCKP generated duplicate binding.");
+        }
+#endif
+
+        // A new binding holds an atom of the delta, which cost the same (delta_cost); a binding enumerated again need not.
+        process_clique_head(wrctx, input, applicability_context, require_novel_binding ? m_delta_cost : static_cast<Cost>(0));
+    }
+
+    void generate_general_case(RuleExecutionContext<AP, TP, CP>& rctx, bool enumerate_all)
+    {
+        auto& rule_out = rctx.out();
+        auto& kckp_algorithm = rule_out.kckp();
+#ifdef TYR_ENABLE_SEMI_NAIVE
+        // Before the edge deltas: equal-cost witnesses keep their first derivation.
+        if (!enumerate_all)
+            generate_hyperedge_cliques(rctx);
+#endif
+        auto wrctx = rctx.rule_worker_execution_context();
+        auto& out = wrctx.out();
+        ++out.statistics().num_executions;
+        for_each_relevant_clique(
+            kckp_algorithm,
+            [&](auto&& clique)
+            {
+                if (!goal_cutoff_stopped())
+                    process_clique(wrctx, clique, require_novel_binding() && !enumerate_all);
+            },
+            out.kckp_workspace(),
+            enumerate_all);
+    }
+
+    /// Edge anchors generate every clique with a delta vertex or edge. A new atom of hyperedge literal i generates
+    /// the cliques without any, provided no literal before i has a new atom, so each binding is generated once,
+    /// in the iteration it becomes applicable. The literals are ordered by kind (MutableTags), then by their order in the
+    /// condition.
+    void generate_hyperedge_cliques(RuleExecutionContext<AP, TP, CP>& rctx)
+    {
+        const auto& cws_rule = rctx.in().cws_rule();
+        const auto hyperedge_condition = cws_rule.hyperedge_condition();
+        auto& kckp_algorithm = rctx.out().kckp();
+        auto num_literals = size_t { 0 };
+        boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { num_literals += hyperedge_condition.literals(F {}).size(); });
+        if (num_literals == 0 || kckp_algorithm.iteration() <= 1)
+            return;
+
+        const auto& graph = cws_rule.static_consistency_graph();
+        const auto& anchors = graph.hyperedge_literals();
+        const auto& delta_fact_sets = rctx.stratum_out().program().facts().delta_fact_sets;
+        auto wrctx = rctx.rule_worker_execution_context();
+        auto& out = wrctx.out();
+        const auto delta_sets = FactSets { rctx.stratum_in().program().facts().fact_sets, delta_fact_sets };
+        const auto delta_context = ApplicabilityContext { delta_sets, out.ground_context() };
+
+        // Whether a literal before literal i of kind F has a new atom: a literal of an earlier kind, or of kind F before i.
+        const auto earlier_literal_has_new_atom = [&]<typename F>(F, size_t i)
+        {
+            auto result = false;
+            boost::mp11::mp_for_each<MutableTags>(
+                [&]<typename G>(G)
+                {
+                    constexpr auto g = boost::mp11::mp_find<MutableTags, G>::value;
+                    constexpr auto f = boost::mp11::mp_find<MutableTags, F>::value;
+                    if constexpr (g <= f)
+                    {
+                        const auto literals = hyperedge_condition.literals(G {});
+                        const auto end = (g < f) ? literals.size() : i;
+                        for (size_t j = 0; j < end && !result; ++j)
+                            result = is_applicable(literals[j], delta_context);
+                    }
+                });
+            return result;
+        };
+
+        anchors.for_each_tag(
+            [&](auto kind, const auto& kind_anchors)
+            {
+                const auto& kind_delta = delta_fact_sets.get(kind);
+                const auto num_kind_literals = hyperedge_condition.literals(kind).size();
+                for (size_t i = 0; i < num_kind_literals; ++i)
+                {
+                    for (const auto atom : rows(kind_delta, urd::resolve(kind_anchors.heads[i].predicate, *kind_delta.repository)))
+                    {
+                        if (!match_anchor(graph.graph(), kind_anchors, i, atom.template get<urd::index<formalism::Object>>(), out.anchor_vertices()))
+                            continue;
+
+                        kckp_algorithm.for_each_old_clique(
+                            out.anchor_vertices(),
+                            [&](auto&& clique)
+                            {
+                                if (goal_cutoff_stopped())
+                                    return;
+                                create_general_binding(clique, graph, out.ground_context().binding());
+                                if (earlier_literal_has_new_atom(kind, i))
+                                    return;  // An earlier literal's new atom anchors this clique.
+                                process_binding(wrctx, true);
+                            },
+                            out.kckp_workspace());
+                    }
+                }
+            });
+    }
+
+    /// The vertices of the atom's objects at literal `literal`'s parameters, if the atom matches its constants and repeated parameters.
+    /// vertices is a per-worker scratch buffer, reused across anchors to avoid allocations.
+    template<formalism::FactKind F>
+    static bool match_anchor(const vefr::kckp::Graph& graph,
+                             const details::Literals<F>& literals,
+                             size_t literal,
+                             const auto& objects,
+                             urd::Sequence<urd::data<vefr::kckp::Vertex>>& vertices)
+    {
+        const auto terms = literals.terms[literal];
+        for (const auto& term : terms)
+            if (term.constant && objects[term.position] != urd::index<formalism::Object>(term.value))
+                return false;
+
+        vertices.clear();
+        for (ygg::uint_t parameter = 0; parameter < literals.arity; ++parameter)
+        {
+            const auto at = [parameter](const details::Term& term) { return !term.constant && term.value == parameter; };
+            const auto first = std::ranges::find_if(terms, at);
+            if (first == terms.end())
+                continue;
+            const auto object = objects[first->position];
+            if (!std::ranges::all_of(terms, [&](const details::Term& term) { return !at(term) || objects[term.position] == object; }))
+                return false;
+            const auto vertex = graph.vertex(parameter, object.value);
+            if (!vertex)
+                return false;
+            vertices.push_back(*vertex);
+        }
+        return true;
+    }
+
+    void generate(RuleExecutionContext<AP, TP, CP>& rctx, bool enumerate_all)
+    {
+        const auto arity = rctx.in().cws_rule().rule().body().arity();
+
+        if (arity == 0)
+            generate_nullary_case(rctx);
+        else
+            generate_general_case(rctx, enumerate_all);
+    }
+
+    /// Parallel phase: generate new ground witnesses for all active rules.
+    void run_active_rules(StratumExecutionContext<AP, TP, CP>& ctx)
+    {
+        auto& program_out = ctx.out().program();
+        const auto& rule_scheduler = ctx.out().scheduler().rules();
+        const auto& active_rules = rule_scheduler.active_rules();
+
+        const auto program_stopwatch = ygg::StopwatchScope(program_out.statistics().parallel_time);
+
+        for (const auto rule_index : active_rules)
+        {
+            // Numeric effects and state-dependent costs are non-idempotent as the numeric envelope evolves.
+            const auto enumerate_all = rule_scheduler.requires_full_enumeration(rule_index);
+            auto rctx = RuleExecutionContext<AP, TP, CP> { rule_index, ctx };
+            auto& rule_out = rctx.out();
+
+            const auto total_time = ygg::StopwatchScope(rule_out.statistics().total_time);
+            ++rule_out.statistics().num_executions;
+
+            rctx.clear_iteration();
+            if (goal_cutoff_stopped())
+                continue;
+            if (has_only_committed_nullary_heads(rctx.in().cws_rule().rule()))
+                continue;
+
+            {
+                const auto initialize_time = ygg::StopwatchScope(rule_out.statistics().initialize_time);
+
+                const auto wrctx = rctx.rule_worker_execution_context();
+                const auto& fact_sets = wrctx.in().fact_sets();
+                const auto nullary_condition = rctx.in().cws_rule().nullary_condition();
+                const auto static_nullary = is_applicable(nullary_condition.literals(formalism::StaticTag {}), fact_sets);
+                const auto dynamic_nullary = static_nullary && is_dynamically_applicable(nullary_condition, fact_sets);
+                if (!dynamic_nullary && rctx.in().cws_rule().rule().body().arity() > 0)
+                {
+                    // No binding is applicable while the nullary condition fails. Its atoms are listened to, so the rule
+                    // runs again once it holds, and the reset graph then enumerates all cliques.
+                    rule_out.kckp().reset();
+                    continue;
+                }
+
+                rctx.initialize();
+
+                rule_out.worker().solve.applicability_cache.static_nullary = static_nullary;
+            }
+
+            {
+                const auto process_generate_time = ygg::StopwatchScope(rule_out.statistics().process_generate_time);
+
+                generate(rctx, enumerate_all);
+            }
+        }
+    }
+
+    /// Sequential phase: reduce worker annotations and bucket their already-canonical heads by cost.
+    void
+    reduce_worker_results(StratumExecutionContext<AP, TP, CP>& ctx, CostBuckets& cost_buckets, PendingPredicateAchieverFamily<LiftedTag>& pending_achievers)
+    {
+        auto& program_out = ctx.out().program();
+        auto& annotation_policy = program_out.annotation_policy();
+        const auto facts = FactSets { m_ctx->in().facts().fact_sets, program_out.facts().fact_sets };
+
+        for (const auto rule_index : ctx.out().scheduler().rules().active_rules())
+        {
+            const auto& ws_rule = program_out.engine().rules[rule_index.value];
+            reduce_predicate_head_updates(ws_rule->worker.iteration.head_updates,
+                                          annotation_policy,
+                                          facts,
+                                          program_out.delta_annotations(),
+                                          program_out.annotations(),
+                                          cost_buckets,
+                                          pending_achievers);
+        }
+    }
+
+    StratumExecutionContext<AP, TP, CP>& stratum()
+    {
+        assert(m_stratum);
+        return *m_stratum;
+    }
+
+    ProgramExecutionContext<LiftedTag, AP, TP, CP>* m_ctx;
+    ygg::StopwatchScope<std::chrono::nanoseconds> m_program_stopwatch;
+    std::optional<StratumExecutionContext<AP, TP, CP>> m_stratum;
+    size_t m_next_stratum = 0;
+    bool m_goal_cutoff_enabled = false;
+    bool m_goal_cutoff_stopped = false;
+    Cost m_min_edge_cost = static_cast<Cost>(0);
+    Cost m_delta_cost = static_cast<Cost>(0);
+    MutableFamily<GoalPositions> m_goal_positions;
+    size_t m_num_goal_atoms = 0;
+    /// The positions of the goal atoms whose cost is final.
+    urd::Set<size_t, urd::dense> m_goal_final;
+};
+
+}
+
+#endif

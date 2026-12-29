@@ -70,7 +70,7 @@ struct RPGPolicy<LiftedTag>
     /// recovers.
     template<typename Workspace, typename Callback>
     static void for_each_action_binding(const RPGDefinition<LiftedTag>& definition,
-                                        const RuleToActionMapping<LiftedTag>& mapping,
+                                        const RuleToActionBindingMapping<LiftedTag>& mapping,
                                         Workspace& workspace,
                                         const datalog::WitnessAnnotation<LiftedTag>& witness,
                                         Callback callback)

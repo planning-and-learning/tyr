@@ -91,6 +91,7 @@ add_library(
     planning/states/storages/ground/state_storage.cpp
 
     planning/landmarks.cpp
+    planning/heuristics/action_cost_policy.cpp
     planning/heuristics/heuristic.cpp
     planning/heuristics/goal_count.cpp
     planning/heuristics/landmark_count.cpp

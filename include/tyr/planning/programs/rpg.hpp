@@ -44,6 +44,7 @@
 #include <type_traits>
 #include <urd/elements/equal_to.hpp>
 #include <urd/elements/hash.hpp>
+#include <urd/repr/maps/index_map.hpp>
 #include <urd/repr/maps/std_map.hpp>
 #include <urd/repr/maps/unordered_flat_map.hpp>
 #include <urd/repr/sequences/sequence.hpp>
@@ -67,6 +68,13 @@ struct RunPredicates
 /// The actions each rule of a program comes from.
 template<TaskKind Kind>
 using RuleToActionMapping = urd::Map<urd::index<formalism::Rule<Kind>>, urd::Sequence<formalism::ActionVariantView<Kind>>>;
+
+/// The actions each rule of a program comes from, as an instance of the rule leads to their bindings: a ground action's
+/// row is fixed, a lifted action is grounded with the instance's binding.
+template<TaskKind Kind>
+using RuleToActionBindingMapping = std::conditional_t<std::same_as<Kind, GroundTag>,
+                                                      urd::Map<urd::index<formalism::Rule<Kind>>, urd::Sequence<formalism::ActionRowView>, urd::dense>,
+                                                      urd::Map<urd::index<formalism::Rule<Kind>>, urd::Sequence<formalism::ActionVariantView<LiftedTag>>>>;
 
 /// Each durative action's run: the predicates of its started and of its ended bindings.
 using RunPredicatesMapping = urd::Map<urd::index<formalism::ActionVariant<LiftedTag>>, RunPredicates>;
@@ -94,8 +102,8 @@ public:
 
     struct Parts
     {
-        RuleToActionMapping<Kind> rule_to_action;
-        RuleToActionMapping<Kind> rule_to_end;
+        RuleToActionBindingMapping<Kind> rule_to_action;
+        RuleToActionBindingMapping<Kind> rule_to_end;
         RunPredicatesMapping run_predicates;
         datalog::RuleSplitting rule_splitting;
         std::optional<RelaxedNegation> negation;
@@ -108,10 +116,10 @@ public:
 
     /// The rules of an action's start (a durative action's) or of the action (an instantaneous one): its snap-action at
     /// its start, of cost 1.
-    [[nodiscard]] const RuleToActionMapping<Kind>& rule_to_action_mapping() const noexcept { return m_parts.rule_to_action; }
+    [[nodiscard]] const RuleToActionBindingMapping<Kind>& rule_to_action_mapping() const noexcept { return m_parts.rule_to_action; }
 
     /// The rules of a durative action's end: its snap-action at its end, of cost 1.
-    [[nodiscard]] const RuleToActionMapping<Kind>& rule_to_end_mapping() const noexcept { return m_parts.rule_to_end; }
+    [[nodiscard]] const RuleToActionBindingMapping<Kind>& rule_to_end_mapping() const noexcept { return m_parts.rule_to_end; }
 
     [[nodiscard]] const RunPredicatesMapping& run_predicates() const noexcept { return m_parts.run_predicates; }
 

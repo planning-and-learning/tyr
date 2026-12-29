@@ -48,15 +48,15 @@ struct RPGPolicy<GroundTag>
 
     /// Calls back the binding of every action `mapping` (one of the program's) maps the witness's rule to.
     template<typename Workspace, typename Callback>
-    static void for_each_action_binding(const RPGDefinition<GroundTag>& definition,
-                                        const RuleToActionMapping<GroundTag>& mapping,
+    static void for_each_action_binding(const RPGDefinition<GroundTag>&,
+                                        const RuleToActionBindingMapping<GroundTag>& mapping,
                                         Workspace&,
                                         const datalog::WitnessAnnotation<GroundTag>& witness,
                                         Callback callback)
     {
         if (const auto it = mapping.find(witness.rule_key()); it != mapping.end())
-            for (const auto action : it->second)
-                callback(urd::resolve(formalism::row_of(action).index(), *definition.task->repository()));  // as a lifted action's binding
+            for (const auto action_binding : it->second)
+                callback(action_binding);
     }
 
     template<typename Workspace, typename Callback>

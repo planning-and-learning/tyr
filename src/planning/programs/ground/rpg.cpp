@@ -7,6 +7,7 @@
 #include "../rpg_rules.hpp"
 #include "tyr/datalog/applicability.hpp"
 #include "tyr/datalog/static_rule_filter.hpp"
+#include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/planning_task.hpp"
 #include "tyr/formalism/repository.hpp"
 
@@ -16,14 +17,24 @@ namespace tyr::planning
 {
 namespace
 {
-/// The actions of the rules the static rule filter keeps: the filter's layer holds the source's rules as they are.
-RuleToActionMapping<GroundTag>
-filter_rule_to_action(const RuleToActionMapping<GroundTag>& source_mapping, const formalism::Repository& source_repository, const datalog::FactSets& fact_sets)
+/// The rows of the actions of the rules the static rule filter keeps, in the task's repository: the filter's layer holds
+/// the source's rules as they are.
+RuleToActionBindingMapping<GroundTag> create_rule_to_binding(const RuleToActionMapping<GroundTag>& source_mapping,
+                                                             const formalism::Repository& source_repository,
+                                                             const formalism::Repository& task_repository,
+                                                             const datalog::FactSets& fact_sets)
 {
-    auto result = RuleToActionMapping<GroundTag> {};
+    auto result = RuleToActionBindingMapping<GroundTag> {};
     for (const auto& [source_index, actions] : source_mapping)
-        if (datalog::is_statically_applicable(urd::resolve(source_index, source_repository), fact_sets))
-            result.emplace(source_index, actions);
+    {
+        if (!datalog::is_statically_applicable(urd::resolve(source_index, source_repository), fact_sets))
+            continue;
+        auto rows = urd::Sequence<formalism::ActionRowView> {};
+        rows.reserve(actions.size());
+        for (const auto action : actions)
+            rows.push_back(urd::resolve(formalism::row_of(action).index(), task_repository));
+        result.insert_or_assign(source_index, std::move(rows));
+    }
     return result;
 }
 
@@ -68,18 +79,18 @@ RPGProgram<GroundTag>::Parts create_parts(const formalism::PlanningTask<GroundTa
     }
     const auto source_program = source.program;
     const auto source_static_fact_sets = datalog::TaggedFactSets<formalism::StaticTag>(source_program.predicates(formalism::StaticTag {}),
-                                                                                       source_program.functions(formalism::StaticTag {}),
-                                                                                       source_program.atoms(formalism::StaticTag {}),
-                                                                                       source_program.fterm_values(formalism::StaticTag {}),
-                                                                                       source_program.context());
+                                                                              source_program.functions(formalism::StaticTag {}),
+                                                                              source_program.atoms(formalism::StaticTag {}),
+                                                                              source_program.fterm_values(formalism::StaticTag {}),
+                                                                              source_program.context());
     auto source_mutable_fact_sets = datalog::MutableFactSets(source_program, source_program.context());
     datalog::insert_program_facts(source_mutable_fact_sets, source_program);
     const auto source_fact_sets = datalog::FactSets { source_static_fact_sets, source_mutable_fact_sets };
 
     auto repository = ygg::formalism::layer_over(source_repository);
     const auto program = datalog::remove_statically_inapplicable_rules(source_program, *repository);
-    return { .rule_to_action = filter_rule_to_action(source.start.rules, *source_repository, source_fact_sets),
-             .rule_to_end = filter_rule_to_action(source.end.rules, *source_repository, source_fact_sets),
+    return { .rule_to_action = create_rule_to_binding(source.start.rules, *source_repository, *planning_task.repository(), source_fact_sets),
+             .rule_to_end = create_rule_to_binding(source.end.rules, *source_repository, *planning_task.repository(), source_fact_sets),
              .run_predicates = std::move(source.run_predicates),
              .rule_splitting = {},
              .negation = std::move(negation),

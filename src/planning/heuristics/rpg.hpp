@@ -52,6 +52,7 @@
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
 #include "tyr/planning/declarations.hpp"
+#include "tyr/planning/heuristics/action_cost_policy.hpp"
 #include "tyr/planning/programs/rpg.hpp"
 #include "tyr/planning/states/state_view.hpp"
 #include "tyr/planning/tasks/task.hpp"
@@ -234,8 +235,8 @@ protected:
     { return goal_cost(); }
 
     void set_action_binding_cost(formalism::ActionRowView action_binding, datalog::Cost cost)
-        requires std::same_as<CP, datalog::RuleCostOverridePolicy<Kind>>
-    { m_workspace.cost_policy.set_action_cost(action_binding, cost); }
+        requires std::same_as<CP, ActionCostPolicy<Kind>>
+    { m_workspace.cost_policy.set_cost(action_binding, cost); }
 
     template<formalism::FactKind F>
     [[nodiscard]] datalog::Cost predicate_cost(formalism::PredicateRowView<F> head) const noexcept
@@ -400,7 +401,7 @@ private:
 
     static CP make_cost_policy(const Definition& definition)
     {
-        if constexpr (std::same_as<CP, datalog::RuleCostOverridePolicy<Kind>>)
+        if constexpr (std::same_as<CP, ActionCostPolicy<Kind>>)
             return CP(definition.rpg_program.rule_to_action_mapping(), *definition.task->repository());
         else
             return CP {};
@@ -417,7 +418,7 @@ using AchieverEvaluator = RPGEvaluator<Derived,
                                        Kind,
                                        datalog::MinCostAnnotationWithAchieversPolicy<Kind, datalog::MaxAggregation>,
                                        datalog::NoTerminationPolicy,
-                                       datalog::RuleCostOverridePolicy<Kind>>;
+                                       ActionCostPolicy<Kind>>;
 
 }
 
