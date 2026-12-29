@@ -32,6 +32,7 @@
 #include "tyr/formalism/predicate_view.hpp"
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
+#include "tyr/planning/programs/row_to_atom.hpp"
 
 #include <yggdrasil/formalism/row_view.hpp>
 
@@ -52,8 +53,11 @@ public:
 
     [[nodiscard]] const datalog::ConstProgramWorkspace<Kind>& const_program_workspace() const noexcept { return m_datalog_program.const_program_workspace(); }
 
+    [[nodiscard]] const RowToAtom<Kind>& row_to_atom() const noexcept { return m_row_to_atom; }
+
 private:
     datalog::Program<Kind> m_datalog_program;
+    RowToAtom<Kind> m_row_to_atom;
 };
 
 template<>

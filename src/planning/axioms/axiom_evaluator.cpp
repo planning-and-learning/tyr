@@ -151,9 +151,10 @@ void AxiomEvaluator<Kind>::extend(StateBuilder<Kind>& state_builder, const State
     datalog::compute_model(context);
 
     read_derived_atoms_from_fact_set(state_builder,
-                                     task_repository,
                                      definition.num_task_derived_predicates,
                                      workspace,
+                                     definition.program->row_to_atom(),
+                                     task_repository,
                                      evaluator.builder,
                                      evaluator.derived_bindings);
 }

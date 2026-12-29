@@ -274,6 +274,9 @@ public:
         return m_lanes[index].update(row, std::forward<Update>(update));
     }
 
+    void insert_or_assign(Key key, Value value)
+    { update(key, [&](auto& current, bool) { current = std::move(value); }); }
+
     [[nodiscard]] const Value* find(Key key) const noexcept { return find(key.template get<RelationTag>(), key.template get<ygg::Row<RelationTag>>()); }
 
     Value* find(Key key) noexcept
@@ -323,9 +326,7 @@ public:
 
     template<formalism::FactKind F>
     void insert_or_assign(formalism::PredicateRowKey<F> key, Annotation annotation)
-    {
-        m_annotations.get(F {}).update(key, [&](auto& incumbent, bool) { incumbent = std::move(annotation); });
-    }
+    { m_annotations.get(F {}).insert_or_assign(key, std::move(annotation)); }
 
     template<formalism::FactKind F>
     [[nodiscard]] Cost fetch_cost(formalism::PredicateRowKey<F> key) const noexcept

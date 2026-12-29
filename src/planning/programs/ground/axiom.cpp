@@ -108,7 +108,9 @@ datalog::Program<GroundTag> create_axiom_datalog_program(const formalism::Planni
 }
 
 template<>
-AxiomEvaluatorProgram<GroundTag>::AxiomEvaluatorProgram(const formalism::PlanningTask<GroundTag>& task) : m_datalog_program(create_axiom_datalog_program(task))
+AxiomEvaluatorProgram<GroundTag>::AxiomEvaluatorProgram(const formalism::PlanningTask<GroundTag>& task) :
+    m_datalog_program(create_axiom_datalog_program(task)),
+    m_row_to_atom(task)
 {
 }
 

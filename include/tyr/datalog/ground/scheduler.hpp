@@ -67,7 +67,7 @@ class Scheduler<GroundTag>
 public:
     /// What a run starts from is computed once here, by rule: the number of its conditions (fluent and derived literals of
     /// either polarity and numeric constraints), the rules without any, the rules with numeric constraints, and by stratum
-    /// the rules with negative literals.
+    /// the negative literals of its rules.
     Scheduler(formalism::ProgramView<GroundTag> program, const formalism::analysis::RuleStrata<GroundTag>& strata) : m_program(program)
     {
         const auto rules = program.rules();
@@ -89,21 +89,16 @@ public:
             if (m_conditions[rule_index] == 0)
                 m_unconditional_rules.push_back(rule.index());
         }
-        m_negative_rules.resize(strata.data.size());
+        m_negative_conditions.resize(strata.data.size());
         for (ygg::uint_t stratum = 0; stratum < strata.data.size(); ++stratum)
-            for (const auto rule_index : strata.data[stratum])
-            {
-                const auto rule = m_rules[rule_index.value];
-                auto has_negative_literal = false;
-                boost::mp11::mp_for_each<MutableTags>(
-                    [&]<typename F>(F)
+            for (const auto rule : strata.data[stratum])
+                m_negative_conditions[stratum].for_each_tag(
+                    [&](auto kind, auto& conditions)
                     {
-                        for (const auto literal : rule.body().literals(F {}))
-                            has_negative_literal = has_negative_literal || !literal.polarity();
+                        for (const auto literal : m_rules[rule.value].body().literals(kind))
+                            if (!literal.polarity())
+                                conditions.push_back({ rule, literal.atom().row().index() });
                     });
-                if (has_negative_literal)
-                    m_negative_rules[stratum].push_back(rule);
-            }
     }
 
     /// Back to no condition holding, in time linear in the rules (a copy of their condition counts, no reads of the
@@ -128,7 +123,7 @@ public:
     /// Moves on to the next stratum, if any: begin_stratum then satisfies its rules' negative literals that hold.
     bool next_stratum() noexcept
     {
-        if (m_next_stratum == m_negative_rules.size())
+        if (m_next_stratum == m_negative_conditions.size())
             return false;
         m_stratum = m_next_stratum++;
         return true;
@@ -193,7 +188,17 @@ private:
     template<formalism::FactKind F, AnnotationPolicyConcept<GroundTag> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<GroundTag> CP>
     void notify_predicate_generated_for(formalism::PredicateRowKey<F> fact, ProgramExecutionContext<GroundTag, AP, TP, CP>& ctx);
 
-    using Rules = urd::Sequence<formalism::RuleView<GroundTag>>;
+    /// A fact that must not hold for the rule to fire, a negative literal of its body.
+    template<formalism::FactKind F>
+    struct NegativeCondition
+    {
+        urd::index<formalism::Rule<GroundTag>> rule;
+        formalism::PredicateRowKey<F> fact;
+    };
+
+    template<typename F>
+    using NegativeConditions = urd::Sequence<NegativeCondition<F>>;
+
     /// Rule indices, iterated in their order (a dense set, cleared by the words it touched).
     using RuleIndices = urd::Set<urd::index<formalism::Rule<GroundTag>>, urd::dense, urd::sorted, urd::proportional_clear>;
 
@@ -203,13 +208,13 @@ private:
     urd::Sequence<ygg::uint_t> m_conditions;
     urd::Sequence<urd::index<formalism::Rule<GroundTag>>> m_unconditional_rules;
     urd::Sequence<NumericRule> m_numeric_rules;
-    /// By stratum: its rules with negative literals. A negative literal reads a relation of a lower stratum, final when
+    /// By stratum: the negative literals of its rules. A negative literal reads a relation of a lower stratum, final when
     /// the stratum begins: it is satisfied then or never.
-    urd::Sequence<Rules> m_negative_rules;
+    urd::Sequence<MutableFamily<NegativeConditions>> m_negative_conditions;
     std::size_t m_stratum = 0;
     std::size_t m_next_stratum = 0;
     /// By rule index: its rule.
-    Rules m_rules;
+    urd::Sequence<formalism::RuleView<GroundTag>> m_rules;
     /// The rules whose conditions all hold and that have not fired yet.
     RuleIndices m_ready;
     GroundQueueStatistics m_statistics;

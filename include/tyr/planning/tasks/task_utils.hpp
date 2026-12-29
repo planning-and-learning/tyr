@@ -15,6 +15,7 @@
 #include "tyr/formalism/planning/task_view.hpp"
 #include "tyr/formalism/planning/timed_literal_view.hpp"
 #include "tyr/formalism/repository.hpp"
+#include "tyr/planning/programs/row_to_atom.hpp"
 #include "tyr/planning/programs/rpg.hpp"
 #include "tyr/planning/programs/state_inputs.hpp"
 #include "tyr/planning/states/state_builder.hpp"
@@ -146,13 +147,14 @@ void insert_relaxed_future(const StateContext<Kind>& state,
 }
 
 /// Sets the derived atoms of the task's derived predicates (the first `num_task_derived_predicates`) the program
-/// derived in the state: each row copied into the task's repository (a ground program's is the task's already: its key)
-/// and its atom interned there, through `builder`; `derived_bindings` is scratch.
+/// derived in the state: `row_to_atom` maps each row to its atom in the task's `repository`;
+/// `derived_bindings` is scratch.
 template<TaskKind Kind, datalog::AnnotationPolicyConcept<Kind> AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept<Kind> CP>
 void read_derived_atoms_from_fact_set(StateBuilder<Kind>& state,
-                                      formalism::Repository& repository,
                                       std::size_t num_task_derived_predicates,
                                       const datalog::ProgramWorkspace<Kind, AP, TP, CP>& workspace,
+                                      const RowToAtom<Kind>& row_to_atom,
+                                      formalism::Repository& repository,
                                       formalism::Builder& builder,
                                       urd::Sequence<formalism::PredicateRowView<formalism::DerivedTag>>& derived_bindings)
 {
@@ -163,7 +165,7 @@ void read_derived_atoms_from_fact_set(StateBuilder<Kind>& state,
             derived_bindings.push_back(binding);
 
     for (const auto binding : derived_bindings)
-        state.set(formalism::insert_ground(binding, repository, builder));
+        state.set(row_to_atom(binding, repository, builder));
 }
 
 }

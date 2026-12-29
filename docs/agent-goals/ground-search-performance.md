@@ -38,7 +38,7 @@ the queue. Per axiom evaluation tyr is not slow; it runs far more of them:
   A lazy search could extend a state when it expands it. Same states, same order, unlike deferring the successors
   themselves (tried and removed). To settle: goals over derived atoms, checked on generation; the over-all conditions of
   temporal tasks; a registered state's derived atoms are part of its record.
-- [ ] **What one evaluation costs**, as a share of the axioms' time:
+- [x] **What one evaluation costs**, as a share of the axioms' time before the change:
 
 | | philosophers | optical-telegraphs | openstacks | psr-large |
 |---|---|---|---|---|
@@ -47,9 +47,11 @@ the queue. Per axiom evaluation tyr is not slow; it runs far more of them:
 | State's facts into the program (`insert_unextended_state`) | 25 | 17 | 1 | 10 |
 | Reset | 12 | 16 | 30 | 36 |
 
-  - `begin_stratum` walks the rules' bodies through views to find the negative literals, every time. The rule's index and
-    the fact's row could be listed once per stratum, as `GroundRuleEffects` does for heads.
-  - Each derived atom is looked up in the repository again (hash and lock), though a ground program's atoms are known.
+  - Done: the scheduler lists the negative literals once per stratum, as rule index and fact; a ground task's derived atoms
+    are found by their row in a table instead of being interned again (a lifted program's rows are new in every evaluation).
+  - Result, expanded states per second: optical-telegraphs 158 to 349, openstacks 38 to 79, philosophers 2442 to 3761,
+    psr-large 1056 to 1606. Lifted and tasks without axioms are unchanged.
+  - Left: loading the state's facts and the reset, which is linear in the axioms.
 
 ## 2. Successors
 

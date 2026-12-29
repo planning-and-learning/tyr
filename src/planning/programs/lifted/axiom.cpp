@@ -107,7 +107,9 @@ auto create_axiom_datalog_program(const formalism::PlanningTask<LiftedTag>& plan
 }
 
 template<>
-AxiomEvaluatorProgram<LiftedTag>::AxiomEvaluatorProgram(const formalism::PlanningTask<LiftedTag>& task) : m_datalog_program(create_axiom_datalog_program(task))
+AxiomEvaluatorProgram<LiftedTag>::AxiomEvaluatorProgram(const formalism::PlanningTask<LiftedTag>& task) :
+    m_datalog_program(create_axiom_datalog_program(task)),
+    m_row_to_atom(task)
 {
 }
 }

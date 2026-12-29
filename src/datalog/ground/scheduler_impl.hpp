@@ -58,16 +58,15 @@ void Scheduler<GroundTag>::begin_stratum(ProgramExecutionContext<GroundTag, AP, 
         update_numeric_constraint_satisfaction(numeric_rule, ctx);
 
     // A negative literal holds of no cost: it takes nothing into the support.
-    const auto fact_sets = FactSets { ctx.in().facts().fact_sets, ctx.out().facts().fact_sets };
     const auto aggregate = support_aggregation<AP>();
-    for (const auto rule : m_negative_rules[m_stratum])
-        boost::mp11::mp_for_each<MutableTags>(
-            [&]<typename F>(F)
-            {
-                for (const auto literal : rule.body().literals(F {}))
-                    if (!literal.polarity() && is_applicable(literal, fact_sets))
-                        satisfy(rule.index(), support_start<AP>(), aggregate);
-            });
+    m_negative_conditions[m_stratum].for_each_tag(
+        [&](auto kind, const auto& conditions)
+        {
+            const auto& facts = ctx.out().facts().fact_sets.get(kind);
+            for (const auto& condition : conditions)
+                if (!contains(facts, condition.fact))
+                    satisfy(condition.rule, support_start<AP>(), aggregate);
+        });
 }
 
 template<formalism::FactKind F, AnnotationPolicyConcept<GroundTag> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<GroundTag> CP>

@@ -269,6 +269,7 @@
 #include "tyr/planning/programs/axiom.hpp"
 #include "tyr/planning/programs/lifted/action.hpp"
 #include "tyr/planning/programs/lifted/ground.hpp"
+#include "tyr/planning/programs/row_to_atom.hpp"
 #include "tyr/planning/programs/rpg.hpp"
 #include "tyr/planning/programs/state_inputs.hpp"
 #include "tyr/planning/require_same_task.hpp"
