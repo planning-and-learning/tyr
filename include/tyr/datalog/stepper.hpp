@@ -36,7 +36,7 @@ namespace tyr::datalog
 /// Evaluates single rules of a program over the facts its workspace holds, which the evaluation loaded or derived; a rule
 /// need not be one the program's schedulers run. A rule's consistency graph of the facts is built on its first evaluation
 /// after the workspace was reset (ProgramWorkspace::reset_evaluation), so the facts must not change in between.
-template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
+template<AnnotationPolicyConcept<LiftedTag> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<LiftedTag> CP>
 class Stepper<LiftedTag, AP, TP, CP>
 {
 public:
@@ -150,7 +150,7 @@ private:
     urd::Sequence<urd::data<vefr::kckp::Vertex>> m_seed;
 };
 
-template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
+template<AnnotationPolicyConcept<LiftedTag> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<LiftedTag> CP>
 Stepper(ProgramWorkspace<LiftedTag, AP, TP, CP>&) -> Stepper<LiftedTag, AP, TP, CP>;
 
 }

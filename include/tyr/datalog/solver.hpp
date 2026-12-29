@@ -13,7 +13,7 @@
 namespace tyr::datalog
 {
 
-template<TaskKind Kind, AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
+template<TaskKind Kind, AnnotationPolicyConcept<Kind> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<Kind> CP>
 void compute_model(ProgramExecutionContext<Kind, AP, TP, CP>& ctx);
 
 }

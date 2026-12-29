@@ -9,9 +9,10 @@
 namespace tyr::datalog
 {
 
-static_assert(RuleCostPolicyConcept<RuleCostPolicy>);
-static_assert(RuleCostPolicyConcept<RuleCostOverridePolicy<GroundTag>>);
-static_assert(RuleCostPolicyConcept<RuleCostOverridePolicy<LiftedTag>>);
+static_assert(RuleCostPolicyConcept<RuleCostPolicy, GroundTag>);
+static_assert(RuleCostPolicyConcept<RuleCostPolicy, LiftedTag>);
+static_assert(RuleCostPolicyConcept<RuleCostOverridePolicy<GroundTag>, GroundTag>);
+static_assert(RuleCostPolicyConcept<RuleCostOverridePolicy<LiftedTag>, LiftedTag>);
 
 template class RuleCostOverridePolicy<GroundTag>;
 template class RuleCostOverridePolicy<LiftedTag>;

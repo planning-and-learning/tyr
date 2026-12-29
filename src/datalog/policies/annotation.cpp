@@ -45,11 +45,14 @@ void MinCostAnnotationWithAchieversPolicy<Kind, AggregationFunction>::record_ach
                                  });
 }
 
-static_assert(AnnotationPolicyConcept<NoAnnotationPolicy>);
-static_assert(AnnotationPolicyConcept<MinCostAnnotationPolicy<SumAggregation>>);
-static_assert(AnnotationPolicyConcept<MinCostAnnotationPolicy<MaxAggregation>>);
-static_assert(AnnotationPolicyConcept<MinCostAnnotationWithAchieversPolicy<GroundTag, MaxAggregation>>);
-static_assert(AnnotationPolicyConcept<MinCostAnnotationWithAchieversPolicy<LiftedTag, MaxAggregation>>);
+static_assert(AnnotationPolicyConcept<NoAnnotationPolicy, GroundTag>);
+static_assert(AnnotationPolicyConcept<NoAnnotationPolicy, LiftedTag>);
+static_assert(AnnotationPolicyConcept<MinCostAnnotationPolicy<SumAggregation>, GroundTag>);
+static_assert(AnnotationPolicyConcept<MinCostAnnotationPolicy<SumAggregation>, LiftedTag>);
+static_assert(AnnotationPolicyConcept<MinCostAnnotationPolicy<MaxAggregation>, GroundTag>);
+static_assert(AnnotationPolicyConcept<MinCostAnnotationPolicy<MaxAggregation>, LiftedTag>);
+static_assert(AnnotationPolicyConcept<MinCostAnnotationWithAchieversPolicy<GroundTag, MaxAggregation>, GroundTag>);
+static_assert(AnnotationPolicyConcept<MinCostAnnotationWithAchieversPolicy<LiftedTag, MaxAggregation>, LiftedTag>);
 
 template class MinCostAnnotationPolicy<SumAggregation>;
 template class MinCostAnnotationPolicy<MaxAggregation>;

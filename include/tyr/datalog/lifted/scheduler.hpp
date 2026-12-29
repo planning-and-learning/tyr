@@ -96,18 +96,18 @@ public:
 
     [[nodiscard]] const auto& rules() const noexcept { return predicate_rules; }
 
-    template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
+    template<AnnotationPolicyConcept<LiftedTag> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<LiftedTag> CP>
     void begin_stratum([[maybe_unused]] ProgramExecutionContext<LiftedTag, AP, TP, CP>& ctx)
     { activate_all(); }
 
-    template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
+    template<AnnotationPolicyConcept<LiftedTag> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<LiftedTag> CP>
     void begin_iteration(ProgramExecutionContext<LiftedTag, AP, TP, CP>& ctx)
     {
         on_start_iteration();
         ctx.out().delta_annotations().clear();
     }
 
-    template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
+    template<AnnotationPolicyConcept<LiftedTag> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<LiftedTag> CP>
     void notify_generated(const CostBuckets::Bucket& bucket, [[maybe_unused]] ProgramExecutionContext<LiftedTag, AP, TP, CP>& ctx)
     {
         bucket.predicate.for_each_tag(

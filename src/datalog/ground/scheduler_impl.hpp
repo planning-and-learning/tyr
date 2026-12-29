@@ -9,7 +9,6 @@
 #include "tyr/datalog/ground/contexts/program.hpp"
 #include "tyr/datalog/ground/rule_instance.hpp"
 #include "tyr/datalog/ground/scheduler.hpp"
-#include "tyr/datalog/rule_evaluation.hpp"
 
 #include <boost/mp11.hpp>
 #include <cassert>
@@ -17,7 +16,7 @@
 
 namespace tyr::datalog
 {
-template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
+template<AnnotationPolicyConcept<GroundTag> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<GroundTag> CP>
 void Scheduler<GroundTag>::update_numeric_constraint_satisfaction(formalism::RuleView<GroundTag> rule, ProgramExecutionContext<GroundTag, AP, TP, CP>& ctx)
 {
     const auto rule_index = rule.index();
@@ -39,7 +38,7 @@ void Scheduler<GroundTag>::update_numeric_constraint_satisfaction(formalism::Rul
     }
 }
 
-template<formalism::FactKind F, AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
+template<formalism::FactKind F, AnnotationPolicyConcept<GroundTag> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<GroundTag> CP>
 void Scheduler<GroundTag>::notify_predicate_generated_for(formalism::PredicateRowKey<F> fact, ProgramExecutionContext<GroundTag, AP, TP, CP>& ctx)
 {
     const auto* dependent_rules = ctx.in().dependencies().find(fact);
@@ -54,7 +53,7 @@ void Scheduler<GroundTag>::notify_predicate_generated_for(formalism::PredicateRo
             satisfy(dependent_rule, cost, aggregate);
 }
 
-template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
+template<AnnotationPolicyConcept<GroundTag> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<GroundTag> CP>
 void Scheduler<GroundTag>::begin_stratum(ProgramExecutionContext<GroundTag, AP, TP, CP>& ctx)
 {
     for (const auto rule : m_numeric_rules)
@@ -73,14 +72,14 @@ void Scheduler<GroundTag>::begin_stratum(ProgramExecutionContext<GroundTag, AP, 
             });
 }
 
-template<formalism::FactKind F, AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
+template<formalism::FactKind F, AnnotationPolicyConcept<GroundTag> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<GroundTag> CP>
 void Scheduler<GroundTag>::notify_predicate_generated(formalism::PredicateRowKey<F> fact, ProgramExecutionContext<GroundTag, AP, TP, CP>& ctx)
 {
     ++m_statistics.num_facts_derived;
     notify_predicate_generated_for(fact, ctx);
 }
 
-template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
+template<AnnotationPolicyConcept<GroundTag> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<GroundTag> CP>
 void Scheduler<GroundTag>::notify_generated(const CostBuckets::Bucket& bucket, ProgramExecutionContext<GroundTag, AP, TP, CP>& ctx)
 {
     // In any order: waking a rule only counts down its conditions and aggregates its support.

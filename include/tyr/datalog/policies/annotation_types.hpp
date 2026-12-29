@@ -12,9 +12,7 @@
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/formalism/repository.hpp"
 
-#include <algorithm>
 #include <boost/mp11.hpp>
-#include <boost/mp11/detail/mp_list.hpp>
 #include <cassert>
 #include <concepts>
 #include <cstddef>
@@ -369,27 +367,6 @@ private:
 
 template<TaskKind Kind, bool ThreadSafe = false>
 using PredicateAnnotations = PredicateAnnotationMap<Kind, ThreadSafe>;
-
-/// A store of staged annotations for the predicate facts of kind F, keyed by their rows.
-template<typename T, typename F>
-concept PredicateAnnotationStoreFor = requires(T& store, const T& const_store, formalism::PredicateRowKey<F> key, typename T::Annotation annotation) {
-    { const_store.fetch_cost(key) } -> std::same_as<Cost>;
-    { const_store.find(key) } -> std::same_as<const typename T::Annotation*>;
-    { store.insert_if_better(key, std::move(annotation)) } -> std::same_as<std::optional<CostUpdate>>;
-};
-
-template<typename T, typename Tags>
-inline constexpr bool is_predicate_annotation_store_for_all = false;
-
-template<typename T, typename... Fs>
-inline constexpr bool is_predicate_annotation_store_for_all<T, boost::mp11::mp_list<Fs...>> = (PredicateAnnotationStoreFor<T, Fs> && ...);
-
-/// Stores of staged predicate annotations, for each mutable fact kind: PredicateAnnotations<LiftedTag, true> of the
-/// parallel lifted engine.
-template<typename T>
-concept PredicateAnnotationStore = is_predicate_annotation_store_for_all<T, MutableTags> && requires(T& store) { store.clear(); };
-
-static_assert(PredicateAnnotationStore<PredicateAnnotations<LiftedTag, true>>);
 }
 
 #endif

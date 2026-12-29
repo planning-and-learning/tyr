@@ -12,7 +12,7 @@
 
 namespace tyr::datalog
 {
-template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
+template<AnnotationPolicyConcept<LiftedTag> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<LiftedTag> CP>
 struct StratumExecutionContext
 {
     class In

@@ -1,31 +1,31 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#ifndef TYR_DATALOG_RULE_EVALUATION_HPP_
-#define TYR_DATALOG_RULE_EVALUATION_HPP_
+#ifndef TYR_DATALOG_LIFTED_RULE_EVALUATION_HPP_
+#define TYR_DATALOG_LIFTED_RULE_EVALUATION_HPP_
 
 #include "tyr/datalog/applicability.hpp"
 #include "tyr/datalog/cost_buckets.hpp"
 #include "tyr/datalog/declarations.hpp"
 #include "tyr/datalog/fact_sets.hpp"
+#include "tyr/datalog/lifted/rule_instance.hpp"
 #include "tyr/datalog/policies/aggregation.hpp"
 #include "tyr/datalog/policies/annotation_concepts.hpp"
 #include "tyr/datalog/policies/annotation_types.hpp"
 #include "tyr/datalog/policies/cost.hpp"
 #include "tyr/datalog/policies/cost_concepts.hpp"
-#include "tyr/datalog/rule_instance.hpp"
+#include "tyr/datalog/rule_cost.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
 
 #include <algorithm>
-#include <boost/mp11/detail/mp_list.hpp>
+#include <boost/mp11.hpp>
 #include <cassert>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <optional>
-#include <ranges>
 #include <type_traits>
 #include <urd/elements/hash.hpp>
 #include <urd/elements/index.hpp>
@@ -46,11 +46,10 @@ namespace tyr::datalog
 {
 
 /// What a rule instance is evaluated against: the facts, for its numeric constraints, and the costs of the atoms.
-template<TaskKind Kind>
 class RuleEvaluationInput
 {
 public:
-    RuleEvaluationInput(FactSets fact_sets, const PredicateAnnotations<Kind>& predicate_annotations) noexcept :
+    RuleEvaluationInput(FactSets fact_sets, const PredicateAnnotations<LiftedTag>& predicate_annotations) noexcept :
         m_fact_sets(fact_sets),
         m_predicate_annotations(&predicate_annotations)
     {
@@ -58,11 +57,11 @@ public:
 
     [[nodiscard]] const FactSets& fact_sets() const noexcept { return m_fact_sets; }
 
-    [[nodiscard]] const PredicateAnnotations<Kind>& predicate_annotations() const noexcept { return *m_predicate_annotations; }
+    [[nodiscard]] const PredicateAnnotations<LiftedTag>& predicate_annotations() const noexcept { return *m_predicate_annotations; }
 
 private:
     FactSets m_fact_sets;
-    const PredicateAnnotations<Kind>* m_predicate_annotations = nullptr;
+    const PredicateAnnotations<LiftedTag>* m_predicate_annotations = nullptr;
 };
 
 struct PredicateCandidate
@@ -72,23 +71,23 @@ struct PredicateCandidate
 };
 
 /// The heads of kind F that rule instances updated in one iteration, each once, and their achievers.
-template<TaskKind Kind, formalism::FactKind F>
+template<formalism::FactKind F>
 class PredicateHeadUpdates
 {
 private:
     using Binding = formalism::PredicateRowKey<F>;
-    using Witness = WitnessAnnotation<Kind>;
+    using Witness = WitnessAnnotation<LiftedTag>;
 
     /// The rows seen per relation; only membership is queried, so the order of bindings stays that of their first insertion.
     urd::Sequence<urd::Set<urd::index<ygg::Row<formalism::Predicate<F>>>, urd::dense, urd::proportional_clear>> m_seen_rows;
     urd::Sequence<Binding> m_bindings;
-    urd::Sequence<PredicateAchiever<Kind, F>> m_achievers;
+    urd::Sequence<PredicateAchiever<LiftedTag, F>> m_achievers;
 
 public:
     [[nodiscard]] const urd::Sequence<Binding>& bindings() const noexcept { return m_bindings; }
 
     /// Mutable: reducing the updates moves the achievers out.
-    urd::Sequence<PredicateAchiever<Kind, F>>& achievers() noexcept { return m_achievers; }
+    urd::Sequence<PredicateAchiever<LiftedTag, F>>& achievers() noexcept { return m_achievers; }
 
     void clear() noexcept
     {
@@ -107,30 +106,20 @@ public:
             m_bindings.push_back(binding);
     }
 
-    void insert_achiever(Binding head, Witness witness) { m_achievers.push_back(PredicateAchiever<Kind, F> { head, witness }); }
-};
-
-template<TaskKind Kind>
-struct PredicateHeadUpdatesOf
-{
-    template<typename F>
-    using type = PredicateHeadUpdates<Kind, F>;
+    void insert_achiever(Binding head, Witness witness) { m_achievers.push_back(PredicateAchiever<LiftedTag, F> { head, witness }); }
 };
 
 /// The head updates of each mutable fact kind.
-template<TaskKind Kind>
-struct PredicateHeadUpdateFamily : MutableFamily<PredicateHeadUpdatesOf<Kind>::template type>
-{
-};
+using PredicateHeadUpdateFamily = MutableFamily<PredicateHeadUpdates>;
 
-template<TaskKind Kind, AnnotationPolicyConcept AP, PredicateAnnotationStore DeltaAnnotations>
-void reduce_predicate_head_updates(PredicateHeadUpdateFamily<Kind>& head_update_family,
+template<AnnotationPolicyConcept<LiftedTag> AP>
+void reduce_predicate_head_updates(PredicateHeadUpdateFamily& head_update_family,
                                    [[maybe_unused]] AP& annotation_policy,
                                    const FactSets& facts,
-                                   [[maybe_unused]] DeltaAnnotations& delta_annotations,
-                                   [[maybe_unused]] PredicateAnnotations<Kind>& annotations,
+                                   [[maybe_unused]] PredicateAnnotations<LiftedTag, true>& delta_annotations,
+                                   [[maybe_unused]] PredicateAnnotations<LiftedTag>& annotations,
                                    CostBuckets& cost_buckets,
-                                   [[maybe_unused]] PendingPredicateAchieverFamily<Kind>& pending_achievers)
+                                   [[maybe_unused]] PendingPredicateAchieverFamily<LiftedTag>& pending_achievers)
 {
     head_update_family.for_each_tag(
         [&](auto kind, auto& head_updates)
@@ -163,22 +152,22 @@ void reduce_predicate_head_updates(PredicateHeadUpdateFamily<Kind>& head_update_
         });
 }
 
-template<TaskKind Kind, AnnotationPolicyConcept AP, RuleCostPolicyConcept CP>
+template<AnnotationPolicyConcept<LiftedTag> AP, RuleCostPolicyConcept<LiftedTag> CP>
 struct RuleUpdateInput
 {
-    RuleInstance<Kind> rule_instance;
-    RuleEvaluationInput<Kind> evaluation;
+    RuleInstance<LiftedTag> rule_instance;
+    RuleEvaluationInput evaluation;
     AP* annotation_policy = nullptr;
     const CP* cost_policy = nullptr;
 };
 
-template<TaskKind Kind, AnnotationPolicyConcept AP, RuleCostPolicyConcept CP>
-RuleUpdateInput<Kind, AP, CP> make_rule_update_input(RuleInstance<Kind> rule_instance,
-                                                     FactSets fact_sets,
-                                                     const PredicateAnnotations<Kind>& predicate_annotations,
-                                                     AP& annotation_policy,
-                                                     const CP& cost_policy)
-{ return { std::move(rule_instance), RuleEvaluationInput<Kind> { fact_sets, predicate_annotations }, &annotation_policy, &cost_policy }; }
+template<AnnotationPolicyConcept<LiftedTag> AP, RuleCostPolicyConcept<LiftedTag> CP>
+RuleUpdateInput<AP, CP> make_rule_update_input(RuleInstance<LiftedTag> rule_instance,
+                                               FactSets fact_sets,
+                                               const PredicateAnnotations<LiftedTag>& predicate_annotations,
+                                               AP& annotation_policy,
+                                               const CP& cost_policy)
+{ return { std::move(rule_instance), RuleEvaluationInput { fact_sets, predicate_annotations }, &annotation_policy, &cost_policy }; }
 
 enum class RuleUpdateStatus : std::uint8_t
 {
@@ -209,19 +198,8 @@ struct EvaluationState
     Cost raw_edge;
 };
 
-/// The edge cost of the instance's rule in its binding: its cost's constant, plus the values of its terms.
-template<TaskKind Kind>
-Cost edge_cost(const RuleInstance<Kind>& instance, const FactSets& fact_sets)
-{
-    const auto rule_cost = instance.rule().cost();
-    auto cost = static_cast<Cost>(rule_cost.constant());
-    for (const auto term : rule_cost.terms())
-        cost += static_cast<Cost>(lower(evaluate(instance.resolve(term), fact_sets)));
-    return cost;
-}
-
-template<TaskKind Kind, typename CP>
-Cost rule_credit(const CP& policy, RuleInstance<Kind>& instance)
+template<typename CP>
+Cost rule_credit(const CP& policy, RuleInstance<LiftedTag>& instance)
 {
     if constexpr (std::same_as<std::remove_cvref_t<CP>, RuleCostPolicy>)
         return static_cast<Cost>(0);
@@ -230,9 +208,9 @@ Cost rule_credit(const CP& policy, RuleInstance<Kind>& instance)
 }
 
 /// The cost of the instance's body atoms, where they all have one and its numeric constraints hold on the facts.
-template<TaskKind Kind, typename AP, typename CanContinue>
+template<typename AP, typename CanContinue>
 std::optional<EvaluationState>
-evaluate_annotated_rule(RuleInstance<Kind>& instance, const AP&, const RuleEvaluationInput<Kind>& input, CanContinue can_continue)
+evaluate_annotated_rule(RuleInstance<LiftedTag>& instance, const AP&, const RuleEvaluationInput& input, CanContinue can_continue)
 {
     using Aggregation = typename AP::Aggregation;
     const auto aggregate = Aggregation {};
@@ -276,28 +254,11 @@ evaluate_annotated_rule(RuleInstance<Kind>& instance, const AP&, const RuleEvalu
 
 }
 
-template<TaskKind Kind, typename AP, typename CP>
-std::optional<Cost>
-evaluate_rule_priority(RuleInstance<Kind>& instance, const AP& annotation_policy, const CP& cost_policy, const RuleEvaluationInput<Kind>& input)
-{
-    if constexpr (!AP::stores_annotations)
-    {
-        return static_cast<Cost>(0);
-    }
-    else
-    {
-        const auto state = rule_evaluation_detail::evaluate_annotated_rule(instance, annotation_policy, input, rule_evaluation_detail::AlwaysContinue {});
-        if (!state)
-            return std::nullopt;
-        return state->support_cost + reduce_cost(state->raw_edge, rule_evaluation_detail::rule_credit(cost_policy, instance));
-    }
-}
-
-template<TaskKind Kind, typename AP, typename CP, typename CanContinue = rule_evaluation_detail::AlwaysContinue>
-std::optional<PredicateCandidate> evaluate_predicate_candidate(RuleInstance<Kind>& instance,
+template<typename AP, typename CP, typename CanContinue = rule_evaluation_detail::AlwaysContinue>
+std::optional<PredicateCandidate> evaluate_predicate_candidate(RuleInstance<LiftedTag>& instance,
                                                                const AP& annotation_policy,
                                                                const CP& cost_policy,
-                                                               const RuleEvaluationInput<Kind>& input,
+                                                               const RuleEvaluationInput& input,
                                                                CanContinue can_continue = {})
 {
     if constexpr (!AP::stores_annotations)
@@ -315,11 +276,11 @@ std::optional<PredicateCandidate> evaluate_predicate_candidate(RuleInstance<Kind
     }
 }
 
-template<TaskKind Kind, typename AP, typename CP>
-auto evaluate_propositional_candidate(RuleInstance<Kind>& rule_instance,
+template<typename AP, typename CP>
+auto evaluate_propositional_candidate(RuleInstance<LiftedTag>& rule_instance,
                                       const AP& annotation_policy,
                                       const CP& cost_policy,
-                                      const RuleEvaluationInput<Kind>& input,
+                                      const RuleEvaluationInput& input,
                                       Cost best_cost,
                                       Cost min_support)
 {
@@ -344,38 +305,22 @@ auto evaluate_propositional_candidate(RuleInstance<Kind>& rule_instance,
     }
 }
 
-/// The heads of kind F of a rule instance as the keys of its predicate annotations, a range read more than once.
-template<typename Range, typename F>
-concept PredicateRowRange = std::ranges::forward_range<Range> && std::same_as<std::ranges::range_value_t<Range>, formalism::PredicateRowKey<F>>;
-
-template<typename R, typename F>
-concept PredicateHeadsOf = requires(const R& heads) {
-    { heads.get(F {}) } -> PredicateRowRange<F>;
-};
-
-template<typename R, typename Tags>
-inline constexpr bool is_predicate_heads_for_all = false;
-
-template<typename R, typename... Fs>
-inline constexpr bool is_predicate_heads_for_all<R, boost::mp11::mp_list<Fs...>> = (PredicateHeadsOf<R, Fs> && ...);
-
-/// The heads of a rule instance, a range of them for each mutable fact kind (get(F {})).
-template<typename R>
-concept PredicateHeads = is_predicate_heads_for_all<R, MutableTags>;
+/// The heads of kind F of a rule's binding.
+template<typename F>
+using HeadBindings = urd::Sequence<formalism::PredicateRowKey<F>>;
 
 /// Whether the rule instance has no head of any kind.
-template<PredicateHeads Heads>
-bool has_no_heads(const Heads& heads)
+inline bool has_no_heads(const MutableFamily<HeadBindings>& heads)
 {
     auto result = true;
-    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { result = result && std::ranges::empty(heads.get(F {})); });
+    boost::mp11::mp_for_each<MutableTags>([&]<typename F>(F) { result = result && heads.get(F {}).empty(); });
     return result;
 }
 
 /// The cost below which a candidate improves some head of the instance: each head's best cost, committed or staged,
 /// the most of them over the heads of every kind. A candidate at or above it improves none.
-template<TaskKind Kind, PredicateAnnotationStore DeltaAnnotations, PredicateHeads Heads>
-Cost best_head_cost(const Heads& heads, const RuleEvaluationInput<Kind>& input, const DeltaAnnotations& delta_annotations)
+inline Cost
+best_head_cost(const MutableFamily<HeadBindings>& heads, const RuleEvaluationInput& input, const PredicateAnnotations<LiftedTag, true>& delta_annotations)
 {
     auto best_cost = static_cast<Cost>(0);
     boost::mp11::mp_for_each<MutableTags>(
@@ -388,32 +333,26 @@ Cost best_head_cost(const Heads& heads, const RuleEvaluationInput<Kind>& input, 
 }
 
 /// Prunes only once the instance cannot improve any of its heads.
-template<TaskKind Kind, typename AP, typename CP, PredicateAnnotationStore DeltaAnnotations, PredicateHeads Heads>
-auto evaluate_propositional_candidate(const Heads& heads,
-                                      RuleInstance<Kind>& rule_instance,
+template<typename AP, typename CP>
+auto evaluate_propositional_candidate(const MutableFamily<HeadBindings>& heads,
+                                      RuleInstance<LiftedTag>& rule_instance,
                                       const AP& annotation_policy,
                                       const CP& cost_policy,
-                                      const RuleEvaluationInput<Kind>& input,
-                                      const DeltaAnnotations& delta_annotations,
+                                      const RuleEvaluationInput& input,
+                                      const PredicateAnnotations<LiftedTag, true>& delta_annotations,
                                       Cost min_support)
 { return evaluate_propositional_candidate(rule_instance, annotation_policy, cost_policy, input, best_head_cost(heads, input, delta_annotations), min_support); }
 
-template<TaskKind Kind, typename Candidate>
-WitnessAnnotation<Kind> materialize_witness(RuleInstance<Kind>& instance, const Candidate& candidate)
-{ return WitnessAnnotation<Kind>(instance.witness_key(), candidate.cost); }
+inline WitnessAnnotation<LiftedTag> materialize_witness(RuleInstance<LiftedTag>& instance, const PredicateCandidate& candidate)
+{ return WitnessAnnotation<LiftedTag>(instance.witness_key(), candidate.cost); }
 
 /// Updates the heads of kind F of the rule instance with its candidate, the cost every head of the instance shares, and
 /// records each one as updated.
-template<TaskKind Kind,
-         formalism::FactKind F,
-         AnnotationPolicyConcept AP,
-         RuleCostPolicyConcept CP,
-         PredicateAnnotationStore DeltaAnnotations,
-         PredicateRowRange<F> Heads>
-void apply_propositional_candidate_to(const Heads& heads,
-                                      RuleUpdateInput<Kind, AP, CP>& input,
-                                      PredicateHeadUpdates<Kind, F>& head_updates,
-                                      DeltaAnnotations& delta_annotations,
+template<formalism::FactKind F, AnnotationPolicyConcept<LiftedTag> AP, RuleCostPolicyConcept<LiftedTag> CP>
+void apply_propositional_candidate_to(const HeadBindings<F>& heads,
+                                      RuleUpdateInput<AP, CP>& input,
+                                      PredicateHeadUpdates<F>& head_updates,
+                                      PredicateAnnotations<LiftedTag, true>& delta_annotations,
                                       const PredicateCandidate& candidate)
 {
     if constexpr (AP::stores_annotations)
@@ -447,11 +386,11 @@ void apply_propositional_candidate_to(const Heads& heads,
 
 /// Updates each head of the rule instance, of every kind, with its candidate (none where it is pruned or not available),
 /// sharing one witness.
-template<TaskKind Kind, AnnotationPolicyConcept AP, RuleCostPolicyConcept CP, PredicateAnnotationStore DeltaAnnotations, PredicateHeads Heads>
-RuleUpdateResult apply_propositional_candidate(const Heads& heads,
-                                               RuleUpdateInput<Kind, AP, CP>& input,
-                                               PredicateHeadUpdateFamily<Kind>& head_updates,
-                                               DeltaAnnotations& delta_annotations,
+template<AnnotationPolicyConcept<LiftedTag> AP, RuleCostPolicyConcept<LiftedTag> CP>
+RuleUpdateResult apply_propositional_candidate(const MutableFamily<HeadBindings>& heads,
+                                               RuleUpdateInput<AP, CP>& input,
+                                               PredicateHeadUpdateFamily& head_updates,
+                                               PredicateAnnotations<LiftedTag, true>& delta_annotations,
                                                const std::optional<PredicateCandidate>& candidate,
                                                bool pruned)
 {
@@ -477,11 +416,11 @@ RuleUpdateResult apply_propositional_candidate(const Heads& heads,
 
 /// Evaluates the rule instance once and updates each of its heads with the shared witness. `min_support` bounds the cost of
 /// its body from below: where that improves no head, the body is not read.
-template<TaskKind Kind, AnnotationPolicyConcept AP, RuleCostPolicyConcept CP, PredicateAnnotationStore DeltaAnnotations, PredicateHeads Heads>
-RuleUpdateResult insert_propositional_update(const Heads& heads,
-                                             RuleUpdateInput<Kind, AP, CP>& input,
-                                             PredicateHeadUpdateFamily<Kind>& head_updates,
-                                             DeltaAnnotations& delta_annotations,
+template<AnnotationPolicyConcept<LiftedTag> AP, RuleCostPolicyConcept<LiftedTag> CP>
+RuleUpdateResult insert_propositional_update(const MutableFamily<HeadBindings>& heads,
+                                             RuleUpdateInput<AP, CP>& input,
+                                             PredicateHeadUpdateFamily& head_updates,
+                                             PredicateAnnotations<LiftedTag, true>& delta_annotations,
                                              Cost min_support = static_cast<Cost>(0))
 {
     assert(!has_no_heads(heads));

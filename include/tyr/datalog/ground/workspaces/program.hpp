@@ -87,7 +87,7 @@ struct ConstProgramWorkspace<GroundTag>
     explicit ConstProgramWorkspace(formalism::ProgramView<GroundTag> program);
 };
 
-template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
+template<AnnotationPolicyConcept<GroundTag> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<GroundTag> CP>
 struct ProgramWorkspace<GroundTag, AP, TP, CP>
 {
     const ConstProgramWorkspace<GroundTag>* const_workspace;

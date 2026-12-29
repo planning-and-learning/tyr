@@ -10,7 +10,6 @@
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
 
-#include <boost/mp11/detail/mp_list.hpp>
 #include <concepts>
 #include <optional>
 #include <type_traits>
@@ -40,35 +39,28 @@ concept AnnotationInitializingPolicyFor = requires(const T& const_policy, formal
     { const_policy.initialize_annotation(head, annotations) } -> std::same_as<void>;
 };
 
-template<typename T, typename Kind, typename Tags>
-inline constexpr bool is_annotation_storage_policy_for_all = false;
-
-template<typename T, typename Kind, typename... Fs>
-inline constexpr bool is_annotation_storage_policy_for_all<T, Kind, boost::mp11::mp_list<Fs...>> = (AnnotationStoragePolicyFor<T, Kind, Fs> && ...);
-
-template<typename T, typename Kind, typename Tags>
-inline constexpr bool is_annotation_initializing_policy_for_all = false;
-
-template<typename T, typename Kind, typename... Fs>
-inline constexpr bool is_annotation_initializing_policy_for_all<T, Kind, boost::mp11::mp_list<Fs...>> = (AnnotationInitializingPolicyFor<T, Kind, Fs> && ...);
-
-/// A policy that stores the annotations of the predicate facts of each mutable fact kind.
+/// A policy that gives the initial facts of each mutable fact kind their annotations.
 template<typename T, typename Kind>
-concept AnnotationStoragePolicy = is_annotation_storage_policy_for_all<T, Kind, MutableTags>;
+concept AnnotationInitializingPolicy =
+    AnnotationInitializingPolicyFor<T, Kind, formalism::FluentTag> && AnnotationInitializingPolicyFor<T, Kind, formalism::DerivedTag>;
 
+/// A policy that stores the annotations of the predicate facts of each mutable fact kind, their costs aggregated by Aggregation.
 template<typename T, typename Kind>
-concept AnnotationPolicyFor =
-    requires(T& policy) {
-        typename std::bool_constant<T::stores_annotations>;
-        typename std::bool_constant<T::records_propositional_achievers>;
-        { policy.clear_achievers() } -> std::same_as<void>;
-    } && is_annotation_initializing_policy_for_all<T, Kind, MutableTags>
-    && (!T::stores_annotations || (requires { typename T::Aggregation; } && AnnotationStoragePolicy<T, Kind>) );
+concept AnnotationStoragePolicy = requires { typename T::Aggregation; } && AnnotationStoragePolicyFor<T, Kind, formalism::FluentTag>
+                                  && AnnotationStoragePolicyFor<T, Kind, formalism::DerivedTag>;
 
-/// A policy of either engine: the witnesses name rule instances by RuleKey<Kind>, so a policy that stores them serves
-/// one engine.
+/// What an annotation policy of any engine has.
 template<typename T>
-concept AnnotationPolicyConcept = AnnotationPolicyFor<T, GroundTag> || AnnotationPolicyFor<T, LiftedTag>;
+concept AnnotationPolicyBase = requires(T& policy) {
+    typename std::bool_constant<T::stores_annotations>;  // known at compile time
+    typename std::bool_constant<T::records_propositional_achievers>;
+    { policy.clear_achievers() } -> std::same_as<void>;
+};
+
+/// An annotation policy of the engine of `Kind`, whose witnesses name rule instances by RuleKey<Kind>.
+template<typename T, typename Kind>
+concept AnnotationPolicyConcept =
+    AnnotationPolicyBase<T> && AnnotationInitializingPolicy<T, Kind> && (!T::stores_annotations || AnnotationStoragePolicy<T, Kind>);
 
 }
 

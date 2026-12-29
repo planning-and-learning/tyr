@@ -36,8 +36,6 @@ public:
     /// A ground rule is its own instance: its index keys witnesses and rule costs.
     [[nodiscard]] RuleKey<GroundTag> witness_key() const noexcept { return m_rule.index(); }
 
-    [[nodiscard]] RuleKey<GroundTag> cost_key() const noexcept { return witness_key(); }
-
 private:
     formalism::RuleView<GroundTag> m_rule;
 };

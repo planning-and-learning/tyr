@@ -29,7 +29,7 @@ private:
     ConstProgramWorkspace<GroundTag> m_const_program_workspace;
 };
 
-template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
+template<AnnotationPolicyConcept<GroundTag> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<GroundTag> CP>
 ProgramWorkspace<GroundTag, AP, TP, CP>::ProgramWorkspace(Program<GroundTag>& program, AP annotation_policy_, TP tp_, CP cost_policy_) :
     ProgramWorkspace(program.const_program_workspace(), std::move(annotation_policy_), std::move(tp_), std::move(cost_policy_))
 {

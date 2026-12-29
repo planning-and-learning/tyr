@@ -41,7 +41,10 @@ namespace tyr::planning
 /// Inserts into caller-prepared fact storage the state's rows the program reads (`inputs`); reset facts first when
 /// replacing a state. The state's rows are the ground program's: it is a layer over the ground task's repository.
 /// ProgramExecutionContext populates assignment indices after insertion.
-template<StateInputsConcept R, datalog::AnnotationPolicyConcept AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept CP>
+template<StateInputsConcept R,
+         datalog::AnnotationPolicyConcept<GroundTag> AP,
+         datalog::TerminationPolicyConcept TP,
+         datalog::RuleCostPolicyConcept<GroundTag> CP>
 void insert_unextended_state(const StateContext<GroundTag>& state,
                              const formalism::Repository& repository,
                              const R& inputs,
@@ -65,7 +68,10 @@ void insert_unextended_state(const StateContext<GroundTag>& state,
 /// Inserts into caller-prepared fact storage; reset facts first when replacing a state. Each state row the program reads
 /// is stored in the workspace layer (the state's own layer is a sibling of the program's).
 /// ProgramExecutionContext populates lifted assignment indices after insertion.
-template<StateInputsConcept R, datalog::AnnotationPolicyConcept AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept CP>
+template<StateInputsConcept R,
+         datalog::AnnotationPolicyConcept<LiftedTag> AP,
+         datalog::TerminationPolicyConcept TP,
+         datalog::RuleCostPolicyConcept<LiftedTag> CP>
 void insert_unextended_state(const StateContext<LiftedTag>& state,
                              const formalism::Repository& repository,
                              const R& inputs,
@@ -90,7 +96,10 @@ void insert_unextended_state(const StateContext<LiftedTag>& state,
 }
 
 /// insert_unextended_state, and the derived atoms.
-template<StateInputsConcept R, datalog::AnnotationPolicyConcept AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept CP>
+template<StateInputsConcept R,
+         datalog::AnnotationPolicyConcept<LiftedTag> AP,
+         datalog::TerminationPolicyConcept TP,
+         datalog::RuleCostPolicyConcept<LiftedTag> CP>
 void insert_extended_state(const StateContext<LiftedTag>& state,
                            const formalism::Repository& repository,
                            const R& inputs,
@@ -113,7 +122,7 @@ void insert_extended_state(const StateContext<LiftedTag>& state,
 /// effects) and the adds of the timed initial literals ahead of it (at no wait). Each running action's ended fact becomes
 /// a goal of the evaluation (appended to `added_goals`): a plan ends what it starts (RunPredicates). Only a relaxation
 /// reads it: none of it holds in the state.
-template<TaskKind Kind, datalog::AnnotationPolicyConcept AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept CP>
+template<TaskKind Kind, datalog::AnnotationPolicyConcept<Kind> AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept<Kind> CP>
 void insert_relaxed_future(const StateContext<Kind>& state,
                            const RunPredicatesMapping& run_predicates,
                            formalism::Repository& repository,
@@ -139,7 +148,7 @@ void insert_relaxed_future(const StateContext<Kind>& state,
 /// Sets the derived atoms of the task's derived predicates (the first `num_task_derived_predicates`) the program
 /// derived in the state: each row copied into the task's repository (a ground program's is the task's already: its key)
 /// and its atom interned there, through `builder`; `derived_bindings` is scratch.
-template<TaskKind Kind, datalog::AnnotationPolicyConcept AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept CP>
+template<TaskKind Kind, datalog::AnnotationPolicyConcept<Kind> AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept<Kind> CP>
 void read_derived_atoms_from_fact_set(StateBuilder<Kind>& state,
                                       formalism::Repository& repository,
                                       std::size_t num_task_derived_predicates,

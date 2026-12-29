@@ -23,12 +23,12 @@ namespace tyr::planning
 {
 
 /// What the evaluations of a datalog program in `workspace` kept: a ground program keeps none.
-template<datalog::AnnotationPolicyConcept AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept CP>
+template<datalog::AnnotationPolicyConcept<GroundTag> AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept<GroundTag> CP>
 std::optional<datalog::ProgramSummary> summarize(const datalog::ProgramWorkspace<GroundTag, AP, TP, CP>& /*workspace*/)
 { return std::nullopt; }
 
 /// What `copies`, lifted workspaces of one program, kept, summed.
-template<datalog::AnnotationPolicyConcept AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept CP>
+template<datalog::AnnotationPolicyConcept<LiftedTag> AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept<LiftedTag> CP>
 std::optional<datalog::ProgramSummary> summarize(const urd::Sequence<const datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>*>& copies)
 {
     auto statistics = datalog::ProgramStatistics {};
@@ -42,7 +42,7 @@ std::optional<datalog::ProgramSummary> summarize(const urd::Sequence<const datal
     return datalog::ProgramSummary { statistics, rule_statistics, rule_worker_statistics };
 }
 
-template<datalog::AnnotationPolicyConcept AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept CP>
+template<datalog::AnnotationPolicyConcept<LiftedTag> AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept<LiftedTag> CP>
 std::optional<datalog::ProgramSummary> summarize(const datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>& workspace)
 {
     auto one = urd::Sequence<const datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>*> {};
@@ -55,12 +55,12 @@ inline fmt::format_context::iterator format_summary(const std::optional<datalog:
 { return summary ? fmt::format_to(ctx.out(), "[{}] Summary\n{}", title, *summary) : fmt::format_to(ctx.out(), "[{}] No statistics", title); }
 
 /// Adds the statistics of a worker's workspace to `workspace`'s: a ground program keeps none.
-template<datalog::AnnotationPolicyConcept AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept CP>
+template<datalog::AnnotationPolicyConcept<GroundTag> AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept<GroundTag> CP>
 void absorb_statistics(datalog::ProgramWorkspace<GroundTag, AP, TP, CP>& /*workspace*/, const datalog::ProgramWorkspace<GroundTag, AP, TP, CP>& /*worker*/)
 {
 }
 
-template<datalog::AnnotationPolicyConcept AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept CP>
+template<datalog::AnnotationPolicyConcept<LiftedTag> AP, datalog::TerminationPolicyConcept TP, datalog::RuleCostPolicyConcept<LiftedTag> CP>
 void absorb_statistics(datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>& workspace, const datalog::ProgramWorkspace<LiftedTag, AP, TP, CP>& worker)
 {
     workspace.statistics += worker.statistics;

@@ -21,11 +21,11 @@
 namespace tyr::datalog
 {
 
-template<TaskKind Kind, AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
+template<TaskKind Kind, AnnotationPolicyConcept<Kind> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<Kind> CP>
 class SolverPolicy;
 
 template<typename Kind, typename AP, typename TP, typename CP>
-concept SchedulerConcept = TaskKind<Kind> && AnnotationPolicyConcept<AP> && TerminationPolicyConcept<TP> && RuleCostPolicyConcept<CP>
+concept SchedulerConcept = TaskKind<Kind> && AnnotationPolicyConcept<AP, Kind> && TerminationPolicyConcept<TP> && RuleCostPolicyConcept<CP, Kind>
                            && requires(Scheduler<Kind>& scheduler, ProgramExecutionContext<Kind, AP, TP, CP>& ctx, const CostBuckets::Bucket& bucket) {
                                   { scheduler.begin_stratum(ctx) } -> std::same_as<void>;
                                   { scheduler.begin_iteration(ctx) } -> std::same_as<void>;
@@ -42,7 +42,7 @@ concept SolverPolicyConcept =
            { policy.scheduler() } -> std::same_as<Scheduler<Kind>&>;
        };
 
-template<TaskKind Kind, AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
+template<TaskKind Kind, AnnotationPolicyConcept<Kind> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<Kind> CP>
 bool commit_head_bucket(ProgramExecutionContext<Kind, AP, TP, CP>& ctx, Scheduler<Kind>& scheduler, CostBuckets& cost_buckets, Cost cost)
 {
     auto& bucket = cost_buckets.at(cost);
@@ -56,7 +56,7 @@ bool commit_head_bucket(ProgramExecutionContext<Kind, AP, TP, CP>& ctx, Schedule
     return changed;
 }
 
-template<TaskKind Kind, AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
+template<TaskKind Kind, AnnotationPolicyConcept<Kind> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<Kind> CP>
 void compute_model(ProgramExecutionContext<Kind, AP, TP, CP>& ctx)
 {
     static_assert(SolverPolicyConcept<Kind, AP, TP, CP>);

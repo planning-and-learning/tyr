@@ -5,7 +5,7 @@
 
 #include "tyr/datalog/applicability.hpp"
 #include "tyr/datalog/ground/rule_instance.hpp"
-#include "tyr/datalog/rule_evaluation.hpp"
+#include "tyr/datalog/rule_cost.hpp"
 #include "tyr/formalism/expression_properties.hpp"
 
 #include <algorithm>
@@ -59,7 +59,7 @@ GroundRuleEffects::GroundRuleEffects(formalism::ProgramView<GroundTag> program, 
                 std::ranges::transform(rule.heads(kind), heads[rule.index().value].begin(), [](const auto head) { return head.row().index(); });
         });
     for (const auto rule : program.rules())
-        m_costs[rule.index().value] = rule_evaluation_detail::edge_cost(RuleInstance<GroundTag>(rule), fact_sets);
+        m_costs[rule.index().value] = edge_cost(RuleInstance<GroundTag>(rule), fact_sets);
 }
 
 ConstProgramWorkspace<GroundTag>::ConstProgramWorkspace(formalism::ProgramView<GroundTag> program_) :

@@ -6,7 +6,7 @@
 
 #include "tyr/datalog/declarations.hpp"
 #include "tyr/datalog/lifted/kckp/consistency_graph.hpp"
-#include "tyr/datalog/rule_evaluation.hpp"
+#include "tyr/datalog/lifted/rule_evaluation.hpp"
 #include "tyr/datalog/statistics/rule.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/datalog/declarations.hpp"
@@ -52,10 +52,6 @@ struct StaticExtensionWorkspace
     urd::Sequence<urd::index<formalism::Object>, urd::flat> extension;
 };
 
-/// The heads of kind F of a rule's binding.
-template<typename F>
-using HeadBindings = urd::Sequence<formalism::PredicateRowKey<F>>;
-
 template<>
 struct RuleWorkspace<LiftedTag>
 {
@@ -87,7 +83,7 @@ struct RuleWorkspace<LiftedTag>
         void clear() noexcept;
 
         /// Head updates
-        PredicateHeadUpdateFamily<LiftedTag> head_updates;
+        PredicateHeadUpdateFamily head_updates;
 
         /// KCKP
         vefr::kckp::Workspace kckp_workspace;

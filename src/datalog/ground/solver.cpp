@@ -16,7 +16,7 @@
 namespace tyr::datalog
 {
 
-template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
+template<AnnotationPolicyConcept<GroundTag> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<GroundTag> CP>
 class SolverPolicy<GroundTag, AP, TP, CP>
 {
 public:

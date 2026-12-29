@@ -64,23 +64,27 @@ public:
     {
     }
 
-    template<TaskKind Kind, formalism::FactKind F, PredicateAnnotationStore Annotations>
-    std::optional<CostUpdate> publish_annotation(formalism::PredicateRowKey<F> head, WitnessAnnotation<Kind> witness, Annotations& annotations) const
+    template<TaskKind Kind, formalism::FactKind F, bool ThreadSafe>
+    std::optional<CostUpdate> publish_annotation(formalism::PredicateRowKey<F> head,
+                                                 WitnessAnnotation<Kind> witness,
+                                                 PredicateAnnotations<Kind, ThreadSafe>& annotations) const
     { return annotations.insert_if_better(head, Annotation<Kind>(witness)); }
 
-    template<TaskKind Kind, formalism::FactKind F, PredicateAnnotationStore Annotations>
-    bool try_update_candidate(formalism::PredicateRowKey<F> head, WitnessAnnotation<Kind>&& witness, Annotations& annotations) const
-    { return publish_annotation(head, std::move(witness), annotations).has_value(); }
+    template<TaskKind Kind, formalism::FactKind F>
+    bool try_update_candidate(formalism::PredicateRowKey<F> head, WitnessAnnotation<Kind>&& witness, PredicateAnnotations<Kind, true>& delta_annotations) const
+    { return publish_annotation(head, std::move(witness), delta_annotations).has_value(); }
 
-    template<TaskKind Kind, formalism::FactKind F, PredicateAnnotationStore DeltaAnnotations>
+    template<TaskKind Kind, formalism::FactKind F>
     [[nodiscard]] bool can_update(formalism::PredicateRowKey<F> head,
                                   Cost cost,
                                   const PredicateAnnotations<Kind>& annotations,
-                                  const DeltaAnnotations& delta_annotations) const noexcept
+                                  const PredicateAnnotations<Kind, true>& delta_annotations) const noexcept
     { return cost < std::min(annotations.fetch_cost(head), delta_annotations.fetch_cost(head)); }
 
-    template<TaskKind Kind, formalism::FactKind F, PredicateAnnotationStore DeltaAnnotations>
-    CostUpdate commit_annotation(formalism::PredicateRowKey<F> head, const DeltaAnnotations& delta_annotations, PredicateAnnotations<Kind>& annotations) const
+    template<TaskKind Kind, formalism::FactKind F>
+    CostUpdate commit_annotation(formalism::PredicateRowKey<F> head,
+                                 const PredicateAnnotations<Kind, true>& delta_annotations,
+                                 PredicateAnnotations<Kind>& annotations) const
     {
         const auto old_cost = annotations.fetch_cost(head);
         if (const auto* delta_annotation = delta_annotations.find(head))

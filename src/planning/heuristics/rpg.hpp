@@ -15,6 +15,7 @@
 #include "tyr/datalog/policies/cost_concepts.hpp"
 #include "tyr/datalog/policies/termination.hpp"
 #include "tyr/datalog/policies/termination_concepts.hpp"
+#include "tyr/datalog/rule_cost.hpp"
 #include "tyr/datalog/solver.hpp"
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
@@ -133,9 +134,9 @@ materialize_goal(RPGDefinition<Kind>& definition, Workspace& workspace, formalis
 
 template<typename Derived,
          TaskKind Kind,
-         datalog::AnnotationPolicyConcept AP,
+         datalog::AnnotationPolicyConcept<Kind> AP,
          datalog::TerminationPolicyConcept TP,
-         datalog::RuleCostPolicyConcept CP = datalog::RuleCostPolicy>
+         datalog::RuleCostPolicyConcept<Kind> CP = datalog::RuleCostPolicy>
 class RPGEvaluator
 {
 public:
@@ -363,7 +364,7 @@ protected:
         auto result = datalog::Cost { 0 };
         Policy::visit_witness_rule_instance(m_workspace,
                                             witness,
-                                            [&](const auto& instance) { result = datalog::rule_evaluation_detail::edge_cost(instance, facts); });
+                                            [&](const auto& instance) { result = datalog::edge_cost(instance, facts); });
         return result;
     }
 

@@ -14,6 +14,7 @@
 #include "tyr/datalog/lifted/kckp/consistency_graph.hpp"
 #include "tyr/datalog/lifted/kckp/contexts/rule.hpp"
 #include "tyr/datalog/lifted/kckp/workspaces/rule.hpp"
+#include "tyr/datalog/lifted/rule_evaluation.hpp"
 #include "tyr/datalog/lifted/rule_instance.hpp"
 #include "tyr/datalog/lifted/scheduler.hpp"
 #include "tyr/datalog/lifted/workspaces/facts.hpp"
@@ -21,7 +22,6 @@
 #include "tyr/datalog/policies/aggregation.hpp"
 #include "tyr/datalog/policies/annotation.hpp"
 #include "tyr/datalog/policies/termination.hpp"
-#include "tyr/datalog/rule_evaluation.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/binary_operator_view.hpp"
@@ -70,7 +70,7 @@
 namespace tyr::datalog
 {
 
-template<AnnotationPolicyConcept AP, TerminationPolicyConcept TP, RuleCostPolicyConcept CP>
+template<AnnotationPolicyConcept<LiftedTag> AP, TerminationPolicyConcept TP, RuleCostPolicyConcept<LiftedTag> CP>
 class SolverPolicy<LiftedTag, AP, TP, CP>
 {
 public:
@@ -235,7 +235,7 @@ private:
         }
     }
 
-    void insert_nullary_update(RuleUpdateInput<LiftedTag, AP, CP>& input, RuleWorkerExecutionContext<AP, TP, CP>& ctx)
+    void insert_nullary_update(RuleUpdateInput<AP, CP>& input, RuleWorkerExecutionContext<AP, TP, CP>& ctx)
     {
         auto& out = ctx.out();
         auto& heads = out.head_bindings();
@@ -249,7 +249,7 @@ private:
         insert_propositional_update(std::as_const(heads), input, out.head_updates(), out.delta_annotations());
     }
 
-    static RuleUpdateInput<LiftedTag, AP, CP> make_input(RuleWorkerExecutionContext<AP, TP, CP>& wrctx)
+    static RuleUpdateInput<AP, CP> make_input(RuleWorkerExecutionContext<AP, TP, CP>& wrctx)
     {
         auto& in = wrctx.in();
         return make_rule_update_input(RuleInstance<LiftedTag> { in.cws_rule().rule(), wrctx.out().ground_context() },
@@ -397,7 +397,7 @@ private:
 
     /// `min_support` bounds the cost of the binding's body from below.
     bool try_process_predicate_binding(RuleWorkerExecutionContext<AP, TP, CP>& wrctx,
-                                       RuleUpdateInput<LiftedTag, AP, CP>& input,
+                                       RuleUpdateInput<AP, CP>& input,
                                        const ApplicabilityContext& applicability_context,
                                        Cost min_support)
     {
@@ -418,7 +418,7 @@ private:
     }
 
     void process_clique_head(RuleWorkerExecutionContext<AP, TP, CP>& wrctx,
-                             RuleUpdateInput<LiftedTag, AP, CP>& input,
+                             RuleUpdateInput<AP, CP>& input,
                              const ApplicabilityContext& applicability_context,
                              Cost min_support)
     {
