@@ -195,6 +195,9 @@ set_source_files_properties(
     formalism/repository_datalog.cpp
     PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON
 )
+# It sees the solver's definition: in one unit with the heuristics, they would instantiate the solver implicitly, and Apple's linker
+# hides the explicit instantiations of the library behind those.
+set_source_files_properties(planning/heuristics/action_cost_policy.cpp PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
 set_target_properties(core PROPERTIES OUTPUT_NAME tyr_core)
 
 # An executable shares the state of inline functions (a function's static, as yggdrasil's next_layer) with this
