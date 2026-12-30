@@ -3,12 +3,12 @@
 
 #include "tyr/planning/states/storages/policies/numeric.hpp"
 
+#include "tyr/planning/states/state_data.hpp"
 #include "tyr/planning/states/storages/numeric_storage_builder.hpp"
 #include "tyr/planning/states/storages/numeric_storage_data.hpp"
 #include "tyr/planning/states/storages/policies/policy.hpp"
 #include "tyr/planning/states/successor_hint.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
-#include "tyr/planning/states/unextended_state_data.hpp"
 
 #include <urd/elements/equal_to.hpp>
 #include <urd/repr/sequences/sequence.hpp>

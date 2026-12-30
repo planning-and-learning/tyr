@@ -27,15 +27,15 @@ public:
     WorkerEventHandler() = default;
     virtual ~WorkerEventHandler() = default;
 
-    virtual void on_expand_node(const UnextendedNodeBuilderView<Kind>&) {}
+    virtual void on_expand_node(const NodeBuilderView<Kind>&) {}
 
-    virtual void on_expand_goal_node(const UnextendedNodeBuilderView<Kind>&) {}
+    virtual void on_expand_goal_node(const NodeBuilderView<Kind>&) {}
 
     /// A transition from the node the worker expands, reported by the worker that generates it.
-    virtual void on_generate_transition(const UnextendedNodeBuilderView<Kind>&, const TransitionLabel<Kind>&, const UnextendedNodeBuilderView<Kind>&) {}
+    virtual void on_generate_transition(const NodeBuilderView<Kind>&, const TransitionLabel<Kind>&, const NodeBuilderView<Kind>&) {}
 
     /// What became of a successor, reported by the worker that owns its state.
-    virtual void on_accept_successor(const UnextendedNodeBuilderView<Kind>&, TransitionOutcome) {}
+    virtual void on_accept_successor(const NodeBuilderView<Kind>&, TransitionOutcome) {}
 
 protected:
     WorkerEventHandler(const WorkerEventHandler&) = default;
@@ -54,7 +54,7 @@ public:
     EventHandler() = default;
     virtual ~EventHandler() = default;
 
-    virtual void on_start_search(const UnextendedNodeBuilderView<Kind>& node, ygg::float_t h_value) = 0;
+    virtual void on_start_search(const NodeBuilderView<Kind>& node, ygg::float_t h_value) = 0;
     virtual void on_new_best_h_value(ygg::float_t h_value) = 0;
     virtual void on_end_search(SearchStatus status, const tyr::planning::Statistics& statistics) = 0;
     virtual void on_solved(const PlanBuilderView<DeterministicTag, Kind>& plan) = 0;
@@ -74,7 +74,7 @@ class DefaultEventHandler : public EventHandler<Kind>
 public:
     explicit DefaultEventHandler(size_t verbosity = 0);
 
-    void on_start_search(const UnextendedNodeBuilderView<Kind>& node, ygg::float_t h_value) override;
+    void on_start_search(const NodeBuilderView<Kind>& node, ygg::float_t h_value) override;
     void on_new_best_h_value(ygg::float_t h_value) override;
     void on_end_search(SearchStatus status, const tyr::planning::Statistics& statistics) override;
     void on_solved(const PlanBuilderView<DeterministicTag, Kind>& plan) override;

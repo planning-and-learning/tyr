@@ -29,16 +29,16 @@ namespace tyr::planning
 
 /// The nodes from the start to `final_node`, kept by their states' keys (keyed_node): each search node's state and g
 /// value, followed through its parents.
-template<TaskKind Kind, SearchNodeConcept<urd::index<UnextendedState<Kind>>> SearchNode>
+template<TaskKind Kind, SearchNodeConcept<urd::index<State<Kind>>> SearchNode>
 NodeList<Kind> extract_node_trajectory(const urd::Sequence<SearchNode, urd::stable_refs>& search_nodes,
                                        const SearchNode& final_search_node,
-                                       const UnextendedNodeBuilder<Kind>& final_node)
+                                       const NodeBuilder<Kind>& final_node)
 {
     auto trajectory = NodeList<Kind> {};
     trajectory.push_back(final_node);
 
     auto cur_search_node = &final_search_node;
-    while (cur_search_node->parent_state != urd::index<UnextendedState<Kind>>())
+    while (cur_search_node->parent_state != urd::index<State<Kind>>())
     {
         const auto parent_state_index = cur_search_node->parent_state;
 
@@ -74,13 +74,14 @@ extract_plan(Environment<DeterministicTag, Kind>& environment, const NodeList<Ki
         // The node the search expanded: its stored state (its numbers canonical, prepare_for_insert), not the builder a
         // step leaves, so each step reproduces the search's metric.
         const auto cur_view = urd::resolve(source, std::as_const(state_repository));
-        auto reached_node = std::optional<UnextendedNodeBuilder<Kind>> {};
+        auto reached_node = std::optional<NodeBuilder<Kind>> {};
         auto& next = plan.successors.emplace_back();
         environment.for_each_successor(cur_view,
                                        [&](SuccessorBuilder<DeterministicTag, Kind>& successor)
                                        {
                                            state_repository.find(successor);
-                                           if (!successor_generator.applicable(successor, state_repository, axiom_evaluator))
+                                           axiom_evaluator.extend(successor, state_repository);
+                                           if (!successor_generator.applicable(successor, state_repository))
                                                return true;
                                            auto labeled = state_repository.insert(successor).release();
                                            auto& node = urd::built(labeled.node);
@@ -103,10 +104,10 @@ extract_plan(Environment<DeterministicTag, Kind>& environment, const NodeList<Ki
     return plan;
 }
 
-template<TaskKind Kind, SearchNodeConcept<urd::index<UnextendedState<Kind>>> SearchNode>
+template<TaskKind Kind, SearchNodeConcept<urd::index<State<Kind>>> SearchNode>
 inline PlanBuilder<DeterministicTag, Kind> extract_total_ordered_plan(Environment<DeterministicTag, Kind>& environment,
                                                                       const SearchNode& final_search_node,
-                                                                      const UnextendedNodeBuilder<Kind>& final_node,
+                                                                      const NodeBuilder<Kind>& final_node,
                                                                       const urd::Sequence<SearchNode, urd::stable_refs>& search_nodes,
                                                                       CostMode action_cost_mode = CostMode::GENERAL)
 {
@@ -117,10 +118,10 @@ inline PlanBuilder<DeterministicTag, Kind> extract_total_ordered_plan(Environmen
 template<>
 struct PlanReconstructionPolicy<SequentialSearch>
 {
-    template<TaskKind Kind, SearchNodeConcept<urd::index<UnextendedState<Kind>>> SearchNode>
+    template<TaskKind Kind, SearchNodeConcept<urd::index<State<Kind>>> SearchNode>
     static PlanBuilder<DeterministicTag, Kind> extract_total_ordered_plan(Environment<DeterministicTag, Kind>& environment,
                                                                           const SearchNode& final_search_node,
-                                                                          const UnextendedNodeBuilder<Kind>& final_node,
+                                                                          const NodeBuilder<Kind>& final_node,
                                                                           const urd::Sequence<SearchNode, urd::stable_refs>& search_nodes,
                                                                           CostMode action_cost_mode = CostMode::GENERAL)
     { return planning::extract_total_ordered_plan(environment, final_search_node, final_node, search_nodes, action_cost_mode); }

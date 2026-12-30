@@ -34,11 +34,13 @@ the queue. Per axiom evaluation tyr is not slow; it runs far more of them:
 | openstacks | 61 | 2 500 | 2 600 |
 | psr-large | 29 | 36 400 | 12 800 |
 
-- [x] **When they run.** Done: a stored state has no derived atoms, and lazy greedy search extends a state by them when it
-  expands it (`axioms-on-expansion.md`).
-  - Result, expanded states per second (median of 3 runs of 8 s): optical-telegraphs 378 to 1848, psr-large 1701 to 7084,
-    openstacks 102 to 345, philosophers 4114 to 10046; 3.6x in the geometric mean. Tasks without axioms are unchanged.
-  - Up to 12 tasks each of 8 domains with axioms, 20 s of search: 68 of 96 solved instead of 66.
+- [x] **When they run.** Tried and removed (`41c69525` to `a60409c6`): a stored state had no derived atoms, and lazy greedy
+  search extended a state by them when it expanded it.
+  - Expanded states per second (median of 3 runs of 8 s): optical-telegraphs 378 to 1848, psr-large 1701 to 7084,
+    openstacks 102 to 345, philosophers 4114 to 10046; 3.6x in the geometric mean. Tasks without axioms were unchanged.
+  - Coverage hardly gained: up to 12 tasks each of 8 domains with axioms, 20 s of search, 68 of 96 solved instead of 66.
+    Eager A* and breadth-first search gained nothing.
+  - Cost: two types each for states and nodes, through every interface, and goals over derived atoms tested later.
 - [x] **What one evaluation costs**, as a share of the axioms' time before the change:
 
 | | philosophers | optical-telegraphs | openstacks | psr-large |
@@ -57,7 +59,18 @@ the queue. Per axiom evaluation tyr is not slow; it runs far more of them:
 ## 2. Successors
 
 All successors of a state are built and stored when it is expanded; Fast Downward builds one when it leaves the queue.
-Deferring them was tried and removed as less robust. Open: what building one costs.
+
+- [x] **Deferring them.** Tried and removed twice. The second time the queue held the parent state and the transition, as a
+  full transition builder (over 500 bytes each in childsnack; an interned binding was not measured). Against `a60409c6`,
+  lazy greedy search with hFF, 5 s a task, 24 runs at once (so single tasks are noisy):
+
+| | Expanded states/s | Memory | Expansions (both solved) | Plan cost | Solved |
+|---|---|---|---|---|---|
+| Ground, IPC (265 tasks) | 1.20x | 1.41x | 1.23x | 1.06x | 120 instead of 121 |
+| Lifted, hard to ground (44 tasks) | 1.27x | 1.66x | 1.13x | 1.02x | 21 and 21 |
+
+- [ ] What building one costs. Shares of all time in childsnack, citycar and logistics98: storing the state 10-38%, looking
+  it up before 7-29%, writing its effects 10-21%. Across these: hashing 15-30%, growing hash tables 10-22%, locks 9-20%.
 
 ## 3. Extracting the relaxed plan
 

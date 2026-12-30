@@ -1,12 +1,13 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#ifndef TYR_PLANNING_STATES_UNEXTENDED_STATE_DATA_HPP_
-#define TYR_PLANNING_STATES_UNEXTENDED_STATE_DATA_HPP_
+#ifndef TYR_PLANNING_STATES_STATE_DATA_HPP_
+#define TYR_PLANNING_STATES_STATE_DATA_HPP_
 
 #include "tyr/declarations.hpp"
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
+#include "tyr/planning/states/storages/atom_storage_data.hpp"
 #include "tyr/planning/states/storages/fact_storage_data.hpp"
 #include "tyr/planning/states/storages/numeric_storage_data.hpp"
 #include "tyr/planning/states/storages/policies/config.hpp"
@@ -29,23 +30,25 @@ namespace urd
 
 /// A state as its repository stores it: its index and the keys of its storages (each a handle in its pool, by the storage
 /// policy). It is identified by its fluent facts, numeric values and temporal part, by which the repository
-/// deduplicates states; its derived atoms follow from them and are not stored (ExtendedState). Its builder holds the
-/// storages being built (unextended_state_builder.hpp).
+/// deduplicates states; its derived atoms follow from them. Its builder holds the storages being built (state_builder.hpp).
 template<::tyr::TaskKind Kind>
-struct data<::tyr::planning::UnextendedState<Kind>>
+struct data<::tyr::planning::State<Kind>>
 {
-    urd::key<::tyr::planning::UnextendedState<Kind>> index;
+    urd::key<::tyr::planning::State<Kind>> index;
     urd::key<::tyr::planning::FactStorage<Kind>> fact_storage;
+    urd::key<::tyr::planning::AtomStorage<Kind>> atom_storage;
     urd::key<::tyr::planning::NumericStorage<Kind>> numeric_storage;
     urd::key<::tyr::planning::Timeline> timeline;
 
     data() = default;
 
     data(urd::key<::tyr::planning::FactStorage<Kind>> fact_storage_,
+         urd::key<::tyr::planning::AtomStorage<Kind>> atom_storage_,
          urd::key<::tyr::planning::NumericStorage<Kind>> numeric_storage_,
          urd::key<::tyr::planning::Timeline> timeline_) :
         index(),
         fact_storage(fact_storage_),
+        atom_storage(atom_storage_),
         numeric_storage(numeric_storage_),
         timeline(timeline_)
     {
@@ -58,12 +61,13 @@ struct data<::tyr::planning::UnextendedState<Kind>>
     }
 
     using fields = urd::Fields<urd::field<"fact_storage", &data::fact_storage>,
+                               urd::field<"atom_storage", &data::atom_storage>,
                                urd::field<"numeric_storage", &data::numeric_storage>,
                                urd::field<"timeline", &data::timeline>>;
 
     using identifying_members = urd::Members<&data::fact_storage, &data::numeric_storage, &data::timeline>;
 
-    [[nodiscard]] urd::key<::tyr::planning::UnextendedState<Kind>> key() const noexcept { return index; }
+    [[nodiscard]] urd::key<::tyr::planning::State<Kind>> key() const noexcept { return index; }
 };
 
 }  // namespace urd

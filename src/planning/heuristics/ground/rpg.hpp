@@ -10,7 +10,7 @@
 #include "tyr/datalog/ground/workspaces/program.hpp"
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/programs/rpg.hpp"
-#include "tyr/planning/states/unextended_state_builder.hpp"
+#include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 
 #include <optional>

@@ -198,7 +198,7 @@ def _check_null_python_heuristic_workers_ground(task: planning.ground.Task) -> N
             pass
 
         @override
-        def evaluate(self, state: planning.ground.ExtendedStateBuilderView) -> float:
+        def evaluate(self, state: planning.ground.StateBuilderView) -> float:
             return 0.0
 
         def make_worker(self) -> None:
@@ -226,7 +226,7 @@ def _check_null_python_heuristic_workers_lifted(task: planning.lifted.Task) -> N
             pass
 
         @override
-        def evaluate(self, state: planning.lifted.ExtendedStateBuilderView) -> float:
+        def evaluate(self, state: planning.lifted.StateBuilderView) -> float:
             return 0.0
 
         def make_worker(self) -> None:
@@ -246,13 +246,13 @@ def _check_null_python_heuristic_workers_lifted(task: planning.lifted.Task) -> N
 
 def _check_python_goal_and_pruning_workers_ground(task: planning.ground.Task) -> None:
     state_repository, axiom_evaluator, successor_generator = make_components_ground(task)
-    initial_state = state_repository.initial_state()
+    initial_state = state_repository.initial_state(axiom_evaluator)
     fluent_variables = [fact.variable() for fact in initial_state.fluent_facts()]
     factory_indices: dict[str, list[tuple[type[object], int]]] = {"goal": [], "pruning": []}
     worker_ids: dict[str, set[int]] = {"goal": set(), "pruning": set()}
     callback_indices: dict[str, list[int | None]] = {"goal": [], "pruning": []}
     # A state a callback keeps outlives the call only as its own copy (the search reuses the builder it is handed).
-    retained_snapshots: list[tuple[planning.ground.UnextendedStateBuilder, tuple[formalism.FDRValue, ...]]] = []
+    retained_snapshots: list[tuple[planning.ground.StateBuilder, tuple[formalism.FDRValue, ...]]] = []
 
     class PythonGoalStrategy(planning.ground.GoalStrategy):
         def __init__(self, worker_index: int | None = None) -> None:
@@ -274,13 +274,13 @@ def _check_python_goal_and_pruning_workers_ground(task: planning.ground.Task) ->
         @override
         def is_dynamic_goal_satisfied(
             self,
-            seed_state: planning.ground.ExtendedStateBuilderView,
-            state: planning.ground.ExtendedStateBuilderView,
+            seed_state: planning.ground.StateBuilderView,
+            state: planning.ground.StateBuilderView,
         ) -> bool:
             callback_indices["goal"].append(self.worker_index)
             if len(callback_indices["goal"]) > 2 and not retained_snapshots:
                 kept = state_repository.state_builder()
-                kept.assign(state.unextended())
+                kept.assign(state)
                 retained_snapshots.append((kept, tuple(state.get(variable) for variable in fluent_variables)))
             return False
 
@@ -297,14 +297,14 @@ def _check_python_goal_and_pruning_workers_ground(task: planning.ground.Task) ->
             return worker
 
         @override
-        def should_prune_state(self, state: planning.ground.UnextendedStateBuilderView) -> bool:
+        def should_prune_state(self, state: planning.ground.StateBuilderView) -> bool:
             callback_indices["pruning"].append(self.worker_index)
             return False
 
         @override
         def should_prune_successor_state(
             self,
-            succ_state: planning.ground.UnextendedStateBuilderView,
+            succ_state: planning.ground.StateBuilderView,
             delta: planning.StateDelta,
             parent_is_start: bool,
             is_new: bool,
@@ -336,13 +336,13 @@ def _check_python_goal_and_pruning_workers_ground(task: planning.ground.Task) ->
 
 def _check_python_goal_and_pruning_workers_lifted(task: planning.lifted.Task) -> None:
     state_repository, axiom_evaluator, successor_generator = make_components_lifted(task)
-    initial_state = state_repository.initial_state()
+    initial_state = state_repository.initial_state(axiom_evaluator)
     fluent_variables = [fact.variable() for fact in initial_state.fluent_facts()]
     factory_indices: dict[str, list[tuple[type[object], int]]] = {"goal": [], "pruning": []}
     worker_ids: dict[str, set[int]] = {"goal": set(), "pruning": set()}
     callback_indices: dict[str, list[int | None]] = {"goal": [], "pruning": []}
     # A state a callback keeps outlives the call only as its own copy (the search reuses the builder it is handed).
-    retained_snapshots: list[tuple[planning.lifted.UnextendedStateBuilder, tuple[formalism.FDRValue, ...]]] = []
+    retained_snapshots: list[tuple[planning.lifted.StateBuilder, tuple[formalism.FDRValue, ...]]] = []
 
     class PythonGoalStrategy(planning.lifted.GoalStrategy):
         def __init__(self, worker_index: int | None = None) -> None:
@@ -364,13 +364,13 @@ def _check_python_goal_and_pruning_workers_lifted(task: planning.lifted.Task) ->
         @override
         def is_dynamic_goal_satisfied(
             self,
-            seed_state: planning.lifted.ExtendedStateBuilderView,
-            state: planning.lifted.ExtendedStateBuilderView,
+            seed_state: planning.lifted.StateBuilderView,
+            state: planning.lifted.StateBuilderView,
         ) -> bool:
             callback_indices["goal"].append(self.worker_index)
             if len(callback_indices["goal"]) > 2 and not retained_snapshots:
                 kept = state_repository.state_builder()
-                kept.assign(state.unextended())
+                kept.assign(state)
                 retained_snapshots.append((kept, tuple(state.get(variable) for variable in fluent_variables)))
             return False
 
@@ -387,14 +387,14 @@ def _check_python_goal_and_pruning_workers_lifted(task: planning.lifted.Task) ->
             return worker
 
         @override
-        def should_prune_state(self, state: planning.lifted.UnextendedStateBuilderView) -> bool:
+        def should_prune_state(self, state: planning.lifted.StateBuilderView) -> bool:
             callback_indices["pruning"].append(self.worker_index)
             return False
 
         @override
         def should_prune_successor_state(
             self,
-            succ_state: planning.lifted.UnextendedStateBuilderView,
+            succ_state: planning.lifted.StateBuilderView,
             delta: planning.StateDelta,
             parent_is_start: bool,
             is_new: bool,
@@ -438,8 +438,8 @@ def _check_missing_or_null_python_strategy_workers_ground(task: planning.ground.
         @override
         def is_dynamic_goal_satisfied(
             self,
-            seed_state: planning.ground.ExtendedStateBuilderView,
-            state: planning.ground.ExtendedStateBuilderView,
+            seed_state: planning.ground.StateBuilderView,
+            state: planning.ground.StateBuilderView,
         ) -> bool:
             return False
 
@@ -484,8 +484,8 @@ def _check_missing_or_null_python_strategy_workers_lifted(task: planning.lifted.
         @override
         def is_dynamic_goal_satisfied(
             self,
-            seed_state: planning.lifted.ExtendedStateBuilderView,
-            state: planning.lifted.ExtendedStateBuilderView,
+            seed_state: planning.lifted.StateBuilderView,
+            state: planning.lifted.StateBuilderView,
         ) -> bool:
             return False
 

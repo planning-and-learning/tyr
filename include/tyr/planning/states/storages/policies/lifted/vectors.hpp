@@ -24,7 +24,7 @@
 namespace tyr::planning
 {
 
-/// A bitset of a lifted state (S: its fluent facts) as the vector of its true positions.
+/// A bitset of a lifted state (S: its fluent facts or derived atoms) as the vector of its true positions.
 template<typename S, typename Context>
 class BitPositionsRepository
 {
@@ -35,8 +35,8 @@ public:
 
     BitPositionsRepository(Context& ctx, StorageScratch& scratch);
 
-    /// The store of a state repository's storages of S (urd's InsertsRecordsOf, FindsRecordsOf, ContainsKeysOf): a
-    /// record's true positions, stored once under their handle.
+    /// The store of a state repository's storages of S (urd's InsertsRecordsOf, FindsRecordsOf, ContainsKeysOf; the
+    /// derived pool hands its records out): a record's true positions, stored once under their handle.
     template<typename Make>
     std::pair<Key, bool> insert(const urd::data<S>& record, Make&& /*make*/)
     {
@@ -105,6 +105,16 @@ public:
     { return { *this, key }; }
 };
 
+template<typename... Tags, bool ThreadSafe>
+class StateComponentRepository<AtomStorage<LiftedTag>, Vectors<Sparse, Tags...>, ThreadSafe> :
+    public BitPositionsRepository<AtomStorage<LiftedTag>, StateStorageContext<LiftedTag, Vectors<Sparse, Tags...>, ThreadSafe>>
+{
+public:
+    using BitPositionsRepository<AtomStorage<LiftedTag>, StateStorageContext<LiftedTag, Vectors<Sparse, Tags...>, ThreadSafe>>::BitPositionsRepository;
+
+    [[nodiscard]] StoredStorage<AtomStorage<LiftedTag>, StateComponentRepository> operator[](urd::key<AtomStorage<LiftedTag>> key) const noexcept
+    { return { *this, key }; }
+};
 }
 
 #endif

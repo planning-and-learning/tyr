@@ -26,7 +26,7 @@
 namespace urd
 {
 
-/// A ground state's fluent facts being built: a value per FDR variable (unextended_state_data.hpp).
+/// A ground state's fluent facts being built: a value per FDR variable (state_data.hpp).
 template<typename C>
 struct builder<::tyr::planning::FactStorage<::tyr::GroundTag>, C>
 {

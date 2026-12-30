@@ -38,8 +38,8 @@ HeuristicContext<Kind> create_context(const std::string& problem)
 Values evaluate(const std::string& problem, bool positive_normal_form)
 {
     auto context = create_context<GroundTag>(problem);
-    const auto node = owned_initial_node(*context.state_repository);
-    const auto state = extended_state(node);
+    const auto node = owned_initial_node(*context.state_repository, *context.axiom_evaluator);
+    const auto state = built_state(node);
     const auto cost_mode = CostMode::UNIT;
     return { planning::MaxRPGHeuristic<GroundTag>::create(context.task, cost_mode, true, positive_normal_form)->evaluate(state),
              planning::AddRPGHeuristic<GroundTag>::create(context.task, cost_mode, true, positive_normal_form)->evaluate(state),

@@ -18,7 +18,7 @@
 #include "tyr/formalism/planning/environment_actions.hpp"
 #include "tyr/formalism/planning/grounder.hpp"
 #include "tyr/formalism/planning/initial_outcome_view.hpp"
-#include "tyr/planning/nodes/unextended_node_view.hpp"
+#include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/require_same_task.hpp"
 #include "tyr/planning/states/timeline_builder.hpp"
 #include "tyr/planning/successors/applicability.hpp"
@@ -85,12 +85,12 @@ void add_reads(formalism::ConjunctiveConditionView<Kind> condition, formalism::B
 
 /// A duration bound's number in `state`, in the binder's binding.
 template<TaskKind Kind, TaskKind StateKind>
-ygg::float_t value_of(formalism::FunctionExpressionView<Kind> expression, const ExtendedStateContext<StateKind>& state, formalism::Binder<Kind> binder)
+ygg::float_t value_of(formalism::FunctionExpressionView<Kind> expression, const StateContext<StateKind>& state, formalism::Binder<Kind> binder)
 { return evaluate(expression, context_of(state, binder)); }
 
 /// Whether `condition` holds in `state`, in the binder's binding.
 template<TaskKind Kind, TaskKind StateKind>
-bool holds(formalism::Binder<Kind> binder, formalism::ConjunctiveConditionView<Kind> condition, const ExtendedStateContext<StateKind>& state)
+bool holds(formalism::Binder<Kind> binder, formalism::ConjunctiveConditionView<Kind> condition, const StateContext<StateKind>& state)
 { return is_applicable(condition, context_of(state, binder)); }
 
 /// What a transition binds (its label's binding): a ground action, or a lifted action's row.
@@ -133,10 +133,10 @@ void read_action(Impl& impl, formalism::Binder<Kind> binder, formalism::ActionVa
     TransitionPolicy<Kind, Impl>::visit_action(impl, action, [&](const auto& owner) { read_effects<Kind>(impl, binder, action, owner); });
 }
 
-/// Throws std::invalid_argument where the states of `repository` belong to another task than the generator's.
+/// Throws std::invalid_argument where `node`'s state belongs to another task than the generator's.
 template<TaskKind Kind, MadeForTask<Kind> Impl>
-void validate_task(const Impl& impl, const StateRepository<Kind>& repository)
-{ require_same_task<Kind>("SuccessorGenerator: state belongs to a different task.", impl, repository); }
+void validate_task(const Impl& impl, const NodeBuilderView<Kind>& node)
+{ require_same_task<Kind>("SuccessorGenerator: state belongs to a different task.", impl, node.context()); }
 
 /**
  * Ending
@@ -144,7 +144,7 @@ void validate_task(const Impl& impl, const StateRepository<Kind>& repository)
 
 /// Whether a positive fluent fact of a condition holds in a state (positive_facts).
 template<TaskKind StateKind>
-bool holds_now(formalism::FDRFactView<formalism::FluentTag> fact, const ExtendedStateContext<StateKind>& context)
+bool holds_now(formalism::FDRFactView<formalism::FluentTag> fact, const StateContext<StateKind>& context)
 { return is_applicable<formalism::PositiveTag>(fact, context); }
 
 inline bool holds_now(formalism::LiteralView<LiftedTag, formalism::FluentTag> literal, const ApplicabilityContext& context)
@@ -157,7 +157,7 @@ inline bool holds_now(formalism::LiteralView<LiftedTag, formalism::FluentTag> li
 /// ponytail: in a lifted task a predicate's adders stand in for the ground task's relaxed reachability of each atom, and
 /// grounding's reachability is from the initial state (a timed initial literal deleting an atom for good comes later).
 template<TaskKind Kind, typename Part>
-bool can_end(const AddedFacts<Kind>& added, AddedFacts<Kind>& start_added, formalism::Binder<Kind> binder, Part part, const ExtendedStateContext<Kind>& state)
+bool can_end(const AddedFacts<Kind>& added, AddedFacts<Kind>& start_added, formalism::Binder<Kind> binder, Part part, const StateContext<Kind>& state)
 {
     const auto& context = context_of(state, binder);
     const auto end = part.end().condition();
@@ -204,12 +204,12 @@ void bind_enabled(formalism::Binder<Kind> binder, formalism::ActionRowView row, 
         formalism::extend(binder, object.index());
 }
 
-/// Whether every open durative action's over-all condition holds in `state` (an outcome's, extended).
+/// Whether every open durative action's over-all condition holds in `state` (an outcome's, closed under the axioms).
 template<TaskKind Kind, typename Impl>
-bool over_all_conditions_hold(Impl& impl, const ExtendedStateBuilderView<Kind>& state)
+bool over_all_conditions_hold(Impl& impl, const StateBuilderView<Kind>& state)
 {
     const auto binder = TransitionPolicy<Kind, Impl>::binder(impl);
-    const auto context = ExtendedStateContext<Kind>(*state.context().task(), state);
+    const auto context = StateContext<Kind>(*state.context().task(), state);
     for (const auto open : context.timeline().open())
         if (!with_open<Kind>(impl,
                              binder,
@@ -248,7 +248,7 @@ template<TaskKind Kind, typename Impl>
 void collect_end_facts(Impl& impl,
                        formalism::Binder<Kind> binder,
                        const formalism::Repository& repository,
-                       const ExtendedStateContext<Kind>& state,
+                       const StateContext<Kind>& state,
                        const OpenActionChildView& open,
                        EndFacts& out)
 {
@@ -292,10 +292,10 @@ void collect_end_facts(Impl& impl,
 /// falsifies another's over-all condition must end after it, so two of them that do so to each other never both end, and
 /// one must end no earlier than the earliest end of the other its start allows (start_p - start_e <= max_e - min_p).
 template<TaskKind Kind, typename Impl>
-bool open_actions_can_end(Impl& impl, const ExtendedStateBuilderView<Kind>& state)
+bool open_actions_can_end(Impl& impl, const StateBuilderView<Kind>& state)
 {
     const auto binder = TransitionPolicy<Kind, Impl>::binder(impl);
-    const auto context = ExtendedStateContext<Kind>(*state.context().task(), state);
+    const auto context = StateContext<Kind>(*state.context().task(), state);
     const auto open = context.timeline().open();
     const auto& repository = *state.context().task()->repository();
     auto& workspace = impl.evaluator.transitions;
@@ -331,7 +331,7 @@ bool open_actions_can_end(Impl& impl, const ExtendedStateBuilderView<Kind>& stat
 /// transition leaves (the stepper's monitor), in the monitor's own binding: every state an action is open in is left before
 /// the action ends. Whether the open actions' over-all conditions hold is the axiom step's to say (applicable).
 template<TaskKind Kind, typename Impl>
-void monitor_open_actions(Impl& impl, const StateRepository<Kind>& repository, const ExtendedStateContext<Kind>& source, TimelineBuilder& timeline)
+void monitor_open_actions(Impl& impl, const StateRepository<Kind>& repository, const StateContext<Kind>& source, TimelineBuilder& timeline)
 {
     using Policy = TransitionPolicy<Kind, Impl>;
     const auto binder = Policy::monitor_binder(impl);
@@ -385,7 +385,7 @@ BoundEffects<Kind> bind_action(Impl& impl, formalism::Binder<Kind> binder, Bindi
 
 /// The bindings in which an effect of an applied or started action fires in `context` (the policy's).
 template<TaskKind Kind, typename Impl>
-auto firing_in(Impl& impl, formalism::Binder<Kind> binder, const ExtendedStateContext<Kind>& context)
+auto firing_in(Impl& impl, formalism::Binder<Kind> binder, const StateContext<Kind>& context)
 {
     return [&impl, binder, &context](formalism::ActionVariantView<Kind> action, typename EffectNodes<Kind>::Effect effect, auto apply)
     { TransitionPolicy<Kind, Impl>::for_each_firing_binding(impl, binder, action, effect, context, apply); };
@@ -407,11 +407,12 @@ outcome_set(Impl& impl, formalism::Binder<Kind> binder, formalism::ActionVariant
 /// Whether `binding` applies in `node`'s state: its action's condition holds, and the effects that fire in it neither
 /// conflict nor are undefined (FiredEffects: collect).
 template<TaskKind Kind, typename Impl, ActionBindingOf<Kind> Binding>
-bool binding_applies(Impl& impl, const ExtendedNodeBuilderView<Kind>& node, Binding binding)
+bool binding_applies(Impl& impl, const NodeBuilderView<Kind>& node, Binding binding)
 {
     auto& workspace = impl.evaluator.transitions;
     const auto binder = TransitionPolicy<Kind, Impl>::binder(impl);
-    const auto state_context = state_context_of(node);
+    const auto source_state = node.state().unpack();
+    const auto state_context = state_context_of(node, source_state);
     const auto part = bind_action<Kind>(impl, binder, binding);
     if (!holds(binder, formalism::condition_of(part.action), state_context))
         return false;
@@ -433,7 +434,7 @@ template<TaskKind Kind, typename Impl, typename Label, ScheduleRecording Recordi
 void apply_transition(Impl& impl,
                       formalism::Binder<Kind> binder,
                       const StateRepository<Kind>& repository,
-                      const ExtendedStateContext<Kind>& context,
+                      const StateContext<Kind>& context,
                       const Label& label,
                       OutcomeRange set,
                       ForEachFiringBinding<Kind> firing,
@@ -470,7 +471,7 @@ void apply_transition(Impl& impl,
             const auto picked = bound(picks);
             return build_outcome(repository,
                                  outcome,
-                                 [&](UnextendedStateBuilder<Kind>& state)
+                                 [&](StateBuilder<Kind>& state)
                                  {
                                      if (picks.data() != collected)
                                      {
@@ -502,7 +503,7 @@ void enable_timed_effects(Impl& impl,
                           formalism::Binder<Kind> binder,
                           formalism::ActionVariantView<Kind> action,
                           formalism::DurativeActionView<Kind, E> part,
-                          const ExtendedStateContext<Kind>& state,
+                          const StateContext<Kind>& state,
                           TemporalStepper::Start& start)
 {
     using Policy = TransitionPolicy<Kind, Impl>;
@@ -548,8 +549,8 @@ bool prepare_start(Impl& /*impl*/,
                    formalism::ActionVariantView<Kind> /*action*/,
                    Binding /*binding*/,
                    V /*record*/,
-                   const ExtendedStateContext<Kind>& /*state_context*/,
-                   ExtendedStateContext<Kind>& /*context*/,
+                   const StateContext<Kind>& /*state_context*/,
+                   StateContext<Kind>& /*context*/,
                    TemporalStepper::Kind& /*temporal*/)
 { return true; }
 
@@ -563,8 +564,8 @@ bool prepare_start(Impl& impl,
                    formalism::ActionVariantView<Kind> action,
                    Binding binding,
                    V record,
-                   const ExtendedStateContext<Kind>& state_context,
-                   ExtendedStateContext<Kind>& context,
+                   const StateContext<Kind>& state_context,
+                   StateContext<Kind>& context,
                    TemporalStepper::Kind& temporal)
 {
     using Policy = TransitionPolicy<Kind, Impl>;
@@ -583,17 +584,13 @@ bool prepare_start(Impl& impl,
 /// (none if its duration's bounds admit none or it can never end): its effects apply where their conditions hold (?duration
 /// the duration its bounds fix), its timed effects whose start part holds are enabled.
 template<TaskKind Kind, typename Impl, ActionBindingOf<Kind> Binding, ScheduleRecording Recording, SuccessorOut<Kind> Out>
-void action_transition(Impl& impl,
-                       const ExtendedNodeBuilderView<Kind>& node,
-                       const StateRepository<Kind>& repository,
-                       Binding binding,
-                       Recording& recording,
-                       Out& out)
+void action_transition(Impl& impl, const NodeBuilderView<Kind>& node, const StateRepository<Kind>& repository, Binding binding, Recording& recording, Out& out)
 {
     using Policy = TransitionPolicy<Kind, Impl>;
     auto& workspace = impl.evaluator.transitions;
     const auto binder = Policy::binder(impl);
-    const auto state_context = state_context_of(node);
+    const auto source_state = node.state().unpack();
+    const auto state_context = state_context_of(node, source_state);
     const auto part = bind_action<Kind>(impl, binder, binding);
     const auto action = part.action;
 
@@ -631,7 +628,7 @@ void for_each_enabled_effect(formalism::Binder<Kind> binder,
                              formalism::ActionRowView row,
                              formalism::DurativeActionView<Kind, E> part,
                              const OpenActionChildView& open,
-                             const ExtendedStateContext<Kind>& state,
+                             const StateContext<Kind>& state,
                              F f)
 {
     const auto timed_effects = part.timed_effects();
@@ -654,7 +651,7 @@ void read_end(Impl& impl,
               formalism::ActionRowView row,
               formalism::DurativeActionView<Kind, E> part,
               const OpenActionChildView& open,
-              const ExtendedStateContext<Kind>& state)
+              const StateContext<Kind>& state)
 {
     auto& happening = impl.evaluator.transitions.happening;
     auto& reads = happening.reads;
@@ -691,7 +688,7 @@ template<TaskKind Kind, typename Impl, EnvironmentTag E, ScheduleRecording Recor
 void end_open_action(Impl& impl,
                      formalism::Binder<Kind> binder,
                      const StateRepository<Kind>& repository,
-                     const ExtendedStateContext<Kind>& state,
+                     const StateContext<Kind>& state,
                      std::uint32_t open,
                      formalism::DurativeActionView<Kind, E> part,
                      Recording& recording,
@@ -758,15 +755,11 @@ void end_open_action(Impl& impl,
 /// their variables whose conditions hold, and the timed effects its start enabled for those whose end part holds; it
 /// reads its over-all condition up to here. ?duration is the duration its start fixed.
 template<TaskKind Kind, typename Impl, ScheduleRecording Recording, SuccessorOut<Kind> Out>
-void end_transition(Impl& impl,
-                    const ExtendedNodeBuilderView<Kind>& node,
-                    const StateRepository<Kind>& repository,
-                    std::uint32_t open,
-                    Recording& recording,
-                    Out& out)
+void end_transition(Impl& impl, const NodeBuilderView<Kind>& node, const StateRepository<Kind>& repository, std::uint32_t open, Recording& recording, Out& out)
 {
     const auto binder = TransitionPolicy<Kind, Impl>::binder(impl);
-    const auto state_context = state_context_of(node);
+    const auto source_state = node.state().unpack();
+    const auto state_context = state_context_of(node, source_state);
     with_open<Kind>(impl,
                     binder,
                     *node.context().task()->repository(),
@@ -781,7 +774,7 @@ void end_transition(Impl& impl,
 /// their values; nothing else changes, its accumulators the node's. A task without probabilistic initial effects has one
 /// outcome, the node's state. Its label is the initial transition.
 template<TaskKind Kind, SuccessorOut<Kind> Out>
-void initial_transition(const UnextendedNodeBuilderView<Kind>& node, const StateRepository<Kind>& repository, Out& out)
+void initial_transition(const NodeBuilderView<Kind>& node, const StateRepository<Kind>& repository, Out& out)
 {
     const auto& task = *node.context().task();
     auto& fdr = *task.fdr_context();
@@ -824,9 +817,10 @@ void initial_transition(const UnextendedNodeBuilderView<Kind>& node, const State
         {
             return build_outcome(repository,
                                  outcome,
-                                 [&](UnextendedStateBuilder<Kind>& state)
+                                 [&](StateBuilder<Kind>& state)
                                  {
-                                     state.assign_contents(source_state);
+                                     state.assign_unextended_part(source_state);
+                                     state.clear_extended_part();
                                      for (const auto polarity : { false, true })
                                          for (const auto picked : picks)
                                              for (const auto literal : picked.literals())

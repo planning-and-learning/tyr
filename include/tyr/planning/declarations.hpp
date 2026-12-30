@@ -53,8 +53,8 @@ class Task;
 template<TaskKind Kind>
 inline constexpr bool default_positive_normal_form = std::same_as<Kind, GroundTag>;
 
-/// The tags of a state's storages, values its record holds (unextended_state_data.hpp): its fluent facts and its numeric values. A
-/// storage's record holds it packed, its builder unpacked (state_storage.hpp).
+/// The tags of a state's storages, values its record holds (state_data.hpp): its fluent facts, its derived atoms and its
+/// numeric values. A storage's record holds it packed, its builder unpacked (state_storage.hpp).
 template<TaskKind Kind>
 struct FactStorage
 {
@@ -64,12 +64,13 @@ struct FactStorage
     static constexpr bool state_storage = true;
 };
 
-/// The tag of an extended state's derived atoms, a builder only: stored nowhere (extended_state_builder.hpp).
 template<TaskKind Kind>
 struct AtomStorage
 {
     static constexpr std::string_view name = "AtomStorage";
-    using storage = urd::builder_only;
+    using storage = urd::interned;
+    /// A state's storage: stored in a pool of its state repository (StateStorageKind).
+    static constexpr bool state_storage = true;
 };
 
 template<TaskKind Kind>
@@ -170,43 +171,25 @@ using TimelineBuilderView = urd::borrowed_view<Timeline, StateSymbolRepository, 
 template<TaskKind Kind>
 using TaskPtr = std::shared_ptr<Task<Kind>>;
 
-/// The tag of a search node, a builder only (no record: stored nowhere): UnextendedNodeBuilder<Kind>
+/// The tag of a search node, a builder only (no record: stored nowhere): NodeBuilder<Kind>
 /// holds its state as a child (its key where it is registered and kept, built where it is made: node_builder.hpp), its
 /// metric and its accumulators.
 template<TaskKind Kind>
-struct UnextendedNode
+struct Node
 {
-    static constexpr std::string_view name = "UnextendedNode";
+    static constexpr std::string_view name = "Node";
     using storage = urd::builder_only;
 };
 
 class StaticState;
 
-/// The tag of a state: its record urd::data<UnextendedState<Kind>> is the state as its repository stores it, its storages packed
-/// (unextended_state_data.hpp); its builder UnextendedStateBuilder<Kind> holds them unpacked (unextended_state_builder.hpp).
+/// The tag of a state: its record urd::data<State<Kind>> is the state as its repository stores it, its storages packed
+/// (state_data.hpp); its builder StateBuilder<Kind> holds them unpacked (state_builder.hpp).
 template<TaskKind Kind>
-struct UnextendedState
+struct State
 {
-    static constexpr std::string_view name = "UnextendedState";
+    static constexpr std::string_view name = "State";
     using storage = urd::interned;
-};
-
-/// The tag of an extended state, a builder only (stored nowhere): a state and the derived atoms its axioms give it
-/// (AxiomEvaluator::extend).
-template<TaskKind Kind>
-struct ExtendedState
-{
-    static constexpr std::string_view name = "ExtendedState";
-    using storage = urd::builder_only;
-};
-
-/// The tag of an extended node, a builder only (stored nowhere): a node and its state extended (AxiomEvaluator::extend).
-/// What a node's transitions are found from.
-template<TaskKind Kind>
-struct ExtendedNode
-{
-    static constexpr std::string_view name = "ExtendedNode";
-    using storage = urd::builder_only;
 };
 
 /// An environment: what a transition leads to, as tyr lists it, and the generation of a node's successors there over the
@@ -298,8 +281,6 @@ struct Successor
 
 template<TaskKind Kind>
 class StateContext;
-template<TaskKind Kind>
-class ExtendedStateContext;
 
 struct StateDelta;
 
@@ -324,14 +305,14 @@ using StateRepositoryTypes = boost::mp11::mp_list<Successor<NondeterministicTag,
                                                   OutcomeNode<GeneralTag, Kind>,
                                                   Plan<DeterministicTag, Kind>,
                                                   Successor<DeterministicTag, Kind>,
-                                                  UnextendedNode<Kind>,
+                                                  Node<Kind>,
                                                   TransitionVariant,
                                                   ActionTransition,
                                                   EndTransition,
                                                   TimedLiteralTransition,
                                                   InitialTransition,
                                                   ygg::Row<formalism::ActionVariant<LiftedTag>>,
-                                                  UnextendedState<Kind>,
+                                                  State<Kind>,
                                                   FactStorage<Kind>,
                                                   AtomStorage<Kind>,
                                                   NumericStorage<Kind>,
@@ -355,35 +336,25 @@ using StateRepositoryPtr = std::shared_ptr<StateRepository<Kind>>;
 
 /// A state read unpacked: the view of its builder (a registered state's, which holds its index, or one being built),
 /// borrowed, through a state repository of its task. What every reader of a state takes: a node's state reads as it, and
-/// a view that shares a builder (SharedUnextendedStateBuilderView) lends it (urd::borrowed_view).
+/// a view that shares a builder (SharedStateBuilderView) lends it (urd::borrowed_view).
 /// A state's builder, read through its state repository.
 template<TaskKind Kind>
-using UnextendedStateBuilder = urd::builder<UnextendedState<Kind>, StateRepository<Kind>>;
+using StateBuilder = urd::builder<State<Kind>, StateRepository<Kind>>;
 template<TaskKind Kind>
-using UnextendedStateBuilderView = urd::borrowed_view<UnextendedState<Kind>, StateRepository<Kind>, UnextendedStateBuilder<Kind>>;
+using StateBuilderView = urd::borrowed_view<State<Kind>, StateRepository<Kind>, StateBuilder<Kind>>;
 /// A state on its own, unpacked: the view of its builder, shared (the builder goes back to its repository's pool with
 /// the last copy), through the repository that holds it. What a repository hands out a state as where no node holds it.
 template<TaskKind Kind>
-using SharedUnextendedStateBuilderView = urd::shared_view<UnextendedState<Kind>, StateRepository<Kind>, UnextendedStateBuilder<Kind>>;
-/// An extended state: its builder, held by value (it shares the state it extends), the view that borrows it and the one
-/// that owns it, read through the state's repository.
-template<TaskKind Kind>
-using ExtendedStateBuilder = urd::builder<ExtendedState<Kind>, StateRepository<Kind>>;
-template<TaskKind Kind>
-using ExtendedStateBuilderView = urd::borrowed_view<ExtendedState<Kind>, StateRepository<Kind>, ExtendedStateBuilder<Kind>>;
-template<TaskKind Kind>
-using OwnedExtendedStateBuilderView = urd::owning_view<ExtendedState<Kind>, StateRepository<Kind>, ExtendedStateBuilder<Kind>>;
-/// The storages of a state and of an extended one being built, borrowed, read through their state repository (which
-/// resolves the task's facts through the formalism repository it nests): fluent facts, derived atoms and numeric values.
+using SharedStateBuilderView = urd::shared_view<State<Kind>, StateRepository<Kind>, StateBuilder<Kind>>;
+/// A state's storages being built, borrowed, read through their state repository (which resolves the task's facts
+/// through the formalism repository it nests): its fluent facts, derived atoms and numeric values.
 template<TaskKind Kind>
 using FactStorageBuilderView = urd::borrowed_view<FactStorage<Kind>, StateRepository<Kind>, urd::builder<FactStorage<Kind>, StateRepository<Kind>>>;
-template<TaskKind Kind>
-using AtomStorageBuilder = urd::builder<AtomStorage<Kind>, StateRepository<Kind>>;
 template<TaskKind Kind>
 using AtomStorageBuilderView = urd::borrowed_view<AtomStorage<Kind>, StateRepository<Kind>, urd::builder<AtomStorage<Kind>, StateRepository<Kind>>>;
 template<TaskKind Kind>
 using NumericStorageBuilderView = urd::borrowed_view<NumericStorage<Kind>, StateRepository<Kind>, urd::builder<NumericStorage<Kind>, StateRepository<Kind>>>;
-/// A successor in environment E as the environment writes it from a node, not
+/// A successor in environment E as the environment writes it from a node, neither closed under the axioms nor
 /// registered: its record's builder (its label and its outcomes, or in the general environment its distributions of
 /// them, or a deterministic one's node), read through the node's state repository, which the steps that close and
 /// register it take.
@@ -404,13 +375,13 @@ using SuccessorBuilderView = urd::borrowed_view<Successor<E, Kind>, StateReposit
 template<EnvironmentTag E, TaskKind Kind>
 using OwnedSuccessorBuilderView = urd::owning_view<Successor<E, Kind>, StateRepository<Kind>, SuccessorBuilder<E, Kind>>;
 /// A registered state, packed: the view of its record's index, through its repository, which must outlive it (unpack()
-/// gives it unpacked, a SharedUnextendedStateBuilderView).
+/// gives it unpacked, a SharedStateBuilderView).
 template<TaskKind Kind>
-using UnextendedStateView = urd::index_view<UnextendedState<Kind>, StateRepository<Kind>>;
+using StateView = urd::index_view<State<Kind>, StateRepository<Kind>>;
 /// A node (its builder: its state by its key or built), borrowed and read through its state repository; likewise a
 /// successor (its node a child: read as the view of its builder).
 template<TaskKind Kind>
-using UnextendedNodeBuilder = urd::builder<UnextendedNode<Kind>, StateRepository<Kind>>;
+using NodeBuilder = urd::builder<Node<Kind>, StateRepository<Kind>>;
 /// A transition a node offers: a transition built (borrowed: valid during the callback that receives it), read through
 /// the state repository it is built in.
 /// A transition's builder (a builder only), read through the state repository it is built in.
@@ -423,23 +394,15 @@ using TransitionLabel = urd::borrowed_view<TransitionVariant, StateRepository<Ki
 template<TaskKind Kind>
 using TransitionVariantChildView = urd::child_view<TransitionVariant, StateRepository<Kind>>;
 template<TaskKind Kind>
-using UnextendedNodeBuilderView = urd::borrowed_view<UnextendedNode<Kind>, StateRepository<Kind>, UnextendedNodeBuilder<Kind>>;
+using NodeBuilderView = urd::borrowed_view<Node<Kind>, StateRepository<Kind>, NodeBuilder<Kind>>;
 /// A node owned (its builder by value) and read through its repository, which must outlive it: a node handed out on its
 /// own, or kept apart from a search (a start node given, a goal node found: its state by its key, keyed_node).
 template<TaskKind Kind>
-using OwnedUnextendedNodeBuilderView = urd::owning_view<UnextendedNode<Kind>, StateRepository<Kind>, UnextendedNodeBuilder<Kind>>;
+using OwnedNodeBuilderView = urd::owning_view<Node<Kind>, StateRepository<Kind>, NodeBuilder<Kind>>;
 
 /// A node's builder shared (unpack(): a builder's view the builder itself, unowned).
 template<TaskKind Kind>
-using SharedUnextendedNodeBuilderView = urd::shared_view<UnextendedNode<Kind>, StateRepository<Kind>, UnextendedNodeBuilder<Kind>>;
-/// An extended node: its builder, held by value (it shares the node it extends), the view that borrows it and the one that
-/// owns it, read through the node's state repository.
-template<TaskKind Kind>
-using ExtendedNodeBuilder = urd::builder<ExtendedNode<Kind>, StateRepository<Kind>>;
-template<TaskKind Kind>
-using ExtendedNodeBuilderView = urd::borrowed_view<ExtendedNode<Kind>, StateRepository<Kind>, ExtendedNodeBuilder<Kind>>;
-template<TaskKind Kind>
-using OwnedExtendedNodeBuilderView = urd::owning_view<ExtendedNode<Kind>, StateRepository<Kind>, ExtendedNodeBuilder<Kind>>;
+using SharedNodeBuilderView = urd::shared_view<Node<Kind>, StateRepository<Kind>, NodeBuilder<Kind>>;
 /// A plan of environment E (a builder only: it has no record and is stored nowhere), borrowed or owned, read through
 /// the state repository of its task.
 template<EnvironmentTag E, TaskKind Kind>
@@ -457,7 +420,7 @@ using AxiomEvaluatorPtr = std::shared_ptr<AxiomEvaluator<Kind>>;
 /// A state builder held by its handle, from its repository's builder storage (StateRepository::state_builder), to which it goes back
 /// with the handle: what a successor is written into, and what a node holds its state as.
 template<TaskKind Kind>
-using UnextendedStateBuilderHandle = urd::handle<UnextendedStateBuilder<Kind>>;
+using StateBuilderHandle = urd::handle<StateBuilder<Kind>>;
 
 template<TaskKind Kind>
 class Heuristic;
@@ -570,17 +533,17 @@ using DefaultEventHandlerPtr = std::shared_ptr<DefaultEventHandler<Kind>>;
 }
 
 /// A state repository's builders, of its kinds but its plans and states (whose views tyr writes itself: a plan's every
-/// view, planning/environments/deterministic/plans/plan_view.hpp; a state's builder's, planning/states/unextended_state_view.hpp), are
+/// view, planning/environments/deterministic/plans/plan_view.hpp; a state's builder's, planning/states/state_view.hpp), are
 /// written (as are their views), compared and hashed out of line, in src/planning/formatter.cpp: a source writing or
 /// comparing a record calls them instead of compiling them for every record below it (urd/elements/out_of_line.hpp).
 template<tyr::TaskKind Kind>
 struct urd::out_of_line<tyr::planning::StateRepository<Kind>>
 {
-    using kinds = boost::mp11::mp_remove_if_q<
-        tyr::planning::StateRepositoryTypes<Kind>,
-        boost::mp11::mp_bind<boost::mp11::mp_set_contains,
-                             boost::mp11::mp_list<tyr::planning::Plan<tyr::DeterministicTag, Kind>, tyr::planning::UnextendedState<Kind>>,
-                             boost::mp11::_1>>;
+    using kinds =
+        boost::mp11::mp_remove_if_q<tyr::planning::StateRepositoryTypes<Kind>,
+                                    boost::mp11::mp_bind<boost::mp11::mp_set_contains,
+                                                         boost::mp11::mp_list<tyr::planning::Plan<tyr::DeterministicTag, Kind>, tyr::planning::State<Kind>>,
+                                                         boost::mp11::_1>>;
 };
 
 #endif

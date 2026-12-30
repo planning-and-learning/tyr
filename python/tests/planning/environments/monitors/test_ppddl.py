@@ -49,11 +49,11 @@ def _initial_distribution(
     if isinstance(environment, lifted.probabilistic.Environment):
         lifted_repository = environment.state_repository()
         lifted_label = lifted.TransitionVariantBuilder(lifted.InitialTransitionBuilder())
-        lifted_node = lifted_repository.initial_node()
+        lifted_node = lifted_repository.initial_node(environment.axiom_evaluator())
         return environment.successor(lifted_node, lifted_label.view(lifted_repository))
     repository = environment.state_repository()
     label = ground.TransitionVariantBuilder(ground.InitialTransitionBuilder())
-    initial_node = repository.initial_node()
+    initial_node = repository.initial_node(environment.axiom_evaluator())
     return environment.successor(initial_node, label.view(repository))
 
 
@@ -76,6 +76,7 @@ def test_a_probabilistic_initial_state_is_the_initial_distribution(module: Modul
     assert sorted(round(outcome.probability(), 6) for outcome in outcomes) == sorted(
         round(heads * face, 6) for heads in (0.6, 0.4) for face in (0.2, 0.3, 0.5)
     )
+    environment.axiom_evaluator().extend(initial, environment.state_repository())
     stored = environment.state_repository().insert(initial)
     assert len(stored.outcomes()) == 6
     with pytest.raises(ValueError, match="deterministic"):
@@ -94,7 +95,7 @@ def test_rewards_and_the_goal_reward_are_exposed(module: ModuleType) -> None:
     assert metric is not None
     assert metric.optimization_direction() == OptimizationDirection.Maximize
     environment = module.probabilistic.Environment(*_services(module, task))
-    initial = environment.state_repository().initial_node()
+    initial = environment.state_repository().initial_node(environment.axiom_evaluator())
     assert task.task().direction() == OptimizationDirection.Maximize
     (flip,) = environment.successors(initial)
     outcomes = flip.outcomes()
@@ -111,7 +112,7 @@ def test_an_ippc2004_task_has_probabilistic_successors(module: ModuleType) -> No
     initial_distribution = _initial_distribution(environment).view(environment.state_repository()).outcomes()
     assert len(initial_distribution) == 1
     assert initial_distribution[0].probability() == 1
-    initial = environment.state_repository().initial_node()
+    initial = environment.state_repository().initial_node(environment.axiom_evaluator())
     successors = environment.successors(initial)
     assert successors
     for successor in successors:

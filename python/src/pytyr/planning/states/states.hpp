@@ -21,11 +21,11 @@
 #include <tyr/planning/environments/general/successors/successor_view.hpp>
 #include <tyr/planning/environments/successors/successor_view.hpp>
 #include <tyr/planning/environments/successors/successors.hpp>
+#include <tyr/planning/states/state_builder.hpp>
+#include <tyr/planning/states/state_data.hpp>
 #include <tyr/planning/states/state_repository.hpp>
 #include <tyr/planning/states/state_symbol_repository.hpp>
 #include <tyr/planning/states/storages/policies/policy.hpp>
-#include <tyr/planning/states/unextended_state_builder.hpp>
-#include <tyr/planning/states/unextended_state_data.hpp>
 #include <tyr/planning/successors/transition_view.hpp>
 #include <tyr/planning/tasks/task.hpp>
 #include <urd/elements/view.hpp>
@@ -42,15 +42,12 @@ template<TaskKind Kind>
 void bind_states(nb::module_& m)
 {
     urd::python::bind_record<FactStorage<Kind>, StateRepository<Kind>>(m);
+    urd::python::bind_record<AtomStorage<Kind>, StateRepository<Kind>>(m);
     urd::python::bind_record<NumericStorage<Kind>, StateRepository<Kind>>(m);
-    urd::python::bind_record<UnextendedState<Kind>, StateRepository<Kind>>(m);
+    urd::python::bind_record<State<Kind>, StateRepository<Kind>>(m);
     // Its builder's view shared: with its interned view and its builder's (bind_record), the forms a node's state takes
     // (urd::child).
-    urd::python::bind_view<SharedUnextendedStateBuilderView<Kind>>(m);
-    // An extended state is made by AxiomEvaluator.extend only: its views, and its derived atoms'.
-    urd::python::bind_builder_kind<AtomStorage<Kind>, StateRepository<Kind>>(m);
-    urd::python::bind_view<ExtendedStateBuilderView<Kind>>(m);
-    urd::python::bind_view<OwnedExtendedStateBuilderView<Kind>>(m);
+    urd::python::bind_view<SharedStateBuilderView<Kind>>(m);
     bind_state_serialization<Kind>();
 
     using namespace nb::literals;
@@ -71,10 +68,10 @@ void bind_state_repository(nb::module_& m, const std::string& name)
 
     nb::class_<T>(m, name.c_str())  //
         .def(nb::new_(&T::create), "task"_a)
-        .def("initial_node", &T::initial_node, "The initial node: the task's initial state, registered, and its metric.")
+        .def("initial_node", &T::initial_node, "axiom_evaluator"_a, "The initial node: the task's initial state, registered, and its metric.")
         // The lookup and interning of a successor of any environment, in place on the successor a callback gets (Environment.
-        // for_each_successor): the lookup gives each of its states registered already its index;
-        // interning registers its states and stores its label.
+        // for_each_successor): the lookup gives each of its states registered already its index and derived atoms;
+        // interning registers its states (closed under the axioms: RuntimeError otherwise) and stores its label.
         .def("find", nb::overload_cast<SuccessorBuilder<DeterministicTag, Kind>&>(&T::template find<SuccessorBuilder<DeterministicTag, Kind>>), "successor"_a)
         .def("find",
              nb::overload_cast<SuccessorBuilder<NondeterministicTag, Kind>&>(&T::template find<SuccessorBuilder<NondeterministicTag, Kind>>),
@@ -107,39 +104,48 @@ void bind_state_repository(nb::module_& m, const std::string& name)
              nb::overload_cast<>(&T::template get<StateSymbolRepository>, nb::const_),
              nb::rv_policy::reference_internal,
              "The state symbol repository it nests: where its states' timelines are stored, what they are read through.")
-        .def("initial_state", [](T& self) { return self.share(self.initial_state()); })
+        .def(
+            "initial_state",
+            [](T& self, AxiomEvaluator<Kind>& axiom_evaluator) { return self.share(self.initial_state(axiom_evaluator)); },
+            "axiom_evaluator"_a)
         .def(
             "state_builder",
             [](const T& self) { return urd::clone(*self.state_builder()); },
             "A builder of a state of this repository, emptied: what a successor is written into.")
         .def(
             "registered_state",
-            [](const T& self, urd::index<UnextendedState<Kind>> state_index) { return self.share(self.registered_state(state_index)); },
+            [](const T& self, urd::index<State<Kind>> state_index) { return self.share(self.registered_state(state_index)); },
             "state_index"_a)
-        .def("num_states", [](const T& self) { return self.template size<UnextendedState<Kind>>(); })
+        .def("num_states", [](const T& self) { return self.template size<State<Kind>>(); })
         .def("memory_usage", &T::memory_usage)
         .def(
             "create_state",
             [](T& self,
+               AxiomEvaluator<Kind>& axiom_evaluator,
                const urd::Sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>& fluent_facts,
                const urd::Sequence<std::pair<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>, ygg::float_t>>& fterm_values)
-            { return self.share(self.create_state(fluent_facts, fterm_values)); },
+            { return self.share(self.create_state(axiom_evaluator, fluent_facts, fterm_values)); },
+            "axiom_evaluator"_a,
             "fluent_facts"_a,
             "fterm_values"_a)
         .def(
             "create_state",
             [](T& self,
+               AxiomEvaluator<Kind>& axiom_evaluator,
                const urd::Sequence<formalism::FDRFactView<formalism::FluentTag>>& fluent_facts,
                const urd::Sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>& fterm_values)
-            { return self.share(self.create_state(fluent_facts, fterm_values)); },
+            { return self.share(self.create_state(axiom_evaluator, fluent_facts, fterm_values)); },
+            "axiom_evaluator"_a,
             "fluent_facts"_a,
             "fterm_values"_a)
         .def(
             "create_state",
             [](T& self,
+               AxiomEvaluator<Kind>& axiom_evaluator,
                const urd::Sequence<urd::owning_view<formalism::FDRFact<formalism::FluentTag>, formalism::Repository>>& fluent_facts,
                const urd::Sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>& fterm_values)
-            { return self.share(self.create_state(fluent_facts, fterm_values)); },
+            { return self.share(self.create_state(axiom_evaluator, fluent_facts, fterm_values)); },
+            "axiom_evaluator"_a,
             "fluent_facts"_a,
             "fterm_values"_a);
 }

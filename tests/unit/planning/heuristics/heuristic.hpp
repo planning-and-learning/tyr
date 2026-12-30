@@ -143,9 +143,9 @@ void expect_relaxed_plan_reset_after_dead_end()
 {
     auto context = create_preferred_action_reset_context<Kind>();
     auto heuristic = tyr::planning::FFRPGHeuristic<Kind>::create(context.task);
-    const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository);
+    const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
 
-    EXPECT_EQ(heuristic->evaluate(tyr::tests::extended_state(initial_node)), 1);
+    EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 1);
     EXPECT_FALSE(heuristic->relaxed_plan()->empty());
 
     const auto successors =
@@ -154,7 +154,7 @@ void expect_relaxed_plan_reset_after_dead_end()
         std::ranges::find_if(successors,
                              [](const auto& successor) { return tyr::tests::label_binding(successor.label()).relation().name().str() == "consume"; });
     ASSERT_NE(dead_end, successors.end());
-    EXPECT_EQ(heuristic->evaluate(tyr::tests::extended_state(dead_end->node())), std::numeric_limits<ygg::float_t>::infinity());
+    EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(dead_end->node())), std::numeric_limits<ygg::float_t>::infinity());
     EXPECT_TRUE(heuristic->relaxed_plan()->empty());
 }
 
@@ -163,9 +163,9 @@ void expect_builtin_set_goal_reconfigures_evaluator()
 {
     auto context = create_preferred_action_reset_context<Kind>();
     auto heuristic = tyr::planning::AddRPGHeuristic<Kind>::create(context.task);
-    const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository);
+    const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
 
-    EXPECT_EQ(heuristic->evaluate(tyr::tests::extended_state(initial_node)), 1);
+    EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 1);
 
     const auto successors =
         tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator);
@@ -175,15 +175,15 @@ void expect_builtin_set_goal_reconfigures_evaluator()
     ASSERT_NE(achieve, successors.end());
     heuristic->set_goal(tyr::tests::ground_condition(context.task, tyr::tests::label_binding(achieve->label())));
 
-    EXPECT_EQ(heuristic->evaluate(tyr::tests::extended_state(initial_node)), 0);
+    EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 0);
 }
 
-template<TaskKind Kind, template<TaskKind> class Heuristic>
+template<TaskKind Kind, template<TaskKind K> class Heuristic>
 void expect_worker_snapshots_configured_goal()
 {
     auto context = create_preferred_action_reset_context<Kind>();
     auto heuristic = Heuristic<Kind>::create(context.task);
-    const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository);
+    const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
     const auto successors =
         tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator);
     const auto achieve =
@@ -195,8 +195,8 @@ void expect_worker_snapshots_configured_goal()
     auto worker = heuristic->make_worker();
 
     ASSERT_NE(worker.get(), heuristic.get());
-    EXPECT_EQ(heuristic->evaluate(tyr::tests::extended_state(initial_node)), 0);
-    EXPECT_EQ(worker->evaluate(tyr::tests::extended_state(initial_node)), 0);
+    EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 0);
+    EXPECT_EQ(worker->evaluate(tyr::tests::built_state(initial_node)), 0);
 }
 
 template<TaskKind Kind>
@@ -204,9 +204,9 @@ void expect_worker_has_independent_relaxed_plan()
 {
     auto context = create_preferred_action_reset_context<Kind>();
     auto heuristic = tyr::planning::FFRPGHeuristic<Kind>::create(context.task);
-    const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository);
+    const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
 
-    EXPECT_EQ(heuristic->evaluate(tyr::tests::extended_state(initial_node)), 1);
+    EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 1);
     ASSERT_FALSE(heuristic->relaxed_plan()->empty());
 
     auto worker = heuristic->make_worker();
@@ -218,20 +218,20 @@ void expect_worker_has_independent_relaxed_plan()
         std::ranges::find_if(successors,
                              [](const auto& successor) { return tyr::tests::label_binding(successor.label()).relation().name().str() == "consume"; });
     ASSERT_NE(dead_end, successors.end());
-    EXPECT_EQ(worker->evaluate(tyr::tests::extended_state(dead_end->node())), std::numeric_limits<ygg::float_t>::infinity());
+    EXPECT_EQ(worker->evaluate(tyr::tests::built_state(dead_end->node())), std::numeric_limits<ygg::float_t>::infinity());
     EXPECT_TRUE(worker->relaxed_plan()->empty());
     EXPECT_FALSE(heuristic->relaxed_plan()->empty());
 }
 
 /// With GENERAL costs an action costs its static function term in its binding: driving over b (2 + 3) beats flying (the
 /// nullary fee, 10). GENERAL_PLUS_ONE adds 1 per drive.
-template<TaskKind Kind, template<TaskKind> class Heuristic>
+template<TaskKind Kind, template<TaskKind K> class Heuristic>
 void expect_general_costs_read_static_function_terms(ygg::float_t expected, ygg::float_t expected_plus_one)
 {
     const auto fixture = ygg::common::root_path() / "tests/support/data/planning/heuristics/static_function_costs";
     auto context = create_heuristic_context<Kind>(fixture / "domain.pddl", fixture / "problem.pddl");
-    const auto state_node = owned_initial_node(*context.state_repository);
-    const auto state = extended_state(state_node);
+    const auto state_node = owned_initial_node(*context.state_repository, *context.axiom_evaluator);
+    const auto state = built_state(state_node);
     EXPECT_EQ(Heuristic<Kind>::create(context.task, CostMode::GENERAL)->evaluate(state), expected);
     EXPECT_EQ(Heuristic<Kind>::create(context.task, CostMode::GENERAL_PLUS_ONE)->evaluate(state), expected_plus_one);
 }
@@ -245,12 +245,12 @@ inline void expect_optional_eq(ygg::float_t actual, std::optional<ygg::float_t> 
 }
 
 /// Evaluating alternating states replaces the previous relaxed model each time.
-template<TaskKind Kind, template<TaskKind> class Heuristic>
+template<TaskKind Kind, template<TaskKind K> class Heuristic>
 void expect_alternating_states_replace_previous_model()
 {
     auto context = create_preferred_action_reset_context<Kind>();
     auto heuristic = Heuristic<Kind>::create(context.task);
-    const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository);
+    const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
     const auto successors =
         tyr::tests::get_labeled_successor_nodes(*context.successor_generator, initial_node, {}, *context.state_repository, *context.axiom_evaluator);
     const auto dead_end =
@@ -262,12 +262,12 @@ void expect_alternating_states_replace_previous_model()
     ASSERT_NE(dead_end, successors.end());
     ASSERT_NE(goal, successors.end());
 
-    EXPECT_EQ(heuristic->evaluate(tyr::tests::extended_state(initial_node)), 1);
-    EXPECT_EQ(heuristic->evaluate(tyr::tests::extended_state(dead_end->node())), std::numeric_limits<ygg::float_t>::infinity());
-    EXPECT_EQ(heuristic->evaluate(tyr::tests::extended_state(initial_node)), 1);
-    EXPECT_EQ(heuristic->evaluate(tyr::tests::extended_state(goal->node())), 0);
-    EXPECT_EQ(heuristic->evaluate(tyr::tests::extended_state(initial_node)), 1);
-    EXPECT_EQ(heuristic->evaluate(tyr::tests::extended_state(initial_node)), 1);
+    EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 1);
+    EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(dead_end->node())), std::numeric_limits<ygg::float_t>::infinity());
+    EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 1);
+    EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(goal->node())), 0);
+    EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 1);
+    EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 1);
 }
 
 /// The heuristic of a configuration: LM-cut takes no rule splitting, the others split by default.
@@ -281,12 +281,12 @@ auto create_heuristic(const auto& task, const HeuristicExpectation& configuratio
 }
 
 /// The heuristic value of the initial state matches the fixture for each configuration.
-template<TaskKind Kind, template<TaskKind> class Heuristic>
+template<TaskKind Kind, template<TaskKind K> class Heuristic>
 void check_heuristic_case(const HeuristicCase& test_case)
 {
     auto context = create_heuristic_context<Kind>(test_case.domain_file, test_case.task_file);
-    const auto initial_state_node = tyr::tests::owned_initial_node(*context.state_repository);
-    const auto initial_state = tyr::tests::extended_state(initial_state_node);
+    const auto initial_state_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
+    const auto initial_state = tyr::tests::built_state(initial_state_node);
 
     for (const auto& [key, expectation] : test_case.configs)
     {

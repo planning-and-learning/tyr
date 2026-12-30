@@ -96,10 +96,10 @@ TEST(TyrPlanningLiftedFFRPGHeuristicTest, SplitsEffectsWithDifferentVariables)
     EXPECT_EQ(max_rule_arity(*context.task, false), 3);
     EXPECT_EQ(max_rule_arity(*context.task, true), 2);
 
-    const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository);
+    const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
     const auto expect_same_costs = [&](const auto& node)
     {
-        const auto state = tyr::tests::extended_state(node);
+        const auto state = tyr::tests::built_state(node);
         EXPECT_EQ(tyr::planning::AddRPGHeuristic<LiftedTag>::create(context.task, CostMode::UNIT, true)->evaluate(state),
                   tyr::planning::AddRPGHeuristic<LiftedTag>::create(context.task, CostMode::UNIT, false)->evaluate(state));
         EXPECT_EQ(tyr::planning::MaxRPGHeuristic<LiftedTag>::create(context.task, CostMode::UNIT, true)->evaluate(state),
@@ -112,7 +112,7 @@ TEST(TyrPlanningLiftedFFRPGHeuristicTest, SplitsEffectsWithDifferentVariables)
 
     // clear(b3) takes b2 away, and clear(b2) takes b1 away: to which block does not matter to either.
     auto heuristic = tyr::planning::FFRPGHeuristic<LiftedTag>::create(context.task);
-    EXPECT_EQ(heuristic->evaluate(tyr::tests::extended_state(initial_node)), 3);
+    EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 3);
     auto plan = std::set<std::string> {};
     for (const auto action : *heuristic->relaxed_plan())
         plan.insert(fmt::format("{}", action));
@@ -130,9 +130,9 @@ TEST(TyrPlanningLiftedFFRPGHeuristicTest, SharesProjectionsBetweenActions)
     // The projection, the rule of first and second, and the rule of third.
     EXPECT_EQ(program.datalog_program().program().rules().size(), 3);
 
-    const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository);
+    const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
     auto heuristic = tyr::planning::FFRPGHeuristic<LiftedTag>::create(context.task);
-    EXPECT_EQ(heuristic->evaluate(tyr::tests::extended_state(initial_node)), 2);
+    EXPECT_EQ(heuristic->evaluate(tyr::tests::built_state(initial_node)), 2);
     const auto achieves = [](const std::string& action, const std::string& name, const std::string& p, bool p_first)
     {
         return std::ranges::any_of(std::array { "c", "d", "e" },

@@ -7,7 +7,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/states/state_delta.hpp"
-#include "tyr/planning/states/unextended_state_view.hpp"
+#include "tyr/planning/states/state_view_concepts.hpp"
 
 #include <memory>
 #include <urd/elements/index.hpp>
@@ -30,12 +30,12 @@ public:
     /// logical owner in shared mode. A strategy must not re-enter the search or wait for work from the same logical worker.
     [[nodiscard]] virtual PruningStrategyPtr<Kind> make_worker(urd::index<Worker>) const = 0;
 
-    virtual bool should_prune_state(const UnextendedStateBuilderView<Kind>&) { return false; }
+    virtual bool should_prune_state(const StateBuilderView<Kind>&) { return false; }
 
     /// Whether to prune `succ_state`, `delta` its changes from its parent's: whether its parent is the start state, and
     /// whether it is new. It is called at the worker that owns `succ_state`, which need not hold the parent.
     virtual bool
-    should_prune_successor_state(const UnextendedStateBuilderView<Kind>& /*succ_state*/, const StateDelta& /*delta*/, bool /*parent_is_start*/, bool /*is_new*/)
+    should_prune_successor_state(const StateBuilderView<Kind>& /*succ_state*/, const StateDelta& /*delta*/, bool /*parent_is_start*/, bool /*is_new*/)
     { return false; }
 
 protected:

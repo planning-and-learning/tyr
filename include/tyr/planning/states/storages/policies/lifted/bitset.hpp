@@ -25,7 +25,7 @@
 namespace tyr::planning
 {
 
-/// Fluent facts as the blocks of their bitsets, numeric values as vectors; both in
+/// Fluent facts and derived atoms as the blocks of their bitsets, in one pool, numeric values as vectors; both in
 /// pools with `Tags`.
 template<typename... Tags, bool ThreadSafe>
 struct StateStorageContext<LiftedTag, Vectors<Dense, Tags...>, ThreadSafe>
@@ -42,7 +42,7 @@ struct StateStorageContext<LiftedTag, Vectors<Dense, Tags...>, ThreadSafe>
     [[nodiscard]] size_t memory_usage() const noexcept { return urd::memory_usage(block_vectors) + urd::memory_usage(float_vectors); }
 };
 
-/// A bitset of a lifted state (S: its fluent facts) as the vector of its 32-bit blocks, cut after its
+/// A bitset of a lifted state (S: its fluent facts or derived atoms) as the vector of its 32-bit blocks, cut after its
 /// last nonzero one, so that equal bitsets are equal vectors. An atom's bit never moves, so in a pool of trees
 /// a successor shares all but the paths to its changed blocks with its parent, whatever its length.
 template<typename S, typename Context>
@@ -55,8 +55,8 @@ public:
 
     BitBlocksRepository(Context& ctx, StorageScratch& scratch);
 
-    /// The store of a state repository's storages of S (urd's InsertsRecordsOf, FindsRecordsOf, ContainsKeysOf): a
-    /// record's blocks, stored once under their handle.
+    /// The store of a state repository's storages of S (urd's InsertsRecordsOf, FindsRecordsOf, ContainsKeysOf; the
+    /// derived pool hands its records out): a record's blocks, stored once under their handle.
     template<typename Make>
     std::pair<Key, bool> insert(const urd::data<S>& record, Make&& /*make*/)
     {
@@ -73,7 +73,8 @@ public:
     /// A stored storage's bits, in their built form.
     [[nodiscard]] StateBits unpack(Key key) const;
 
-    /// The storages in its pool: its set's rows, none below it (not layered: urd::count_at's size and base).
+    /// The storages in its pool (its set is shared with the other bitset of the state, whose rows it counts too): its
+    /// set's rows, none below it (not layered: urd::count_at's size and base).
     [[nodiscard]] std::size_t size() const noexcept { return m_block_vectors->size(); }
 
     [[nodiscard]] std::size_t base() const noexcept { return 0; }
@@ -125,6 +126,16 @@ public:
     { return { *this, key }; }
 };
 
+template<typename... Tags, bool ThreadSafe>
+class StateComponentRepository<AtomStorage<LiftedTag>, Vectors<Dense, Tags...>, ThreadSafe> :
+    public BitBlocksRepository<AtomStorage<LiftedTag>, StateStorageContext<LiftedTag, Vectors<Dense, Tags...>, ThreadSafe>>
+{
+public:
+    using BitBlocksRepository<AtomStorage<LiftedTag>, StateStorageContext<LiftedTag, Vectors<Dense, Tags...>, ThreadSafe>>::BitBlocksRepository;
+
+    [[nodiscard]] StoredStorage<AtomStorage<LiftedTag>, StateComponentRepository> operator[](urd::key<AtomStorage<LiftedTag>> key) const noexcept
+    { return { *this, key }; }
+};
 }
 
 #endif

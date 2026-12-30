@@ -40,23 +40,23 @@ public:
     void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal) override;
 
     /// Of `state` (a registered one) as the start of a path: it computes the landmarks from there and forgets all paths.
-    ygg::float_t evaluate(const ExtendedStateBuilderView<Kind>& state) override;
+    ygg::float_t evaluate(const StateBuilderView<Kind>& state) override;
 
-    ygg::float_t evaluate_from(const UnextendedStateView<Kind>& parent, const ExtendedStateBuilderView<Kind>& state) override;
+    ygg::float_t evaluate_from(const StateView<Kind>& parent, const StateBuilderView<Kind>& state) override;
 
     [[nodiscard]] HeuristicPtr<Kind> make_worker() const override;
 
 private:
     using Landmarks = urd::Set<ygg::uint_t, urd::dense>;
 
-    ygg::float_t count(const ExtendedStateBuilderView<Kind>& state, Landmarks reached);
+    ygg::float_t count(const StateBuilderView<Kind>& state, Landmarks reached);
 
     TaskPtr<Kind> m_task;
     bool m_positive_normal_form;
     std::optional<formalism::ConjunctiveConditionView<GroundTag>> m_goal;  ///< set_goal's; none: the task's.
     FactLandmarkGraph m_graph;
     Landmarks m_goal_landmarks;
-    urd::Map<urd::index<UnextendedState<Kind>>, Landmarks> m_reached;
+    urd::Map<urd::index<State<Kind>>, Landmarks> m_reached;
 };
 
 }

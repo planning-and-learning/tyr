@@ -51,7 +51,7 @@ struct ActionBindingFilter
 /// Borrowed lists append distinct builders without invalidating previous outputs or the source.
 /// Callers keep those builders alive and unchanged for as long as their views are used.
 template<TaskKind Kind>
-using SuccessorBuilders = urd::Sequence<UnextendedStateBuilder<Kind>, urd::stable_refs>;
+using SuccessorBuilders = urd::Sequence<StateBuilder<Kind>, urd::stable_refs>;
 }
 
 #endif

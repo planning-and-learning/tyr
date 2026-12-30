@@ -11,10 +11,10 @@ from pypddl_datasets import fetch_task
 from pytyr import formalism, planning
 from pytyr.formalism import Parser
 
-GroundNode = planning.ground.UnextendedNodeBuilderView
+GroundNode = planning.ground.NodeBuilderView
 
 
-LiftedNode = planning.lifted.UnextendedNodeBuilderView
+LiftedNode = planning.lifted.NodeBuilderView
 
 
 # A label: a transition built (stored nowhere), borrowed or owned.
@@ -50,16 +50,16 @@ LiftedAnySuccessor = planning.lifted.deterministic.SuccessorBuilderView
 
 
 @overload
-def node_of(labeled: GroundAnySuccessor) -> planning.ground.SharedUnextendedNodeBuilderView: ...
+def node_of(labeled: GroundAnySuccessor) -> planning.ground.SharedNodeBuilderView: ...
 
 
 @overload
-def node_of(labeled: LiftedAnySuccessor) -> planning.lifted.SharedUnextendedNodeBuilderView: ...
+def node_of(labeled: LiftedAnySuccessor) -> planning.lifted.SharedNodeBuilderView: ...
 
 
 def node_of(
     labeled: GroundAnySuccessor | LiftedAnySuccessor,
-) -> planning.ground.SharedUnextendedNodeBuilderView | planning.lifted.SharedUnextendedNodeBuilderView:
+) -> planning.ground.SharedNodeBuilderView | planning.lifted.SharedNodeBuilderView:
     """A successor's node, unpacked: its forms (a builder's, a record's) read as one."""
     return labeled.node().unpack()
 
@@ -72,7 +72,8 @@ def label_of(labeled: GroundSuccessor | LiftedSuccessor) -> str:
 class GroundSuccessors:
     """Ground successors composed as a caller does, in the deterministic environment over the services.
 
-    Each successor is looked up, checked and interned (find, applicable, insert), its label its own.
+    Each successor is looked up, closed under the axioms, checked and interned (find, extend, applicable, insert), its
+    label its own.
     """
 
     def __init__(
@@ -89,21 +90,22 @@ class GroundSuccessors:
 
     def initial_node(self) -> GroundNode:
         """The initial node."""
-        return self.repository.initial_node()
+        return self.repository.initial_node(self.axiom_evaluator)
 
     def register(self, successor: planning.ground.deterministic.SuccessorBuilder) -> GroundSuccessor | None:
         """The successor of a successor, or None where it cannot happen.
 
-        The lookup, whether it can happen, interning.
+        The lookup, the axiom step unless it was found, interning.
         """
         self.repository.find(successor)
-        if not self.generator.applicable(successor, self.repository, self.axiom_evaluator):
+        self.axiom_evaluator.extend(successor, self.repository)
+        if not self.generator.applicable(successor, self.repository):
             return None
         return self.repository.insert(successor)
 
     def successor_node(
         self, node: GroundNode, transition: GroundLabel | GroundTransitionLabel
-    ) -> planning.ground.SharedUnextendedNodeBuilderView:
+    ) -> planning.ground.SharedNodeBuilderView:
         """The successor of node by a transition (stored, or a label), registered."""
         successor = self.environment.successor(node, transition)
         assert successor is not None
@@ -128,7 +130,7 @@ class GroundSuccessors:
     def for_each_successor_node(
         self,
         node: GroundNode,
-        callback: Callable[[planning.ground.SharedUnextendedNodeBuilderView], bool],
+        callback: Callable[[planning.ground.SharedNodeBuilderView], bool],
         action: formalism.ActionVariantLifted | None = None,
     ) -> bool:
         """Visit node's successors (unpacked) until callback returns False."""
@@ -138,9 +140,9 @@ class GroundSuccessors:
 
     def successor_nodes(
         self, node: GroundNode, action: formalism.ActionVariantLifted | None = None
-    ) -> list[planning.ground.SharedUnextendedNodeBuilderView]:
+    ) -> list[planning.ground.SharedNodeBuilderView]:
         """Node's successors, unpacked."""
-        result: list[planning.ground.SharedUnextendedNodeBuilderView] = []
+        result: list[planning.ground.SharedNodeBuilderView] = []
         self.for_each_successor_node(node, lambda successor: result.append(successor) or True, action=action)
         return result
 
@@ -170,7 +172,8 @@ class GroundSuccessors:
 class LiftedSuccessors:
     """Lifted successors composed as a caller does, in the deterministic environment over the services.
 
-    Each successor is looked up, checked and interned (find, applicable, insert), its label its own.
+    Each successor is looked up, closed under the axioms, checked and interned (find, extend, applicable, insert), its
+    label its own.
     """
 
     def __init__(
@@ -187,21 +190,22 @@ class LiftedSuccessors:
 
     def initial_node(self) -> LiftedNode:
         """The initial node."""
-        return self.repository.initial_node()
+        return self.repository.initial_node(self.axiom_evaluator)
 
     def register(self, successor: planning.lifted.deterministic.SuccessorBuilder) -> LiftedSuccessor | None:
         """The successor of a successor, or None where it cannot happen.
 
-        The lookup, whether it can happen, interning.
+        The lookup, the axiom step unless it was found, interning.
         """
         self.repository.find(successor)
-        if not self.generator.applicable(successor, self.repository, self.axiom_evaluator):
+        self.axiom_evaluator.extend(successor, self.repository)
+        if not self.generator.applicable(successor, self.repository):
             return None
         return self.repository.insert(successor)
 
     def successor_node(
         self, node: LiftedNode, transition: LiftedLabel | LiftedTransitionLabel
-    ) -> planning.lifted.SharedUnextendedNodeBuilderView:
+    ) -> planning.lifted.SharedNodeBuilderView:
         """The successor of node by a transition (stored, or a label), registered."""
         successor = self.environment.successor(node, transition)
         assert successor is not None
@@ -226,7 +230,7 @@ class LiftedSuccessors:
     def for_each_successor_node(
         self,
         node: LiftedNode,
-        callback: Callable[[planning.lifted.SharedUnextendedNodeBuilderView], bool],
+        callback: Callable[[planning.lifted.SharedNodeBuilderView], bool],
         action: formalism.ActionVariantLifted | None = None,
     ) -> bool:
         """Visit node's successors (unpacked) until callback returns False."""
@@ -236,9 +240,9 @@ class LiftedSuccessors:
 
     def successor_nodes(
         self, node: LiftedNode, action: formalism.ActionVariantLifted | None = None
-    ) -> list[planning.lifted.SharedUnextendedNodeBuilderView]:
+    ) -> list[planning.lifted.SharedNodeBuilderView]:
         """Node's successors, unpacked."""
-        result: list[planning.lifted.SharedUnextendedNodeBuilderView] = []
+        result: list[planning.lifted.SharedNodeBuilderView] = []
         self.for_each_successor_node(node, lambda successor: result.append(successor) or True, action=action)
         return result
 

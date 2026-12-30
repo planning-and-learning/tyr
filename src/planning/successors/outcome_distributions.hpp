@@ -20,10 +20,9 @@
 #include "tyr/planning/environments/successors/outcome_node_builder.hpp"
 #include "tyr/planning/environments/successors/successor_builder.hpp"
 #include "tyr/planning/environments/successors/successors.hpp"
-#include "tyr/planning/nodes/metric.hpp"
-#include "tyr/planning/nodes/unextended_node_view.hpp"
+#include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_repository.hpp"
-#include "tyr/planning/states/unextended_state_view.hpp"
+#include "tyr/planning/states/state_view.hpp"
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/applicability_decl.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
@@ -342,17 +341,15 @@ void write_successor(DeterministicOutcome<Kind>& out,
     out.written = make(distributions.picks(joint), out);
 }
 
-/// Fills a deterministic successor's node with `apply(builder) -> Applied`, written into its state builder (its
-/// changes to its parent with it), what its plan accumulated and its metric: build_outcome of the deterministic environment,
-/// whose successor holds its state builder. Returns whether the happening fits the
+/// Fills a deterministic successor's node with `apply(builder) -> Applied`, written into its state builder (not closed
+/// under the axioms, its changes to its parent with it) and what its plan accumulated: build_outcome of the deterministic
+/// environment, whose successor holds its state builder (`repository` unread). Returns whether the happening fits the
 /// state's temporal network.
 template<TaskKind Kind, typename Apply>
-bool build_outcome(const StateRepository<Kind>& repository, DeterministicOutcome<Kind>& out, Apply apply)
+bool build_outcome(const StateRepository<Kind>& /*repository*/, DeterministicOutcome<Kind>& out, Apply apply)
 {
     auto& node = urd::built(out.successor->node);
-    auto& state = urd::built(node.state);
-    const auto applied = apply(state);
-    node.metric = evaluate_metric(StateContext<Kind>(repository, state, applied.accumulators));
+    const auto applied = apply(urd::built(node.state));
     node.total_cost = applied.accumulators.total_cost;
     node.total_time = applied.accumulators.total_time;
     return applied.scheduled;

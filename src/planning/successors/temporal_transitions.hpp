@@ -20,7 +20,7 @@
 #include "tyr/formalism/planning/timed_literal_view.hpp"
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/planning/accumulators.hpp"
-#include "tyr/planning/nodes/unextended_node_view.hpp"
+#include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_symbol_repository.hpp"
 #include "tyr/planning/states/temporal_network_builder.hpp"
@@ -282,7 +282,7 @@ private:
 /// over-all part fails). The total-time the successor accumulates is the makespan. Written into `out`.
 template<TaskKind Kind, typename Workspace, typename Monitor, typename Recording, typename Out>
 void timed_literal_transition(Workspace& workspace,
-                              const UnextendedNodeBuilderView<Kind>& node,
+                              const NodeBuilderView<Kind>& node,
                               const StateRepository<Kind>& repository,
                               Monitor monitor,
                               Recording& recording,
@@ -290,7 +290,7 @@ void timed_literal_transition(Workspace& workspace,
 {
     const auto& task = *node.context().task();
     const auto source_state = node.state().unpack();
-    const auto state_context = StateContext<Kind>(task, source_state, node.accumulators());
+    const auto state_context = state_context_of(node, source_state);
     const auto timed_literals = task.task().timed_literals();
     const auto label = [&](auto& transition) { build_timed_literal_transition(transition, repository.builders()); };
     const auto next = state_context.timeline().next_timed_literal();
@@ -316,7 +316,7 @@ void timed_literal_transition(Workspace& workspace,
         {
             return build_outcome(repository,
                                  outcome,
-                                 [&](planning::UnextendedStateBuilder<Kind>& state)
+                                 [&](planning::StateBuilder<Kind>& state)
                                  {
                                      // The parent's facts, numeric values and temporal part with the literals applied; their writes the happening's.
                                      auto& happening = workspace.happening;

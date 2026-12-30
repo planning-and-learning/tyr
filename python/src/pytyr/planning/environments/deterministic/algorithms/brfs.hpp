@@ -20,7 +20,7 @@ public:
 
     NB_TRAMPOLINE(Base);
 
-    void on_start_search(const UnextendedNodeBuilderView<Kind>& node) override { NB_OVERRIDE_PURE(on_start_search, node); }
+    void on_start_search(const NodeBuilderView<Kind>& node) override { NB_OVERRIDE_PURE(on_start_search, node); }
 
     void on_finish_layer(ygg::uint_t layer, const tyr::planning::Statistics& statistics) override { NB_OVERRIDE_PURE(on_finish_layer, layer, statistics); }
 

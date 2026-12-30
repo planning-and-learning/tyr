@@ -5,7 +5,7 @@ from typing_extensions import override
 
 from pytyr import planning
 
-Node = planning.ground.OwnedUnextendedNodeBuilderView | planning.ground.UnextendedNodeBuilderView
+Node = planning.ground.OwnedNodeBuilderView | planning.ground.NodeBuilderView
 
 
 Plan = planning.ground.deterministic.PlanBuilderView

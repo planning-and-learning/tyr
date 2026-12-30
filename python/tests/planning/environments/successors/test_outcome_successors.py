@@ -94,7 +94,7 @@ def _lifted_task(name: str) -> lifted.Task:
 
 
 def _summaries(module: ModuleType, task: ground.Task | lifted.Task) -> list[Summary]:
-    """The summaries of the successors of the task's initial node; the steps keep a successor."""
+    """The summaries of the successors of the task's initial node; the three steps keep a successor."""
     repository = module.StateRepository(task)
     evaluator = module.AxiomEvaluator(task)
     generator = module.SuccessorGenerator(task)
@@ -105,12 +105,13 @@ def _summaries(module: ModuleType, task: ground.Task | lifted.Task) -> list[Summ
         # Each successor as the builder of its kind.
         built = len(_summary(successor.view(repository))[1])
         repository.find(successor)
-        assert generator.applicable(successor, repository, evaluator)
+        evaluator.extend(successor, repository)
+        assert generator.applicable(successor, repository)
         summary = _summary(repository.insert(successor))  # its label stored: alike ground and lifted
         assert len(summary[1]) == built
         result.append(summary)
 
-    environment.for_each_successor(repository.initial_node(), collect)
+    environment.for_each_successor(repository.initial_node(evaluator), collect)
     return sorted(result)
 
 
@@ -135,7 +136,9 @@ def _environment_outcomes(environment: ModuleType, module: ModuleType, task: gro
     repository = module.StateRepository(task)
     evaluator = module.AxiomEvaluator(task)
     generator = module.SuccessorGenerator(task)
-    successors = environment.Environment(generator, repository, evaluator).successors(repository.initial_node())
+    successors = environment.Environment(generator, repository, evaluator).successors(
+        repository.initial_node(evaluator)
+    )
     return sorted(len(successor.outcomes()) for successor in successors)
 
 
@@ -168,7 +171,7 @@ def test_environments_follow_a_tasks_effects() -> None:
     evaluator = lifted.AxiomEvaluator(probabilistic)
     generator = lifted.SuccessorGenerator(probabilistic)
     successors = lifted.probabilistic.Environment(generator, repository, evaluator).successors(
-        repository.initial_node()
+        repository.initial_node(evaluator)
     )
     assert successors
     for successor in successors:

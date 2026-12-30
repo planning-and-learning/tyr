@@ -277,6 +277,7 @@ SEARCH_PATTERNS: tuple[tuple[str, str, type[float | int | str]], ...] = (
     ("num_fluent_variables", r"\[Task\] Number of fluent variables: (\d+)", int),
     ("static_bits_per_state", r"\[Task\] Static bits per state: (\d+)", int),
     ("fluent_bits_per_state", r"\[Task\] Fluent bits per state: (\d+)", int),
+    ("derived_bits_per_state", r"\[Task\] Derived bits per state: (\d+)", int),
     ("numeric_bits_per_state", r"\[Task\] Numeric bits per state: (\d+)", int),
     ("search_time_ms", r"\[Search\] Search time: (\d+) ms", int),
     ("search_time_ns", r"\[Search\] Search time: \d+ ms \((\d+) ns\)", int),
@@ -349,11 +350,11 @@ def parse_repository(content: str, props: Props) -> None:
 
 
 def add_packed_state_bytes(_content: str, props: Props) -> None:
-    """Derive the size of a densely packed ground state: fluent bits in whole blocks, and numbers."""
-    names = ("fluent_bits_per_state", "numeric_bits_per_state")
+    """Derive the size of a densely packed ground state: fluent and derived bits in whole blocks each, and numbers."""
+    names = ("fluent_bits_per_state", "derived_bits_per_state", "numeric_bits_per_state")
     if all(name in props for name in names):
-        fluent, numeric = (props[name] for name in names)
-        blocks = math.ceil(fluent / BITS_PER_BLOCK)
+        fluent, derived, numeric = (props[name] for name in names)
+        blocks = math.ceil(fluent / BITS_PER_BLOCK) + math.ceil(derived / BITS_PER_BLOCK)
         props["packed_state_bytes"] = (blocks * BITS_PER_BLOCK + numeric) // 8
 
 
@@ -451,6 +452,7 @@ class SearchParser(Parser):
             "num_fluent_variables",
             "static_bits_per_state",
             "fluent_bits_per_state",
+            "derived_bits_per_state",
             "numeric_bits_per_state",
             "packed_state_bytes",
             Attribute("time_before_search_s", function=geometric_mean, digits=2),

@@ -33,9 +33,8 @@ def _replays(environment: lifted.deterministic.Environment, plan: lifted.determi
         successor = environment.successor(node, step.label())
         assert successor is not None
         environment.state_repository().find(successor)
-        if not environment.successor_generator().applicable(
-            successor, environment.state_repository(), environment.axiom_evaluator()
-        ):
+        environment.axiom_evaluator().extend(successor, environment.state_repository())
+        if not environment.successor_generator().applicable(successor, environment.state_repository()):
             return False
         reached = environment.state_repository().insert(successor).node()
         if reached.state().pack() != step.node().state().pack():

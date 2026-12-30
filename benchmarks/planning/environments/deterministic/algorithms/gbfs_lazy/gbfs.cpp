@@ -9,7 +9,7 @@
 #include "tyr/planning/heuristics/lmcut.hpp"
 #include "tyr/planning/heuristics/rpg_add.hpp"
 #include "tyr/planning/heuristics/rpg_ff.hpp"
-#include "tyr/planning/nodes/unextended_node_view.hpp"
+#include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
@@ -80,9 +80,9 @@ try
         auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
         auto heuristic = Heuristic::create(task);
         auto options = tyr::planning::gbfs_lazy::Options<Kind>();
-        const auto initial_node = state_repository->initial_node();
+        const auto initial_node = state_repository->initial_node(*axiom_evaluator);
         options.start_node = initial_node;
-        const auto initial_state = axiom_evaluator->extend(initial_node.state().unpack());
+        const auto initial_state = initial_node.state().unpack();
         initial_h_value = heuristic->evaluate(initial_state);
 
         auto result = tyr::planning::SearchResult<Kind>();

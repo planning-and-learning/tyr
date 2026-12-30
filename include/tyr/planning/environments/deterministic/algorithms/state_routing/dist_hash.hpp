@@ -7,8 +7,8 @@
 #include "tyr/formalism/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/state_routing/dist_hash_concepts.hpp"
-#include "tyr/planning/states/unextended_state_builder.hpp"
-#include "tyr/planning/states/unextended_state_view.hpp"
+#include "tyr/planning/states/state_builder.hpp"
+#include "tyr/planning/states/state_view.hpp"
 
 #include <boost/hash2/xxhash.hpp>
 #include <cassert>
@@ -31,7 +31,7 @@ class DistHash<Kind, RandomDistHashTag>
 public:
     explicit DistHash(uint64_t seed = 0) noexcept : m_seed(seed) {}
 
-    void initialize(const UnextendedStateBuilderView<Kind>&) const noexcept {}
+    void initialize(const StateBuilderView<Kind>&) const noexcept {}
 
     /// By the state's content (urd::hash_content): the same state routes to the same owner from every worker.
     template<StateReadable V>

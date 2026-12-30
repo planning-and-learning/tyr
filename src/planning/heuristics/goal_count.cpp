@@ -4,7 +4,7 @@
 #include "tyr/planning/heuristics/goal_count.hpp"
 
 #include "tyr/planning/states/state_repository.hpp"
-#include "tyr/planning/states/unextended_state_view.hpp"
+#include "tyr/planning/states/state_view.hpp"
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
@@ -30,11 +30,11 @@ void GoalCountHeuristic<Kind>::set_goal(formalism::ConjunctiveConditionView<Grou
 { m_goal = goal; }
 
 template<TaskKind Kind>
-ygg::float_t GoalCountHeuristic<Kind>::evaluate(const ExtendedStateBuilderView<Kind>& state)
+ygg::float_t GoalCountHeuristic<Kind>::evaluate(const StateBuilderView<Kind>& state)
 {
     auto unsat_counter = ygg::float_t { 0 };
 
-    auto state_context = ExtendedStateContext<Kind> { *m_task, state };
+    auto state_context = StateContext<Kind> { *m_task, state };
 
     for (const auto fact : m_goal.facts(formalism::PositiveTag {}))
     {

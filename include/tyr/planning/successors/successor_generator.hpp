@@ -9,8 +9,7 @@
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
-#include "tyr/planning/nodes/extended_node_view.hpp"
-#include "tyr/planning/nodes/unextended_node_view.hpp"
+#include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/applicability_decl.hpp"
@@ -47,10 +46,15 @@ inline formalism::ActionRowView intern(formalism::Repository& /*repository*/, fo
 inline formalism::ActionRowView intern(formalism::Repository& repository, formalism::ActionRowBuilderView binding, formalism::Builder& builder)
 { return repository.insert(binding, builder).first; }
 
-/// What a node's transitions read of it: its state, and its accumulators.
+/// What applicability reads of a node's state: the storages of `state`, the node's state unpacked (node.state().unpack(),
+/// kept by the caller: the context borrows it), and the node's accumulators.
 template<TaskKind Kind>
-ExtendedStateContext<Kind> state_context_of(const ExtendedNodeBuilderView<Kind>& node)
-{ return ExtendedStateContext<Kind>(*node.context().task(), node.state(), node.accumulators()); }
+StateContext<Kind> state_context_of(const NodeBuilderView<Kind>& node, const std::type_identity_t<StateBuilderView<Kind>>& state)
+{ return StateContext<Kind>(*node.context().task(), state, node.accumulators()); }
+
+/// Not of an unpacked state that goes with the call.
+template<TaskKind Kind>
+StateContext<Kind> state_context_of(const NodeBuilderView<Kind>& node, std::type_identity_t<SharedStateBuilderView<Kind>>&& state) = delete;
 
 template<TaskKind Kind>
 class SuccessorGenerator;
@@ -59,8 +63,8 @@ class SuccessorGenerator;
 /// node, the filter it evaluated them with (its action, or all actions), and, in the lifted generator, the facts its
 /// applicable-action program derives when they are first enumerated (the applicable bindings), which only this handle
 /// reads. The generator's worker holds one evaluation at a time: it is the generator's until the handle goes
-/// (a second evaluation while one is held throws std::logic_error). The node must
-/// outlive it, and not change while it is held.
+/// (a second evaluation while one is held throws std::logic_error). The node must outlive it, and its state must not
+/// change while it is held.
 template<TaskKind Kind>
 class ApplicableActions
 {
@@ -71,7 +75,7 @@ public:
     ApplicableActions& operator=(ApplicableActions&&) = delete;
     ~ApplicableActions();
 
-    [[nodiscard]] const ExtendedNodeBuilderView<Kind>& node() const noexcept { return m_node; }
+    [[nodiscard]] const NodeBuilderView<Kind>& node() const noexcept { return m_node; }
 
     [[nodiscard]] const ActionBindingFilter<Kind>& filter() const noexcept { return m_filter; }
 
@@ -81,12 +85,12 @@ private:
     using Evaluation = typename SuccessorGenerator<Kind>::Evaluation;
 
     ApplicableActions(SuccessorGenerator<Kind>& generator,
-                      const ExtendedNodeBuilderView<Kind>& node,
+                      const NodeBuilderView<Kind>& node,
                       ActionBindingFilter<Kind> filter,
                       urd::handle<Evaluation> evaluation) noexcept;
 
     SuccessorGenerator<Kind>* m_generator;
-    ExtendedNodeBuilderView<Kind> m_node;
+    NodeBuilderView<Kind> m_node;
     ActionBindingFilter<Kind> m_filter;
     /// The generator's evaluation it holds (a slot of its evaluations, given back when it is gone).
     urd::handle<Evaluation> m_evaluation;
@@ -103,8 +107,8 @@ private:
     struct Impl;
     /// What applicable_actions computes for a node, held by its ApplicableActions (several may be alive at once).
     struct Evaluation;
-    using Source = ExtendedNodeBuilderView<Kind>;
-    using Builder = UnextendedStateBuilder<Kind>;
+    using Source = NodeBuilderView<Kind>;
+    using Builder = StateBuilder<Kind>;
 
     explicit SuccessorGenerator(std::unique_ptr<Impl> impl) noexcept;
     explicit SuccessorGenerator(TaskPtr<Kind> task);
@@ -120,8 +124,6 @@ public:
     SuccessorGenerator(SuccessorGenerator&&) = delete;
     SuccessorGenerator& operator=(SuccessorGenerator&&) = delete;
 
-    // A node is given extended (AxiomEvaluator::extend): conditions read derived atoms.
-
     /// Evaluates the actions of `node`'s state that `filter` names (its action, or all; its accept and stop apply when
     /// they are enumerated): what enumerating, checking and applying them read. A foreign state or schema throws
     /// invalid_argument; an evaluation while this generator holds another throws logic_error.
@@ -136,7 +138,7 @@ public:
     ActionBindingStatus check_action_binding(const ApplicableActions<Kind>& actions, Binding binding);
 
     // The generator never interns: it enumerates applicable bindings borrowed, and writes successors into builders,
-    // not registered (the environments generate; StateRepository::insert stores).
+    // neither closed under the axioms nor registered (the environments generate; StateRepository::insert stores).
 
     /// Calls `callback` with each binding of `actions` whose action's condition holds and their filter lets through
     /// (whether its effects are valid, neither conflicting nor undefined, is decided once, where its successor is
@@ -148,8 +150,8 @@ public:
 
     /// Writes into `out`, a successor of `repository` (its parts drawn from that repository's builders, never from the
     /// node's), the deterministic successor of the node of `actions` by applying or starting `binding` (an interned or a
-    /// borrowed row of this task, of a schema `actions` were evaluated for): its label, and its state, not
-    /// registered, with its exact changes relative to the node's;
+    /// borrowed row of this task, of a schema `actions` were evaluated for): its label, and its state, neither closed
+    /// under the axioms nor registered, with its exact changes relative to the node's;
     /// whether the transition can happen (false: `out` holds nothing to read). In a temporal task it is the single outcome
     /// of the happening within the state's temporal network (generate_successor of an environment where nature acts gives
     /// the same). Nodes from it, into builders or registered: tyr/planning/environments/successors/successors.hpp.
@@ -190,17 +192,15 @@ public:
 
     /// The deterministic successor of the task's initial outcomes from `node`, the initial node (one outcome: a task with
     /// probabilistic initial effects is not deterministic, std::logic_error).
-    bool generate_initial_successor(const UnextendedNodeBuilderView<Kind>& node,
-                                    const StateRepository<Kind>& repository,
-                                    SuccessorBuilder<DeterministicTag, Kind>& out);
+    bool generate_initial_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<DeterministicTag, Kind>& out);
 
     // Successors with outcomes, over happenings: applying an instantaneous action binding, starting a durative one, ending
     // an open one, or the next timed initial literals; their times stay flexible within the state's temporal network. An
     // action with oneof or probabilistic effects has several outcomes, a deterministic one a distribution of one. Each is
     // written into `out`, a successor of `repository` (its earlier contents go; its parts drawn from that repository's
     // builders, never from the node's): its label's binding as given (an interned row as its key, a borrowed one copied),
-    // its outcome states into state builders of `repository`, not registered (find, applicable,
-    // insert: tyr/planning/environments/successors/successors.hpp). A transition whose
+    // its outcome states into state builders of `repository`, neither closed under the axioms nor registered (extend,
+    // applicable, insert: tyr/planning/environments/successors/successors.hpp). A transition whose
     // effects conflict in some joint outcome, or whose outcomes all fail, has no distributions (it is not applicable).
 
     template<NatureEnvironment E, formalism::ActionRowViewConcept Binding>
@@ -220,7 +220,7 @@ public:
     /// an outcome per joint pick of the effects' outcomes, its probability their product). Not checked here that `node` is
     /// the initial node (that needs the axiom evaluator): the environment's successor checks it.
     template<NatureEnvironment E>
-    void generate_initial_successor(const UnextendedNodeBuilderView<Kind>& node, const StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& out);
+    void generate_initial_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& out);
 
     [[nodiscard]] SuccessorGeneratorPtr<Kind> make_worker() const;
 
@@ -231,16 +231,16 @@ public:
 
     [[nodiscard]] const TaskPtr<Kind>& task() const noexcept;
 
-    /// Whether the transition that gave a successor of any environment can happen, its states read through `repository` and
-    /// extended by `axiom_evaluator`: in a temporal task, whether every open durative action's over-all condition
+    /// Whether the transition that gave a successor of any environment can happen, its states (read through
+    /// `repository`) closed under the axioms: in a temporal task, whether every open durative action's over-all condition
     /// holds in its state; where nature acts, an outcome in which one fails is marked failed and dropped, and whether any
     /// is left. Otherwise always (where nature acts: whether it has outcomes).
     template<GeneratedSuccessor<Kind> S>
-    [[nodiscard]] bool applicable(S& successor, const StateRepository<Kind>& repository, AxiomEvaluator<Kind>& axiom_evaluator);
+    [[nodiscard]] bool applicable(S& successor, const StateRepository<Kind>& repository);
 
-    /// Whether every open durative action's over-all condition holds in `state`: what applicable
-    /// checks of a successor's states; true where no action is open.
-    [[nodiscard]] bool applicable(const SharedUnextendedStateBuilderView<Kind>& state, AxiomEvaluator<Kind>& axiom_evaluator);
+    /// Whether every open durative action's over-all condition holds in `state`, which is closed under the axioms: what
+    /// applicable checks of a successor's states; true where no action is open.
+    [[nodiscard]] bool applicable(const StateBuilderView<Kind>& state);
 
 private:
     friend class ApplicableActions<Kind>;

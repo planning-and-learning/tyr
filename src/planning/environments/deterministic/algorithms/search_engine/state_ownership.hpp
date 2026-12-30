@@ -24,7 +24,7 @@ template<TaskKind Kind>
 struct PreparedTarget
 {
     urd::index<Worker> owner;
-    UnextendedNodeBuilder<Kind> node;
+    NodeBuilder<Kind> node;
     /// The process owning the state, if not this one (`owner` is then its worker there); the state is not registered.
     std::optional<size_t> remote_rank;
 };
@@ -32,7 +32,7 @@ struct PreparedTarget
 template<TaskKind Kind, typename HashKind>
 class HashDistributedStatePolicy
 {
-    using BuilderPtr = UnextendedStateBuilderHandle<Kind>;
+    using BuilderPtr = StateBuilderHandle<Kind>;
 
 public:
     static constexpr bool uses_owner_repositories = true;
@@ -51,7 +51,7 @@ public:
     [[nodiscard]] bool owns_start() const noexcept { return m_owns_start; }
 
     template<typename Engine>
-    std::pair<urd::index<Worker>, UnextendedStateBuilderHandle<Kind>> prepare_start_state(Engine& engine, const UnextendedStateBuilderView<Kind>& start_state)
+    std::pair<urd::index<Worker>, StateBuilderHandle<Kind>> prepare_start_state(Engine& engine, const StateBuilderView<Kind>& start_state)
     {
         m_dist_hash.initialize(start_state);
         const auto global = global_owner(start_state, num_global_workers(engine));
@@ -74,10 +74,10 @@ public:
         if (global < m_first_worker || global >= m_first_worker + num_workers)
             return PreparedTarget {
                 urd::index<Worker>(static_cast<ygg::uint_t>(global % num_workers)),
-                UnextendedNodeBuilder<Kind> { .state = std::move(target),
-                                              .metric = metric,
-                                              .total_cost = accumulators.total_cost,
-                                              .total_time = accumulators.total_time },
+                NodeBuilder<Kind> { .state = std::move(target),
+                                    .metric = metric,
+                                    .total_cost = accumulators.total_cost,
+                                    .total_time = accumulators.total_time },
                 global / num_workers,
             };
         const auto owner = urd::index<Worker>(static_cast<ygg::uint_t>(global - m_first_worker));
@@ -104,17 +104,14 @@ public:
         assert(repository.shares_storage_with(*engine.worker(owner).state_repository));
         return PreparedTarget {
             owner,
-            UnextendedNodeBuilder<Kind> { .state = std::move(target),
-                                          .metric = metric,
-                                          .total_cost = accumulators.total_cost,
-                                          .total_time = accumulators.total_time },
+            NodeBuilder<Kind> { .state = std::move(target), .metric = metric, .total_cost = accumulators.total_cost, .total_time = accumulators.total_time },
             std::nullopt,
         };
     }
 
     static size_t search_node_divisor(size_t) noexcept { return 1; }
 
-    static urd::index<UnextendedState<Kind>> search_node_index(urd::index<UnextendedState<Kind>> state, urd::index<Worker>, size_t) noexcept { return state; }
+    static urd::index<State<Kind>> search_node_index(urd::index<State<Kind>> state, urd::index<Worker>, size_t) noexcept { return state; }
 
     template<typename Engine>
     static void snapshot_worker_state_statistics(Engine& engine)
@@ -152,7 +149,7 @@ private:
 template<TaskKind Kind>
 class SharedStatePolicy
 {
-    using BuilderPtr = UnextendedStateBuilderHandle<Kind>;
+    using BuilderPtr = StateBuilderHandle<Kind>;
 
 public:
     static constexpr bool uses_owner_repositories = false;
@@ -166,14 +163,13 @@ public:
     static constexpr bool owns_start() noexcept { return true; }
 
     template<typename Engine>
-    static std::pair<urd::index<Worker>, UnextendedStateBuilderHandle<Kind>> prepare_start_state(Engine& engine,
-                                                                                                 const UnextendedStateBuilderView<Kind>& start_state)
+    static std::pair<urd::index<Worker>, StateBuilderHandle<Kind>> prepare_start_state(Engine& engine, const StateBuilderView<Kind>& start_state)
     {
         const auto start_owner = SharedStatePolicy::owner(start_state.pack().index(), engine.num_workers());
         return { start_owner, start_state.context().registered_state(start_state.pack().index()) };
     }
 
-    static urd::index<Worker> owner(urd::index<UnextendedState<Kind>> state, size_t num_workers) noexcept
+    static urd::index<Worker> owner(urd::index<State<Kind>> state, size_t num_workers) noexcept
     {
         assert(num_workers > 0);
         return urd::index<Worker>(static_cast<ygg::uint_t>(state.value % num_workers));
@@ -188,21 +184,17 @@ public:
         const auto state_owner = owner(target->index, num_workers);
         return PreparedTarget {
             state_owner,
-            UnextendedNodeBuilder<Kind> { .state = std::move(target),
-                                          .metric = metric,
-                                          .total_cost = accumulators.total_cost,
-                                          .total_time = accumulators.total_time },
+            NodeBuilder<Kind> { .state = std::move(target), .metric = metric, .total_cost = accumulators.total_cost, .total_time = accumulators.total_time },
             std::nullopt,
         };
     }
 
     static size_t search_node_divisor(size_t num_workers) noexcept { return num_workers; }
 
-    static urd::index<UnextendedState<Kind>>
-    search_node_index(urd::index<UnextendedState<Kind>> state, [[maybe_unused]] urd::index<Worker> worker, size_t num_workers) noexcept
+    static urd::index<State<Kind>> search_node_index(urd::index<State<Kind>> state, [[maybe_unused]] urd::index<Worker> worker, size_t num_workers) noexcept
     {
         assert(owner(state, num_workers) == worker);
-        return urd::index<UnextendedState<Kind>>(static_cast<ygg::uint_t>(state.value / num_workers));
+        return urd::index<State<Kind>>(static_cast<ygg::uint_t>(state.value / num_workers));
     }
 
     static uint64_t owned_state_count(uint64_t num_states, urd::index<Worker> worker, size_t num_workers) noexcept
@@ -216,7 +208,7 @@ public:
     static void snapshot_worker_state_statistics(Engine& engine)
     {
         const auto& repository = *engine.worker(urd::index<Worker>(0)).state_repository;
-        const auto num_states = repository.template size<UnextendedState<Kind>>();
+        const auto num_states = repository.template size<State<Kind>>();
         const auto memory_usage = repository.memory_usage();
         for (size_t i = 0; i < engine.num_workers(); ++i)
         {

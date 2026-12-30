@@ -21,7 +21,7 @@ def _check_packed_nodes_ground(task: planning.ground.Task) -> None:
     successors = GroundSuccessors(successor_generator, state_repository, axiom_evaluator)
     initial_node = successors.initial_node()
     successor = successors.labeled_successor_nodes(initial_node)[0]
-    record = planning.ground.UnextendedNodeBuilder(
+    record = planning.ground.NodeBuilder(
         state=successor.node().state().index(), metric=17.5, total_cost=17.5, total_time=0.0
     )
     node = record.view(state_repository)
@@ -62,7 +62,7 @@ def _check_packed_nodes_lifted(task: planning.lifted.Task) -> None:
     successors = LiftedSuccessors(successor_generator, state_repository, axiom_evaluator)
     initial_node = successors.initial_node()
     successor = successors.labeled_successor_nodes(initial_node)[0]
-    record = planning.lifted.UnextendedNodeBuilder(
+    record = planning.lifted.NodeBuilder(
         state=successor.node().state().index(), metric=17.5, total_cost=17.5, total_time=0.0
     )
     node = record.view(state_repository)
@@ -147,16 +147,16 @@ def _first_successor_label_lifted(task: planning.lifted.Task, *, packed: bool) -
 
 
 def _check_node_equality_and_hash_ground(task: planning.ground.Task) -> None:
-    state_repository, _, _ = make_components_ground(task)
-    state = state_repository.initial_state()
+    state_repository, axiom_evaluator, _ = make_components_ground(task)
+    state = state_repository.initial_state(axiom_evaluator)
 
-    first_node = planning.ground.UnextendedNodeBuilder(
-        state=state.index(), metric=1.0, total_cost=1.0, total_time=0.0
-    ).view(state_repository)
-    second_node = planning.ground.UnextendedNodeBuilder(
-        state=state.index(), metric=1.0, total_cost=1.0, total_time=0.0
-    ).view(state_repository)
-    different_metric_node = planning.ground.UnextendedNodeBuilder(
+    first_node = planning.ground.NodeBuilder(state=state.index(), metric=1.0, total_cost=1.0, total_time=0.0).view(
+        state_repository
+    )
+    second_node = planning.ground.NodeBuilder(state=state.index(), metric=1.0, total_cost=1.0, total_time=0.0).view(
+        state_repository
+    )
+    different_metric_node = planning.ground.NodeBuilder(
         state=state.index(), metric=2.0, total_cost=2.0, total_time=0.0
     ).view(state_repository)
 
@@ -166,16 +166,16 @@ def _check_node_equality_and_hash_ground(task: planning.ground.Task) -> None:
 
 
 def _check_node_equality_and_hash_lifted(task: planning.lifted.Task) -> None:
-    state_repository, _, _ = make_components_lifted(task)
-    state = state_repository.initial_state()
+    state_repository, axiom_evaluator, _ = make_components_lifted(task)
+    state = state_repository.initial_state(axiom_evaluator)
 
-    first_node = planning.lifted.UnextendedNodeBuilder(
-        state=state.index(), metric=1.0, total_cost=1.0, total_time=0.0
-    ).view(state_repository)
-    second_node = planning.lifted.UnextendedNodeBuilder(
-        state=state.index(), metric=1.0, total_cost=1.0, total_time=0.0
-    ).view(state_repository)
-    different_metric_node = planning.lifted.UnextendedNodeBuilder(
+    first_node = planning.lifted.NodeBuilder(state=state.index(), metric=1.0, total_cost=1.0, total_time=0.0).view(
+        state_repository
+    )
+    second_node = planning.lifted.NodeBuilder(state=state.index(), metric=1.0, total_cost=1.0, total_time=0.0).view(
+        state_repository
+    )
+    different_metric_node = planning.lifted.NodeBuilder(
         state=state.index(), metric=2.0, total_cost=2.0, total_time=0.0
     ).view(state_repository)
 

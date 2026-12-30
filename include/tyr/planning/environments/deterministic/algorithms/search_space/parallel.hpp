@@ -53,7 +53,7 @@ public:
 
     [[nodiscard]] const urd::Sequence<SearchNode, urd::stable_refs>& search_nodes() const noexcept { return *m_search_nodes; }
 
-    [[nodiscard]] const SearchNode& search_node(urd::index<UnextendedState<Kind>> state) const
+    [[nodiscard]] const SearchNode& search_node(urd::index<State<Kind>> state) const
     {
         assert(m_state_index_divisor > 0);
         const auto index = static_cast<size_t>(state.value) / m_state_index_divisor;
@@ -71,7 +71,7 @@ private:
 template<TaskKind Kind>
 struct TrajectoryNode
 {
-    urd::index<UnextendedState<Kind>> state;
+    urd::index<State<Kind>> state;
     ygg::float_t g_value { 0 };
     Accumulators accumulators;
 };
@@ -97,12 +97,7 @@ struct PlanReconstructionPolicy<ParallelSearch>
         {
             auto& step = urd::builder_of(plan.successors.emplace_back(), builders);
             std::tie(urd::builder_of(step.label, builders), source) =
-                find_transition(environment,
-                                source,
-                                target,
-                                action_cost_mode,
-                                builders,
-                                [&](urd::index<UnextendedState<Kind>> state) { return state == target.state; });
+                find_transition(environment, source, target, action_cost_mode, builders, [&](urd::index<State<Kind>> state) { return state == target.state; });
             urd::builder_of(step.node, builders) = materialize(source, repository, caller_state_repository);
         }
         return plan;
@@ -150,15 +145,14 @@ struct PlanReconstructionPolicy<ParallelSearch>
             const auto target_state = target_repository.registered_state(trajectory[i].state);
             const auto target_view = urd::resolve(*target_state, target_repository);
             auto& step = urd::builder_of(plan.successors.emplace_back(), builders);
-            std::tie(urd::builder_of(step.label, builders), source) =
-                find_transition(environment,
-                                source,
-                                node_of(trajectory[i]),
-                                action_cost_mode,
-                                builders,
-                                // Both states as interned (canonical), each in its worker's repository.
-                                [&](urd::index<UnextendedState<Kind>> state)
-                                { return urd::equal_content(urd::resolve(*repository.registered_state(state), repository), target_view); });
+            std::tie(urd::builder_of(step.label, builders), source) = find_transition(
+                environment,
+                source,
+                node_of(trajectory[i]),
+                action_cost_mode,
+                builders,
+                // Both states as interned (canonical), each in its worker's repository.
+                [&](urd::index<State<Kind>> state) { return urd::equal_content(urd::resolve(*repository.registered_state(state), repository), target_view); });
             urd::builder_of(step.node, builders) = materialize(source, target_repository, caller_state_repository);
         }
         return plan;
@@ -169,7 +163,7 @@ private:
     /// generated again: its label, cloned into `builders`, and `target` as it reaches it. It can reach it more cheaply
     /// than `target` says: `source` can have been reached more cheaply after `target` was, and the search have ended
     /// before it expanded `source` again (with a heuristic that overestimates).
-    template<TaskKind Kind, typename Builders, std::predicate<urd::index<UnextendedState<Kind>>> IsTarget>
+    template<TaskKind Kind, typename Builders, std::predicate<urd::index<State<Kind>>> IsTarget>
     static std::pair<TransitionVariantBuilder<Kind>, TrajectoryNode<Kind>> find_transition(Environment<DeterministicTag, Kind>& environment,
                                                                                            const TrajectoryNode<Kind>& source,
                                                                                            const TrajectoryNode<Kind>& target,
@@ -184,7 +178,8 @@ private:
                                        [&](SuccessorBuilder<DeterministicTag, Kind>& successor)
                                        {
                                            repository.find(successor);
-                                           if (!environment.successor_generator()->applicable(successor, repository, *environment.axiom_evaluator()))
+                                           environment.axiom_evaluator()->extend(successor, repository);
+                                           if (!environment.successor_generator()->applicable(successor, repository))
                                                return true;
                                            const auto labeled = repository.insert(successor).release();
                                            const auto& node = urd::built(labeled.node);
@@ -214,13 +209,12 @@ private:
 
     /// `node`, its state one of `repository`, as a node of the caller's repository, built.
     template<TaskKind Kind>
-    static UnextendedNodeBuilder<Kind>
-    materialize(const TrajectoryNode<Kind>& node, const StateRepository<Kind>& repository, StateRepository<Kind>& caller_repository)
+    static NodeBuilder<Kind> materialize(const TrajectoryNode<Kind>& node, const StateRepository<Kind>& repository, StateRepository<Kind>& caller_repository)
     {
-        return UnextendedNodeBuilder<Kind> { .state = caller_repository.insert(urd::resolve(*repository.registered_state(node.state), repository)),
-                                             .metric = node.g_value,
-                                             .total_cost = node.accumulators.total_cost,
-                                             .total_time = node.accumulators.total_time };
+        return NodeBuilder<Kind> { .state = caller_repository.insert(urd::resolve(*repository.registered_state(node.state), repository)),
+                                   .metric = node.g_value,
+                                   .total_cost = node.accumulators.total_cost,
+                                   .total_time = node.accumulators.total_time };
     }
 };
 

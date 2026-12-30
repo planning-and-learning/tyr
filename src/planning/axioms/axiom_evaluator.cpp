@@ -42,11 +42,9 @@
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/nodes/extended_node_view.hpp"
 #include "tyr/planning/programs/axiom.hpp"
-#include "tyr/planning/require_same_task.hpp"
+#include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_repository.hpp"
-#include "tyr/planning/states/unextended_state_builder.hpp"
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/ground/match_tree/match_tree.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
@@ -137,38 +135,29 @@ const TaskPtr<Kind>& AxiomEvaluator<Kind>::task() const noexcept
 { return m_impl->definition->task; }
 
 template<TaskKind Kind>
-OwnedExtendedStateBuilderView<Kind> AxiomEvaluator<Kind>::extend(SharedUnextendedStateBuilderView<Kind> state)
+void AxiomEvaluator<Kind>::extend(StateBuilder<Kind>& state_builder, const StateRepository<Kind>& repository)
 {
-    const auto& repository = state.context();
-    require_same_task<Kind>("AxiomEvaluator::extend: the state is of a different task.", repository, *this);
-    auto extended = ExtendedStateBuilder<Kind> { .unextended = std::move(state), .atom_storage = {} };
-    auto& atoms = urd::builder_of(extended.atom_storage, repository.builders());
+    auto& evaluator = m_impl->evaluator;
+    if (!evaluator.workspace)
+        return;
 
-    if (auto& evaluator = m_impl->evaluator; evaluator.workspace)
-    {
-        const auto& definition = *m_impl->definition;
-        auto& task_repository = *definition.task->repository();
-        auto& workspace = *evaluator.workspace;
-        workspace.reset_evaluation();
-        insert_unextended_state(StateContext<Kind> { *definition.task, *extended.unextended }, task_repository, AllStateInputs {}, workspace);
+    const auto& definition = *m_impl->definition;
+    auto& task_repository = *definition.task->repository();
+    auto& workspace = *evaluator.workspace;
+    workspace.reset_evaluation();
+    insert_unextended_state(StateContext<Kind> { repository, state_builder }, task_repository, AllStateInputs {}, workspace);
 
-        auto context = datalog::ProgramExecutionContext<Kind>::from_reset_workspace(workspace);
-        datalog::compute_model(context);
+    auto context = datalog::ProgramExecutionContext<Kind>::from_reset_workspace(workspace);
+    datalog::compute_model(context);
 
-        read_derived_atoms_from_fact_set(atoms,
-                                         definition.num_task_derived_predicates,
-                                         workspace,
-                                         definition.program->row_to_atom(),
-                                         task_repository,
-                                         evaluator.builder,
-                                         evaluator.derived_bindings);
-    }
-    return OwnedExtendedStateBuilderView<Kind>(std::move(extended), &repository);
+    read_derived_atoms_from_fact_set(state_builder,
+                                     definition.num_task_derived_predicates,
+                                     workspace,
+                                     definition.program->row_to_atom(),
+                                     task_repository,
+                                     evaluator.builder,
+                                     evaluator.derived_bindings);
 }
-
-template<TaskKind Kind>
-OwnedExtendedNodeBuilderView<Kind> AxiomEvaluator<Kind>::extend(const UnextendedNodeBuilderView<Kind>& node)
-{ return { ExtendedNodeBuilder<Kind> { .unextended = node.unpack(), .state = extend(node.state().unpack()) }, &node.context() }; }
 
 template<TaskKind Kind>
 std::optional<datalog::ProgramSummary> AxiomEvaluator<Kind>::statistics() const

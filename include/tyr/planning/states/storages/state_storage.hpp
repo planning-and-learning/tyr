@@ -56,7 +56,7 @@ struct StateStorageContext;
  * Repositories
  */
 
-/// What interns a state component's builder (urd::builder<T, Task<Kind>>: a FactStorage or NumericStorage)
+/// What interns a state component's builder (urd::builder<T, Task<Kind>>: a FactStorage, AtomStorage or NumericStorage)
 /// into its record (insert: the handle the record holds) and opens a record as its builder (unpack), in the storage of
 /// the policy Tag.
 template<typename T, typename Tag, bool ThreadSafe = false>

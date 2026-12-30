@@ -20,7 +20,7 @@
 #include <tyr/planning/declarations.hpp>
 #include <tyr/planning/environments/deterministic/successors/successor_builder.hpp>
 #include <tyr/planning/environments/successors/successors.hpp>
-#include <tyr/planning/nodes/unextended_node_view.hpp>
+#include <tyr/planning/nodes/node_view.hpp>
 #include <tyr/planning/successors/successor_generator.hpp>
 #include <tyr/planning/successors/transition_view.hpp>
 #include <urd/python/bindings.hpp>
@@ -42,16 +42,15 @@ void bind_successor_generator(nb::module_& m, const std::string& name)
     auto cls = nb::class_<T>(m, name.c_str());
 
     cls.def(nb::new_(&T::create), "task"_a)
-        .def("applicable", &T::template applicable<SuccessorBuilder<DeterministicTag, Kind>>, "successor"_a, "state_repository"_a, "axiom_evaluator"_a)
-        .def("applicable", &T::template applicable<SuccessorBuilder<NondeterministicTag, Kind>>, "successor"_a, "state_repository"_a, "axiom_evaluator"_a)
-        .def("applicable", &T::template applicable<SuccessorBuilder<ProbabilisticTag, Kind>>, "successor"_a, "state_repository"_a, "axiom_evaluator"_a)
+        .def("applicable", &T::template applicable<SuccessorBuilder<DeterministicTag, Kind>>, "successor"_a, "state_repository"_a)
+        .def("applicable", &T::template applicable<SuccessorBuilder<NondeterministicTag, Kind>>, "successor"_a, "state_repository"_a)
+        .def("applicable", &T::template applicable<SuccessorBuilder<ProbabilisticTag, Kind>>, "successor"_a, "state_repository"_a)
         .def("applicable",
              &T::template applicable<SuccessorBuilder<GeneralTag, Kind>>,
              "successor"_a,
              "state_repository"_a,
-             "axiom_evaluator"_a,
-             "Whether the transition that gave a successor can happen (its states read through `state_repository`, extended by "
-             "`axiom_evaluator`): in a temporal task whether every open durative action's over-all condition holds; where nature acts "
+             "Whether the transition that gave a successor can happen, its states (read through `state_repository`) closed under "
+             "the axioms: in a temporal task whether every open durative action's over-all condition holds; where nature acts "
              "the failed outcomes are dropped.");
 }
 

@@ -36,7 +36,7 @@
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/states/unextended_state_builder.hpp"
+#include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/ground/match_tree/declarations.hpp"
 #include "tyr/planning/successors/ground/match_tree/nodes/node_view.hpp"
@@ -897,8 +897,7 @@ MatchTreePtr<Tag> MatchTree<Tag>::make_worker() const
 { return MatchTreePtr<Tag>(new MatchTree<Tag>(m_definition)); }
 
 template<typename Tag>
-bool MatchTree<Tag>::generate(const ExtendedStateContext<GroundTag>& state,
-                              boost::compat::function_ref<bool(urd::index_view<Tag, formalism::Repository>)> callback)
+bool MatchTree<Tag>::generate(const StateContext<GroundTag>& state, boost::compat::function_ref<bool(urd::index_view<Tag, formalism::Repository>)> callback)
 {
     auto drawn = m_stacks.template draw<Stack>();
     auto& stack = *drawn;

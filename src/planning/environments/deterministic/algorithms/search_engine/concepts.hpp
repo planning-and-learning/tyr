@@ -8,7 +8,7 @@
 #include "tyr/planning/environments/deterministic/algorithms/search_space/search_node.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/heuristics/heuristic.hpp"
-#include "tyr/planning/nodes/unextended_node_view.hpp"
+#include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/worker_state_index.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/successors/transition_view.hpp"
@@ -62,12 +62,13 @@ struct ParentMetadata
 };
 
 /// A successor delivered to the worker that owns its state: its node (its state registered there, its metric its g
-/// value) and its search policy's metadata.
+/// value), its search policy's metadata, and whether it satisfies the goal.
 template<TaskKind Kind, typename Metadata>
 struct Delivery
 {
-    UnextendedNodeBuilder<Kind> node;
+    NodeBuilder<Kind> node;
     Metadata metadata;
+    bool is_goal;
 };
 
 template<typename Engine>
@@ -75,35 +76,33 @@ using DeliveryT = typename Engine::Delivery;
 
 template<typename T, typename Kind>
 concept SearchPolicyConcept =
-    TaskKind<Kind>
-    && requires {
-           typename std::bool_constant<T::supports_priority_layer_synchronization>;
-           requires SearchKind<SearchTagT<T>>;
-           requires std::default_initializable<SearchNodeT<T>>;
-       } && std::constructible_from<T, Heuristic<Kind>&, const OptionsT<T>&> && requires(T& policy, const T& const_policy, urd::index<Worker> worker, urd::index<UnextendedState<Kind>> state, ygg::float_t value, SearchNodeT<T>& search_node, const SearchNodeT<T>& const_search_node, const UnextendedNodeBuilderView<Kind>& node, const typename T::PoppedEntry& entry, const TransitionLabel<Kind>& action, formalism::Builder& builder, const EventHandlerPtrT<T>& event_handler) {
-           { T::terminate_on_goal } -> std::convertible_to<bool>;
-           { T::tests_derived_goals_on_expansion } -> std::convertible_to<bool>;
-           { policy.initialize_start(search_node, value, value) } -> std::same_as<void>;
-           { const_policy.start_priority() } -> std::same_as<ygg::float_t>;
-           { policy.open_start(state, const_search_node) } -> std::same_as<void>;
-           { const_policy.empty() } -> std::convertible_to<bool>;
-           { policy.pop() } -> std::same_as<typename T::PoppedEntry>;
-           { const_policy.should_discard(entry, value) } -> std::convertible_to<bool>;
-           { const_policy.make_successor_metadata(worker, node, action, builder) } -> std::same_as<SuccessorMetadataT<T>>;
-       } && (!T::supports_priority_layer_synchronization || requires(const T& policy, const OptionsT<T>& options) {
-           { T::synchronize_priority_layers(options) } -> std::convertible_to<bool>;
-           { policy.min_priority() } -> std::same_as<ygg::float_t>;
-           { policy.num_open_entries() } -> std::same_as<size_t>;
-       });
+    TaskKind<Kind> && requires {
+        typename std::bool_constant<T::supports_priority_layer_synchronization>;
+        requires SearchKind<SearchTagT<T>>;
+        requires std::default_initializable<SearchNodeT<T>>;
+    } && std::constructible_from<T, Heuristic<Kind>&, const OptionsT<T>&> && requires(T& policy, const T& const_policy, urd::index<Worker> worker, urd::index<State<Kind>> state, ygg::float_t value, SearchNodeT<T>& search_node, const SearchNodeT<T>& const_search_node, const NodeBuilderView<Kind>& node, const typename T::PoppedEntry& entry, const TransitionLabel<Kind>& action, formalism::Builder& builder, const EventHandlerPtrT<T>& event_handler) {
+        { T::terminate_on_goal } -> std::convertible_to<bool>;
+        { policy.initialize_start(search_node, value, value) } -> std::same_as<void>;
+        { const_policy.start_priority() } -> std::same_as<ygg::float_t>;
+        { policy.open_start(state, const_search_node) } -> std::same_as<void>;
+        { const_policy.empty() } -> std::convertible_to<bool>;
+        { policy.pop() } -> std::same_as<typename T::PoppedEntry>;
+        { const_policy.should_discard(entry, value) } -> std::convertible_to<bool>;
+        { const_policy.make_successor_metadata(worker, node, action, builder) } -> std::same_as<SuccessorMetadataT<T>>;
+    } && (!T::supports_priority_layer_synchronization || requires(const T& policy, const OptionsT<T>& options) {
+        { T::synchronize_priority_layers(options) } -> std::convertible_to<bool>;
+        { policy.min_priority() } -> std::same_as<ygg::float_t>;
+        { policy.num_open_entries() } -> std::same_as<size_t>;
+    });
 
 template<typename T, typename Kind>
 concept StateRoutingPolicyConcept = TaskKind<Kind> && std::constructible_from<T, uint64_t> && requires {
     typename std::bool_constant<T::uses_owner_repositories>;
-} && requires(urd::index<UnextendedState<Kind>> state, urd::index<Worker> worker, size_t num_workers, typename T::PreparedTarget prepared) {
+} && requires(urd::index<State<Kind>> state, urd::index<Worker> worker, size_t num_workers, typename T::PreparedTarget prepared) {
     { T::search_node_divisor(num_workers) } -> std::same_as<size_t>;
-    { T::search_node_index(state, worker, num_workers) } -> std::same_as<urd::index<UnextendedState<Kind>>>;
+    { T::search_node_index(state, worker, num_workers) } -> std::same_as<urd::index<State<Kind>>>;
     { prepared.owner } -> std::same_as<urd::index<Worker>&>;
-    { prepared.node } -> std::same_as<UnextendedNodeBuilder<Kind>&>;
+    { prepared.node } -> std::same_as<NodeBuilder<Kind>&>;
 };
 
 template<typename T, typename Kind, typename SearchPolicy>
@@ -113,14 +112,14 @@ concept ExecutionPolicyConcept =
     && requires(T& policy,
                 const T& const_policy,
                 const OptionsT<SearchPolicy>& options,
-                urd::index<UnextendedState<Kind>> state,
+                urd::index<State<Kind>> state,
                 urd::index<Worker> worker,
                 size_t num_workers,
                 ygg::float_t value,
                 std::optional<std::chrono::steady_clock::time_point> deadline) {
            { T::validate(options) } -> std::same_as<void>;
            { T::num_workers(options) } -> std::same_as<size_t>;
-           { T::search_node_index(state, worker, num_workers) } -> std::same_as<urd::index<UnextendedState<Kind>>>;
+           { T::search_node_index(state, worker, num_workers) } -> std::same_as<urd::index<State<Kind>>>;
            { policy.initialize_best_h(value) } -> std::same_as<void>;
            {
                policy.improve_best_h(value, [] {})

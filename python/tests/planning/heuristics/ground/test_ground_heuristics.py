@@ -1,7 +1,7 @@
 # Copyright (C) 2026 Dominik Drexler
 # SPDX-License-Identifier: AGPL-3.0-only
 
-from python.tests.planning.support.ground import ExtendedStateBuilderView, ground_task
+from python.tests.planning.support.ground import StateBuilderView, ground_task
 from typing_extensions import override
 
 from pytyr import formalism, planning
@@ -11,7 +11,7 @@ def test_heuristic_subclasses_dispatch_virtual_methods_through_base_binding() ->
     task = ground_task()
     axiom_evaluator = planning.ground.AxiomEvaluator(task)
     state_repository = planning.ground.StateRepository(task)
-    state = axiom_evaluator.extend(state_repository.initial_state())
+    state = state_repository.initial_state(axiom_evaluator)
     goal = task.task().goal()
 
     class PythonHeuristic(planning.ground.Heuristic):
@@ -25,8 +25,8 @@ def test_heuristic_subclasses_dispatch_virtual_methods_through_base_binding() ->
             self.goal = goal
 
         @override
-        def evaluate(self, state: ExtendedStateBuilderView) -> float:
-            self.saw_state = type(state) is planning.ground.ExtendedStateBuilderView
+        def evaluate(self, state: StateBuilderView) -> float:
+            self.saw_state = type(state) is planning.ground.StateBuilderView
             return 7.0
 
     heuristic = PythonHeuristic()

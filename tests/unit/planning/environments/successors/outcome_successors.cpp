@@ -13,7 +13,7 @@
 #include "tyr/planning/environments/general/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/environment.hpp"
 #include "tyr/planning/environments/successors/successor_view.hpp"
-#include "tyr/planning/nodes/unextended_node_view.hpp"
+#include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
@@ -102,7 +102,7 @@ urd::Sequence<Summary> initial_successors(const planning::TaskPtr<Kind>& task)
     auto state_repository = planning::StateRepository<Kind>::create(task);
     auto generator = planning::SuccessorGenerator<Kind>::create(task);
     auto environment = planning::Environment<tyr::GeneralTag, Kind>(generator, state_repository, axiom_evaluator);
-    const auto initial_node = state_repository->initial_node();
+    const auto initial_node = state_repository->initial_node(*axiom_evaluator);
 
     auto result = urd::Sequence<Summary> {};
     const auto summarize = [&](const auto& successor)
@@ -136,12 +136,13 @@ urd::Sequence<Summary> initial_successors(const planning::TaskPtr<Kind>& task)
     environment.for_each_successor(initial_node,
                                    [&]<typename S>(S& successor)
                                    {
-                                       // After the steps (its states registered), the same successor.
+                                       // After the steps (its states closed and registered), the same successor.
                                        const auto built = summarize(urd::resolve(std::as_const(successor), std::as_const(*state_repository)));
                                        state_repository->find(successor);
-                                       EXPECT_TRUE(generator->applicable(successor, *state_repository, *axiom_evaluator));
-                                       const auto interned = state_repository->insert(successor);
-                                       summarize(interned);
+                                       axiom_evaluator->extend(successor, *state_repository);
+                                       EXPECT_TRUE(generator->applicable(successor, *state_repository));
+                                       const auto interned = state_repository->insert(successor).release();
+                                       summarize(urd::resolve(interned, std::as_const(*state_repository)));
                                        EXPECT_EQ(result[result.size() - 2], result.back());
                                        result.pop_back();
                                        return built;
@@ -304,13 +305,13 @@ struct Components
     planning::AxiomEvaluatorPtr<Kind> axiom_evaluator;
     planning::StateRepositoryPtr<Kind> state_repository;
     planning::SuccessorGeneratorPtr<Kind> generator;
-    planning::OwnedUnextendedNodeBuilderView<Kind> initial_node;
+    planning::OwnedNodeBuilderView<Kind> initial_node;
 
     explicit Components(const planning::TaskPtr<Kind>& task) :
         axiom_evaluator(planning::AxiomEvaluator<Kind>::create(task)),
         state_repository(planning::StateRepository<Kind>::create(task)),
         generator(planning::SuccessorGenerator<Kind>::create(task)),
-        initial_node(state_repository->initial_node())
+        initial_node(state_repository->initial_node(*axiom_evaluator))
     {
     }
 
@@ -327,7 +328,7 @@ template<TaskKind Kind>
 void expect_environments_agree(const planning::TaskPtr<Kind>& task)
 {
     auto c = Components<Kind>(task);
-    using StateIndex = urd::index<planning::UnextendedState<Kind>>;
+    using StateIndex = urd::index<planning::State<Kind>>;
     auto deterministic_environment = c.template environment<tyr::DeterministicTag>();
 
     auto deterministic = urd::Sequence<StateIndex> {};
@@ -336,16 +337,17 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
         EXPECT_TRUE(planning::visit_transition(planning::TransitionLabel<Kind>(&urd::built(successor.label), c.state_repository.get()),
                                                []<typename V>(const V&) { return std::same_as<urd::view_kind_t<V>, planning::ActionTransition>; }));
         c.state_repository->find(successor);
-        EXPECT_TRUE(c.generator->applicable(successor, *c.state_repository, *c.axiom_evaluator));
-        const auto labeled = c.state_repository->insert(successor);
-        deterministic.push_back(labeled.node().state().index());
+        c.axiom_evaluator->extend(successor, *c.state_repository);
+        EXPECT_TRUE(c.generator->applicable(successor, *c.state_repository));
+        const auto labeled = c.state_repository->insert(successor).release();
+        deterministic.push_back(urd::built(urd::built(labeled.node).state).index);
     };
     EXPECT_TRUE(deterministic_environment.for_each_successor(c.initial_node, keep_state));
     ASSERT_GT(deterministic.size(), 1);
     const auto all = deterministic;
 
     // Every step at once: successors, their states registered and their labels interned, or (without interning)
-    // neither.
+    // closed under the axioms only.
     auto kept = urd::Sequence<StateIndex> {};
     for (const auto& labeled : deterministic_environment.successors(c.initial_node))
         kept.push_back(labeled.node().state().index());
@@ -408,10 +410,10 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
                                                                          if constexpr (std::same_as<S, planning::SuccessorBuilder<tyr::DeterministicTag, Kind>>)
                                                                          {
                                                                              c.state_repository->find(successor);
-                                                                             EXPECT_TRUE(
-                                                                                 c.generator->applicable(successor, *c.state_repository, *c.axiom_evaluator));
-                                                                             const auto interned = c.state_repository->insert(successor);
-                                                                             general.push_back(interned.node().state().index());
+                                                                             c.axiom_evaluator->extend(successor, *c.state_repository);
+                                                                             EXPECT_TRUE(c.generator->applicable(successor, *c.state_repository));
+                                                                             const auto interned = c.state_repository->insert(successor).release();
+                                                                             general.push_back(urd::built(urd::built(interned.node).state).index);
                                                                          }
                                                                          else
                                                                          {
@@ -435,13 +437,13 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
     EXPECT_EQ(outcome_states(tyr::ProbabilisticTag {}), all);
 
     // A node whose state is interned (kept by its key: keyed_node) has the successors of the node whose state is built:
-    // the generator and the steps unpack it. In a repository of its own, so that every step runs (the lookup misses,
-    // registering stores a state by its parent).
+    // the generator and the steps unpack it. In a repository of its own, so that every step runs (the lookup misses, the
+    // axioms close, registering stores a state by its parent).
     {
         auto d = Components<Kind>(task);
         auto interned = planning::keyed_node<Kind>(d.initial_node);
-        ASSERT_TRUE(std::holds_alternative<urd::key<planning::UnextendedState<Kind>>>(interned.state));
-        const auto node = planning::UnextendedNodeBuilderView<Kind>(&interned, d.state_repository.get());
+        ASSERT_TRUE(std::holds_alternative<urd::key<planning::State<Kind>>>(interned.state));
+        const auto node = planning::NodeBuilderView<Kind>(&interned, d.state_repository.get());
 
         auto registered = urd::Sequence<StateIndex> {};
         EXPECT_TRUE(d.template environment<tyr::DeterministicTag>().for_each_successor(
@@ -449,7 +451,8 @@ void expect_environments_agree(const planning::TaskPtr<Kind>& task)
             [&](planning::SuccessorBuilder<tyr::DeterministicTag, Kind>& successor)
             {
                 d.state_repository->find(successor);
-                registered.push_back(d.state_repository->insert(successor).node().state().index());
+                d.axiom_evaluator->extend(successor, *d.state_repository);
+                registered.push_back(urd::built(urd::built(d.state_repository->insert(successor).release().node).state).index);
             }));
         EXPECT_EQ(registered, all);
 

@@ -1,7 +1,7 @@
 # Copyright (C) 2026 Dominik Drexler
 # SPDX-License-Identifier: AGPL-3.0-only
 
-from python.tests.planning.support.ground import ExtendedStateBuilderView, UnextendedStateBuilderView, ground_task
+from python.tests.planning.support.ground import StateBuilderView, ground_task
 from typing_extensions import override
 
 from pytyr import planning
@@ -13,16 +13,12 @@ def test_pruning_strategy_subclasses_can_call_super_constructor() -> None:
             super().__init__()
 
         @override
-        def should_prune_state(self, state: UnextendedStateBuilderView) -> bool:
+        def should_prune_state(self, state: StateBuilderView) -> bool:
             return False
 
         @override
         def should_prune_successor_state(
-            self,
-            succ_state: UnextendedStateBuilderView,
-            delta: planning.StateDelta,
-            parent_is_start: bool,
-            is_new: bool,
+            self, succ_state: StateBuilderView, delta: planning.StateDelta, parent_is_start: bool, is_new: bool
         ) -> bool:
             return is_new
 
@@ -34,7 +30,7 @@ def test_pruning_strategy_subclasses_can_call_super_constructor() -> None:
 def test_goal_strategy_subclasses_can_call_super_constructor() -> None:
     task = ground_task()
     axiom_evaluator = planning.ground.AxiomEvaluator(task)
-    state = axiom_evaluator.extend(planning.ground.StateRepository(task).initial_state())
+    state = planning.ground.StateRepository(task).initial_state(axiom_evaluator)
 
     class PythonGoalStrategy(planning.ground.GoalStrategy):
         def __init__(self) -> None:
@@ -46,10 +42,8 @@ def test_goal_strategy_subclasses_can_call_super_constructor() -> None:
             return True
 
         @override
-        def is_dynamic_goal_satisfied(
-            self, seed_state: ExtendedStateBuilderView, state: ExtendedStateBuilderView
-        ) -> bool:
-            self.saw_state = type(state) is planning.ground.ExtendedStateBuilderView
+        def is_dynamic_goal_satisfied(self, seed_state: StateBuilderView, state: StateBuilderView) -> bool:
+            self.saw_state = type(state) is planning.ground.StateBuilderView
             return False
 
     goal_strategy = PythonGoalStrategy()

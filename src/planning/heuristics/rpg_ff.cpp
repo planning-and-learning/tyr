@@ -51,7 +51,7 @@ struct FFRPGHeuristic<Kind>::Impl : detail::MinCostEvaluator<Impl, Kind, datalog
         m_relaxed_ends.clear();
     }
 
-    ygg::float_t evaluate(const ExtendedStateBuilderView<Kind>& state)
+    ygg::float_t evaluate(const StateBuilderView<Kind>& state)
     {
         m_relaxed_plan.clear();
         m_relaxed_plan_cost = 0;
@@ -59,7 +59,7 @@ struct FFRPGHeuristic<Kind>::Impl : detail::MinCostEvaluator<Impl, Kind, datalog
         return Base::evaluate(state);
     }
 
-    ygg::float_t compute_result(const ExtendedStateBuilderView<Kind>&)
+    ygg::float_t compute_result(const StateBuilderView<Kind>&)
     {
         m_predicate_markings.for_each(
             [&](auto& predicate_markings)
@@ -172,7 +172,7 @@ void FFRPGHeuristic<Kind>::set_goal(formalism::ConjunctiveConditionView<GroundTa
 { m_impl->set_goal(goal); }
 
 template<TaskKind Kind>
-ygg::float_t FFRPGHeuristic<Kind>::evaluate(const ExtendedStateBuilderView<Kind>& state)
+ygg::float_t FFRPGHeuristic<Kind>::evaluate(const StateBuilderView<Kind>& state)
 { return m_impl->evaluate(state); }
 
 template<TaskKind Kind>

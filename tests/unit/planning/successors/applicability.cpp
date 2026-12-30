@@ -17,12 +17,12 @@
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/nodes/node_concepts.hpp"
-#include "tyr/planning/nodes/unextended_node_view.hpp"
+#include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/programs/lifted/action.hpp"
 #include "tyr/planning/programs/rpg.hpp"
+#include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/static_state.hpp"
-#include "tyr/planning/states/unextended_state_builder.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/successors/successor_generator_concepts.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
@@ -52,10 +52,9 @@
 #include <yggdrasil/formalism/row_view.hpp>
 
 template<typename Kind>
-concept HasBindingQuery =
-    requires(tyr::planning::SuccessorGenerator<Kind>& generator, const std::type_identity_t<tyr::planning::UnextendedNodeBuilderView<Kind>>& node) {
-        generator.get_applicable_action_bindings(node);
-    };
+concept HasBindingQuery = requires(tyr::planning::SuccessorGenerator<Kind>& generator, const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& node) {
+    generator.get_applicable_action_bindings(node);
+};
 
 static_assert(std::same_as<tyr::planning::ActionBindingView<tyr::GroundTag>, tyr::formalism::ActionRowView>);
 static_assert(std::same_as<tyr::planning::ActionBindingView<tyr::LiftedTag>, tyr::formalism::ActionRowBuilderView>);
@@ -72,7 +71,7 @@ void expect_effect_validity_successors(const tyr::planning::TaskPtr<Kind>& task)
     auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
     auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
-    const auto initial_node = tyr::tests::owned_initial_node(*state_repository);
+    const auto initial_node = tyr::tests::owned_initial_node(*state_repository, *axiom_evaluator);
     const auto count_action_bindings = [&]
     {
         auto result = size_t { 0 };
@@ -99,8 +98,7 @@ void expect_effect_validity_successors(const tyr::planning::TaskPtr<Kind>& task)
     EXPECT_EQ(action_names, (urd::Sequence<std::string> { "quantified", "valid" }));
 
     // An enumeration reports the bindings whose condition holds: those with invalid effects have no successor.
-    const auto evaluated = tyr::tests::EvaluatedActions<Kind>(*successor_generator, initial_node, *axiom_evaluator);
-    const auto& actions = evaluated.actions;
+    const auto actions = successor_generator->applicable_actions(initial_node);
     auto num_valid = size_t { 0 };
     auto invalid_names = urd::Sequence<std::string> {};
     EXPECT_TRUE(successor_generator->for_each_applicable_action_binding(
@@ -138,7 +136,7 @@ void expect_pairwise_conditional_effect_successor(const tyr::planning::TaskPtr<K
     auto axiom_evaluator = tyr::planning::AxiomEvaluator<Kind>::create(task);
     auto state_repository = tyr::planning::StateRepository<Kind>::create(task);
     auto successor_generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
-    const auto initial_node = tyr::tests::owned_initial_node(*state_repository);
+    const auto initial_node = tyr::tests::owned_initial_node(*state_repository, *axiom_evaluator);
     const auto bindings = tyr::tests::get_applicable_action_bindings(*successor_generator, initial_node, {});
 
     ASSERT_EQ(bindings.size(), 1);
@@ -162,7 +160,7 @@ void expect_conditional_effect_reads_the_current_state(const tyr::planning::Task
         auto worker = successor_generator->make_worker();
         return tyr::tests::get_successor_node(*worker, node, bindings.front(), *state_repository, *axiom_evaluator);
     };
-    const auto linked = apply_only_binding(tyr::tests::owned_initial_node(*state_repository));
+    const auto linked = apply_only_binding(tyr::tests::owned_initial_node(*state_repository, *axiom_evaluator));
     const auto marked = apply_only_binding(linked);
     EXPECT_TRUE(has_marked_object(tyr::tests::built_state(marked), "b"));
     EXPECT_FALSE(has_marked_object(tyr::tests::built_state(marked), "c"));
@@ -241,14 +239,14 @@ TEST(TyrPlanningApplicabilityTest, LiftedSchemaQueriesRefreshDerivedPredicatesAc
         EXPECT_EQ(schema.inputs.derived_predicates.size(), 1);
         EXPECT_EQ(schema.inputs.fluent_functions.size(), enabling ? 0 : 2);
     }
-    const auto initial_node = tyr::tests::owned_initial_node(*state_repository);
+    const auto initial_node = tyr::tests::owned_initial_node(*state_repository, *axiom_evaluator);
     const auto bindings = tyr::tests::get_applicable_action_bindings(*source, initial_node, {});
     ASSERT_EQ(bindings.size(), 1);
     ASSERT_EQ(bindings.front().relation().name().str(), "enable");
     const auto enabled_node = tyr::tests::get_successor_node(*source, initial_node, bindings.front(), *state_repository, *axiom_evaluator);
 
     for (const auto& source_node :
-         std::array<tyr::planning::UnextendedNodeBuilderView<tyr::LiftedTag>, 5> { initial_node, initial_node, enabled_node, enabled_node, initial_node })
+         std::array<tyr::planning::NodeBuilderView<tyr::LiftedTag>, 5> { initial_node, initial_node, enabled_node, enabled_node, initial_node })
     {
         for (auto* generator : { source.get(), worker.get() })
         {
@@ -296,7 +294,8 @@ TEST(TyrPlanningApplicabilityTest, TppUndefinedDriveCostIsFilteredAsAnEffect)
     auto axiom_evaluator = tyr::planning::AxiomEvaluator<LiftedTag>::create(task);
     auto state_repository = tyr::planning::StateRepository<LiftedTag>::create(task);
     auto successor_generator = tyr::planning::SuccessorGenerator<LiftedTag>::create(task);
-    const auto bindings = tyr::tests::get_applicable_action_bindings(*successor_generator, tyr::tests::owned_initial_node(*state_repository), {});
+    const auto bindings =
+        tyr::tests::get_applicable_action_bindings(*successor_generator, tyr::tests::owned_initial_node(*state_repository, *axiom_evaluator), {});
 
     ASSERT_EQ(bindings.size(), 5);
     for (const auto binding : bindings)

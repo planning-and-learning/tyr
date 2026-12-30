@@ -17,8 +17,8 @@
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/planning/accumulators.hpp"
 #include "tyr/planning/declarations.hpp"
+#include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_repository.hpp"
-#include "tyr/planning/states/unextended_state_builder.hpp"
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/tasks/task.hpp"
 

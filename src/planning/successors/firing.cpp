@@ -42,9 +42,9 @@
 #include "tyr/formalism/planning/declarations.hpp"
 #include "tyr/formalism/planning/grounder.hpp"
 #include "tyr/planning/declarations.hpp"
+#include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
-#include "tyr/planning/states/unextended_state_builder.hpp"
 #include "tyr/planning/successors/applicability.hpp"
 #include "tyr/planning/successors/applicability_lifted.hpp"
 #include "tyr/planning/successors/firing.hpp"
@@ -70,7 +70,7 @@ namespace
 /// The value of `fterm` in the successor being built so far (its numeric storage's: NaN where it has no number), read
 /// through its numeric storage's view in the parent state's repository.
 template<TaskKind Kind>
-ygg::float_t value_so_far(const UnextendedStateBuilder<Kind>& successor,
+ygg::float_t value_so_far(const StateBuilder<Kind>& successor,
                           const StateContext<Kind>& state_context,
                           urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>> fterm)
 { return NumericStorageBuilderView<Kind>(&urd::built(successor.numeric_storage), &state_context.numeric_storage().context()).get(fterm); }
@@ -81,7 +81,7 @@ ygg::float_t value_so_far(const UnextendedStateBuilder<Kind>& successor,
 template<TaskKind StateKind>
 bool collect_effect(formalism::ConditionalEffectView<GroundTag> cond_effect,
                     formalism::Binder<GroundTag> binder,
-                    const ExtendedStateContext<StateKind>& state,
+                    const StateContext<StateKind>& state,
                     FiredEffects& fired,
                     formalism::EffectFamilyList& families)
 {
@@ -104,7 +104,7 @@ bool collect_effect(formalism::ConditionalEffectView<GroundTag> cond_effect,
 /// and function terms grounded in it.
 bool collect_effect(formalism::ConditionalEffectView<LiftedTag> cond_effect,
                     formalism::Binder<LiftedTag> binder,
-                    const ExtendedStateContext<LiftedTag>& state,
+                    const StateContext<LiftedTag>& state,
                     FiredEffects& fired,
                     formalism::EffectFamilyList& families)
 {
@@ -169,7 +169,7 @@ void for_each_firing_effect(std::span<const BoundEffects<Kind>> effects,
 }
 
 template<TaskKind Kind>
-void apply_fact_effects(const StateRepository<Kind>& repository, const FiredEffects& fired, UnextendedStateBuilder<Kind>& state)
+void apply_fact_effects(const StateRepository<Kind>& repository, const FiredEffects& fired, StateBuilder<Kind>& state)
 {
     const auto facts = FactStorageBuilderView<Kind>(&urd::built(state.fact_storage), &repository);
     for (const auto fact : fired.deletes())
@@ -207,7 +207,7 @@ void compute_touched_delta(const StateContext<Kind>& parent, const StateContext<
 template<TaskKind StateKind, TaskKind Kind>
 bool collect(std::span<const BoundEffects<Kind>> effects,
              std::span<const BoundPick<Kind>> picks,
-             const ExtendedStateContext<StateKind>& state,
+             const StateContext<StateKind>& state,
              formalism::Binder<Kind> binder,
              ForEachFiringBinding<Kind> for_each_firing_binding,
              FiredEffects& fired,
@@ -229,10 +229,7 @@ bool collect(std::span<const BoundEffects<Kind>> effects,
 }
 
 template<TaskKind StateKind>
-bool collect(formalism::ActionVariantView<GroundTag> action,
-             const ExtendedStateContext<StateKind>& state,
-             FiredEffects& fired,
-             formalism::EffectFamilyList& families)
+bool collect(formalism::ActionVariantView<GroundTag> action, const StateContext<StateKind>& state, FiredEffects& fired, formalism::EffectFamilyList& families)
 {
     fired.clear();
     families.clear();
@@ -243,7 +240,7 @@ bool collect(formalism::ActionVariantView<GroundTag> action,
 }
 
 bool collect(MappedEffects effects,
-             const ExtendedStateContext<LiftedTag>& state,
+             const StateContext<LiftedTag>& state,
              formalism::Binder<LiftedTag> binder,
              ForEachEffectBinding for_each_effect_binding,
              FiredEffects& fired,
@@ -266,12 +263,13 @@ bool collect(MappedEffects effects,
 }
 
 template<TaskKind Kind>
-Accumulators apply_fired_effects(const StateContext<Kind>& parent, const FiredEffects& fired, UnextendedStateBuilder<Kind>& successor)
+Accumulators apply_fired_effects(const StateContext<Kind>& parent, const FiredEffects& fired, StateBuilder<Kind>& successor)
 {
     auto accumulators = parent.accumulators();
 
-    // The successor's contents are its parent's with the effects.
-    successor.assign_contents(parent);
+    // The successor's unextended part is its parent's with the effects; its derived atoms are its axioms' to compute.
+    successor.assign_unextended_part(parent);
+    successor.clear_extended_part();
 
     // Each numeric effect on the successor's value so far, its operand read in the parent: several additive (or several
     // multiplicative) effects on one function term combine, in any order.
@@ -291,71 +289,58 @@ Accumulators apply_fired_effects(const StateContext<Kind>& parent, const FiredEf
     return accumulators;
 }
 
-namespace
-{
-/// Whether `goal`, which holds in the state of `context`, holds after each of the timed initial literals still to come.
 template<TaskKind Kind>
-bool outlasts_timed_literals(formalism::ConjunctiveConditionView<GroundTag> goal, const StateContext<Kind>& context, AxiomEvaluator<Kind>& axioms)
+bool reaches_goal(formalism::ConjunctiveConditionView<GroundTag> goal, const StateContext<Kind>& context, AxiomEvaluator<Kind>& axioms)
 {
+    const auto& timeline = context.timeline();
+    if (!std::ranges::empty(timeline.open()) || !is_dynamically_applicable(goal, context))
+        return false;
+
     const auto literals = context.task().task().timed_literals();
-    auto next = context.timeline().next_timed_literal();
+    auto next = timeline.next_timed_literal();
     if (next.value == literals.size())
         return true;
 
     const auto& repository = context.fact_storage().context();
     auto scratch = repository.state_builder();
-    scratch->assign_contents(context);
+    scratch->assign_unextended_part(context);
     auto fired = FiredEffects {};
     for (; next.value < literals.size(); ++next.value)
     {
         collect_timed_literals(literals[next.value], fired);
         apply_fact_effects(repository, fired, *scratch);
-        if (!is_dynamically_applicable(goal, UnextendedStateBuilderView<Kind>(scratch.get(), &repository), context.accumulators(), axioms))
+        if (!is_dynamically_applicable(goal, context, *scratch, axioms))
             return false;
     }
     return true;
 }
-}
 
-template<TaskKind Kind>
-bool reaches_goal(formalism::ConjunctiveConditionView<GroundTag> goal, const ExtendedStateContext<Kind>& context, AxiomEvaluator<Kind>& axioms)
-{ return std::ranges::empty(context.timeline().open()) && is_dynamically_applicable(goal, context) && outlasts_timed_literals<Kind>(goal, context, axioms); }
-
-template<TaskKind Kind>
-bool reaches_goal(formalism::ConjunctiveConditionView<GroundTag> goal, const StateContext<Kind>& context, AxiomEvaluator<Kind>& axioms)
-{
-    assert(std::ranges::empty(goal.literals(formalism::DerivedTag {})));
-    return std::ranges::empty(context.timeline().open()) && is_unextended_part_applicable(goal, context) && outlasts_timed_literals(goal, context, axioms);
-}
-
-template bool reaches_goal(formalism::ConjunctiveConditionView<GroundTag>, const ExtendedStateContext<GroundTag>&, AxiomEvaluator<GroundTag>&);
-template bool reaches_goal(formalism::ConjunctiveConditionView<GroundTag>, const ExtendedStateContext<LiftedTag>&, AxiomEvaluator<LiftedTag>&);
 template bool reaches_goal(formalism::ConjunctiveConditionView<GroundTag>, const StateContext<GroundTag>&, AxiomEvaluator<GroundTag>&);
 template bool reaches_goal(formalism::ConjunctiveConditionView<GroundTag>, const StateContext<LiftedTag>&, AxiomEvaluator<LiftedTag>&);
 
 template bool collect(std::span<const BoundEffects<GroundTag>>,
                       std::span<const BoundPick<GroundTag>>,
-                      const ExtendedStateContext<GroundTag>&,
+                      const StateContext<GroundTag>&,
                       formalism::Binder<GroundTag>,
                       ForEachFiringBinding<GroundTag>,
                       FiredEffects&,
                       formalism::EffectFamilyList&);
 template bool collect(std::span<const BoundEffects<GroundTag>>,
                       std::span<const BoundPick<GroundTag>>,
-                      const ExtendedStateContext<LiftedTag>&,
+                      const StateContext<LiftedTag>&,
                       formalism::Binder<GroundTag>,
                       ForEachFiringBinding<GroundTag>,
                       FiredEffects&,
                       formalism::EffectFamilyList&);
 template bool collect(std::span<const BoundEffects<LiftedTag>>,
                       std::span<const BoundPick<LiftedTag>>,
-                      const ExtendedStateContext<LiftedTag>&,
+                      const StateContext<LiftedTag>&,
                       formalism::Binder<LiftedTag>,
                       ForEachFiringBinding<LiftedTag>,
                       FiredEffects&,
                       formalism::EffectFamilyList&);
-template bool collect(formalism::ActionVariantView<GroundTag>, const ExtendedStateContext<GroundTag>&, FiredEffects&, formalism::EffectFamilyList&);
-template bool collect(formalism::ActionVariantView<GroundTag>, const ExtendedStateContext<LiftedTag>&, FiredEffects&, formalism::EffectFamilyList&);
-template Accumulators apply_fired_effects(const StateContext<GroundTag>&, const FiredEffects&, UnextendedStateBuilder<GroundTag>&);
-template Accumulators apply_fired_effects(const StateContext<LiftedTag>&, const FiredEffects&, UnextendedStateBuilder<LiftedTag>&);
+template bool collect(formalism::ActionVariantView<GroundTag>, const StateContext<GroundTag>&, FiredEffects&, formalism::EffectFamilyList&);
+template bool collect(formalism::ActionVariantView<GroundTag>, const StateContext<LiftedTag>&, FiredEffects&, formalism::EffectFamilyList&);
+template Accumulators apply_fired_effects(const StateContext<GroundTag>&, const FiredEffects&, StateBuilder<GroundTag>&);
+template Accumulators apply_fired_effects(const StateContext<LiftedTag>&, const FiredEffects&, StateBuilder<LiftedTag>&);
 }

@@ -68,7 +68,7 @@ struct LandmarkEvaluator : detail::AchieverEvaluator<LandmarkEvaluator<Kind>, Ki
         add(negation->derived_complements);
     }
 
-    std::optional<FactLandmarkGraph> compute(const ExtendedStateBuilderView<Kind>& state)
+    std::optional<FactLandmarkGraph> compute(const StateBuilderView<Kind>& state)
     {
         if (this->evaluate(state) == std::numeric_limits<ygg::float_t>::infinity())
             return std::nullopt;
@@ -243,7 +243,7 @@ private:
 
 template<TaskKind Kind>
 std::optional<FactLandmarkGraph> compute_fact_landmarks(TaskPtr<Kind> task,
-                                                        const ExtendedStateBuilderView<Kind>& state,
+                                                        const StateBuilderView<Kind>& state,
                                                         bool positive_normal_form,
                                                         std::optional<formalism::ConjunctiveConditionView<GroundTag>> goal)
 {
@@ -254,12 +254,8 @@ std::optional<FactLandmarkGraph> compute_fact_landmarks(TaskPtr<Kind> task,
     return evaluator.compute(state);
 }
 
-template std::optional<FactLandmarkGraph> compute_fact_landmarks(TaskPtr<GroundTag> task,
-                                                                 const ExtendedStateBuilderView<GroundTag>& state,
-                                                                 bool,
-                                                                 std::optional<formalism::ConjunctiveConditionView<GroundTag>>);
-template std::optional<FactLandmarkGraph> compute_fact_landmarks(TaskPtr<LiftedTag> task,
-                                                                 const ExtendedStateBuilderView<LiftedTag>& state,
-                                                                 bool,
-                                                                 std::optional<formalism::ConjunctiveConditionView<GroundTag>>);
+template std::optional<FactLandmarkGraph>
+compute_fact_landmarks(TaskPtr<GroundTag> task, const StateBuilderView<GroundTag>& state, bool, std::optional<formalism::ConjunctiveConditionView<GroundTag>>);
+template std::optional<FactLandmarkGraph>
+compute_fact_landmarks(TaskPtr<LiftedTag> task, const StateBuilderView<LiftedTag>& state, bool, std::optional<formalism::ConjunctiveConditionView<GroundTag>>);
 }

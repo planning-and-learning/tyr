@@ -11,7 +11,7 @@
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/handles.hpp"
-#include "tyr/planning/nodes/unextended_node_view.hpp"
+#include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/strategies/pruning.hpp"
 #include "tyr/planning/successors/successor_generator.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
@@ -37,10 +37,9 @@ class CombinedPruningStrategy : public PruningStrategy<Kind>
 public:
     CombinedPruningStrategy(PruningStrategyPtr<Kind> lhs, PruningStrategyPtr<Kind> rhs) : m_lhs(std::move(lhs)), m_rhs(std::move(rhs)) {}
 
-    bool should_prune_state(const UnextendedStateBuilderView<Kind>& state) override
-    { return m_lhs->should_prune_state(state) || m_rhs->should_prune_state(state); }
+    bool should_prune_state(const StateBuilderView<Kind>& state) override { return m_lhs->should_prune_state(state) || m_rhs->should_prune_state(state); }
 
-    bool should_prune_successor_state(const UnextendedStateBuilderView<Kind>& succ_state, const StateDelta& delta, bool parent_is_start, bool is_new) override
+    bool should_prune_successor_state(const StateBuilderView<Kind>& succ_state, const StateDelta& delta, bool parent_is_start, bool is_new) override
     {
         return m_lhs->should_prune_successor_state(succ_state, delta, parent_is_start, is_new)
                || m_rhs->should_prune_successor_state(succ_state, delta, parent_is_start, is_new);

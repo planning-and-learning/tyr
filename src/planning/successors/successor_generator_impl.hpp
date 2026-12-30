@@ -29,7 +29,7 @@ namespace tyr::planning
 
 template<TaskKind Kind>
 ApplicableActions<Kind>::ApplicableActions(SuccessorGenerator<Kind>& generator,
-                                           const ExtendedNodeBuilderView<Kind>& node,
+                                           const NodeBuilderView<Kind>& node,
                                            ActionBindingFilter<Kind> filter,
                                            urd::handle<Evaluation> evaluation) noexcept :
     m_generator(&generator),
@@ -129,13 +129,14 @@ const TaskPtr<Kind>& SuccessorGenerator<Kind>::task() const noexcept
 { return m_impl->definition->task; }
 
 template<TaskKind Kind>
-bool SuccessorGenerator<Kind>::applicable(const SharedUnextendedStateBuilderView<Kind>& state, AxiomEvaluator<Kind>& axiom_evaluator)
+bool SuccessorGenerator<Kind>::applicable(const StateBuilderView<Kind>& state)
 {
     // Nothing to check where the task has no durative actions.
     if (!m_impl->definition->temporal)
         return true;
-    const auto extended = axiom_evaluator.extend(state);
-    return over_all_conditions_hold<Kind>(*m_impl, extended) && open_actions_can_end<Kind>(*m_impl, extended);
+    if (!over_all_conditions_hold<Kind>(*m_impl, state))
+        return false;
+    return open_actions_can_end<Kind>(*m_impl, state);
 }
 
 template<TaskKind Kind>
@@ -160,7 +161,7 @@ bool SuccessorGenerator<Kind>::write_end_successor(const Source& node,
                                                    SuccessorBuilder<DeterministicTag, Kind>& out,
                                                    Recording& recording)
 {
-    validate_task<Kind>(*m_impl, node.context());
+    validate_task<Kind>(*m_impl, node);
     auto written = DeterministicOutcome<Kind> { &out, false };
     end_transition<Kind>(*m_impl, node, repository, open, recording, written);
     return written.written;
@@ -173,13 +174,14 @@ bool SuccessorGenerator<Kind>::write_timed_literal_successor(const Source& node,
                                                              SuccessorBuilder<DeterministicTag, Kind>& out,
                                                              Recording& recording)
 {
-    validate_task<Kind>(*m_impl, node.context());
+    validate_task<Kind>(*m_impl, node);
+    const auto state = node.state().unpack();
     auto written = DeterministicOutcome<Kind> { &out, false };
-    timed_literal_transition<Kind>(
+    timed_literal_transition(
         m_impl->evaluator.transitions,
-        node.unextended(),
+        node,
         repository,
-        [&](TimelineBuilder& timeline) { monitor_open_actions<Kind>(*m_impl, repository, state_context_of(node), timeline); },
+        [&](TimelineBuilder& timeline) { monitor_open_actions<Kind>(*m_impl, repository, state_context_of(node, state), timeline); },
         recording,
         written);
     return written.written;
@@ -258,7 +260,7 @@ void SuccessorGenerator<Kind>::generate_end_successor(const Source& node,
                                                       const StateRepository<Kind>& repository,
                                                       SuccessorBuilder<E, Kind>& out)
 {
-    validate_task<Kind>(*m_impl, node.context());
+    validate_task<Kind>(*m_impl, node);
     auto nothing = NoRecording {};
     end_transition<Kind>(*m_impl, node, repository, open, nothing, out);
 }
@@ -267,23 +269,24 @@ template<TaskKind Kind>
 template<NatureEnvironment E>
 void SuccessorGenerator<Kind>::generate_timed_literal_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& out)
 {
-    validate_task<Kind>(*m_impl, node.context());
+    validate_task<Kind>(*m_impl, node);
+    const auto state = node.state().unpack();
     auto nothing = NoRecording {};
-    timed_literal_transition<Kind>(
+    timed_literal_transition(
         m_impl->evaluator.transitions,
-        node.unextended(),
+        node,
         repository,
-        [&](TimelineBuilder& timeline) { monitor_open_actions<Kind>(*m_impl, repository, state_context_of(node), timeline); },
+        [&](TimelineBuilder& timeline) { monitor_open_actions<Kind>(*m_impl, repository, state_context_of(node, state), timeline); },
         nothing,
         out);
 }
 
 template<TaskKind Kind>
-bool SuccessorGenerator<Kind>::generate_initial_successor(const UnextendedNodeBuilderView<Kind>& node,
+bool SuccessorGenerator<Kind>::generate_initial_successor(const Source& node,
                                                           const StateRepository<Kind>& repository,
                                                           SuccessorBuilder<DeterministicTag, Kind>& out)
 {
-    validate_task<Kind>(*m_impl, node.context());
+    validate_task<Kind>(*m_impl, node);
     auto written = DeterministicOutcome<Kind> { &out, false };
     initial_transition(node, repository, written);
     return written.written;
@@ -291,11 +294,9 @@ bool SuccessorGenerator<Kind>::generate_initial_successor(const UnextendedNodeBu
 
 template<TaskKind Kind>
 template<NatureEnvironment E>
-void SuccessorGenerator<Kind>::generate_initial_successor(const UnextendedNodeBuilderView<Kind>& node,
-                                                          const StateRepository<Kind>& repository,
-                                                          SuccessorBuilder<E, Kind>& out)
+void SuccessorGenerator<Kind>::generate_initial_successor(const Source& node, const StateRepository<Kind>& repository, SuccessorBuilder<E, Kind>& out)
 {
-    validate_task<Kind>(*m_impl, node.context());
+    validate_task<Kind>(*m_impl, node);
     initial_transition(node, repository, out);
 }
 

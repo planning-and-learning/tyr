@@ -15,7 +15,7 @@
 #include "tyr/planning/environments/deterministic/algorithms/search_budget.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/utils.hpp"
 #include "tyr/planning/landmarks.hpp"
-#include "tyr/planning/nodes/unextended_node_view.hpp"
+#include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/happening.hpp"
 #include "tyr/planning/states/state_symbol_repository.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"

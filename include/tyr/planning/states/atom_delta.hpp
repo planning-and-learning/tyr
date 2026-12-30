@@ -43,7 +43,7 @@ struct AtomDelta
 };
 
 /// Appends the atoms of kind F true in `lhs` but not in `rhs`.
-template<formalism::FactKind F, TaskKind Kind, ExtendedStateViewConcept<Kind> Lhs, ExtendedStateViewConcept<Kind> Rhs>
+template<formalism::FactKind F, TaskKind Kind, StateBuilderViewConcept<Kind> Lhs, StateBuilderViewConcept<Kind> Rhs>
 void append_atoms_only_in(const Lhs& lhs, const Rhs& rhs, urd::Sequence<formalism::AtomView<GroundTag, F>>& atoms)
 {
     for (const auto atom : lhs.atoms(F {}))
@@ -51,8 +51,9 @@ void append_atoms_only_in(const Lhs& lhs, const Rhs& rhs, urd::Sequence<formalis
             atoms.push_back(atom);
 }
 
-/// The atoms added and removed from `before` to `after`, two extended states of one task. Linear in the states' atoms.
-template<TaskKind Kind, ExtendedStateViewConcept<Kind> Before, ExtendedStateViewConcept<Kind> After>
+/// The atoms added and removed from `before` to `after`, two states of one task, each of either form (registered or
+/// being built). Linear in the states' atoms.
+template<TaskKind Kind, StateBuilderViewConcept<Kind> Before, StateBuilderViewConcept<Kind> After>
 void compute_atom_delta(const Before& before, const After& after, AtomDelta& out)
 {
     require_same_task<Kind>("compute_atom_delta: the states are of different tasks.", before.context(), after.context());

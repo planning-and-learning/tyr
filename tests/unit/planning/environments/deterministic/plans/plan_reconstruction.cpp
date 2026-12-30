@@ -29,7 +29,7 @@
 #include "tyr/planning/environments/successors/successors.hpp"
 #include "tyr/planning/heuristics/blind.hpp"
 #include "tyr/planning/nodes/node_concepts.hpp"
-#include "tyr/planning/nodes/unextended_node_view.hpp"
+#include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/states/worker_state_index.hpp"
@@ -69,7 +69,7 @@ template<TaskKind Kind>
 struct SequentialSearchNode
 {
     ygg::float_t g_value {};
-    urd::index<tyr::planning::UnextendedState<Kind>> parent_state;
+    urd::index<tyr::planning::State<Kind>> parent_state;
     tyr::planning::Accumulators accumulators;
 };
 
@@ -87,9 +87,9 @@ class CountingGBFSWorkerEventHandler final : public tyr::planning::gbfs_lazy::Wo
 public:
     explicit CountingGBFSWorkerEventHandler(tyr::planning::Statistics& statistics) : m_statistics(&statistics) {}
 
-    void on_expand_node(const tyr::planning::UnextendedNodeBuilderView<Kind>&) override { m_statistics->increment_num_expanded(); }
+    void on_expand_node(const tyr::planning::NodeBuilderView<Kind>&) override { m_statistics->increment_num_expanded(); }
 
-    void on_accept_successor(const tyr::planning::UnextendedNodeBuilderView<Kind>&, tyr::planning::TransitionOutcome outcome) override
+    void on_accept_successor(const tyr::planning::NodeBuilderView<Kind>&, tyr::planning::TransitionOutcome outcome) override
     {
         if (outcome == tyr::planning::TransitionOutcome::OPENED || outcome == tyr::planning::TransitionOutcome::GOAL)
             m_statistics->increment_num_generated_successors();
@@ -116,8 +116,7 @@ public:
 
     bool is_static_goal_satisfied(const tyr::planning::Task<Kind>&) override { return true; }
 
-    bool is_dynamic_goal_satisfied(const tyr::planning::ExtendedStateBuilderView<Kind>&, const tyr::planning::ExtendedStateBuilderView<Kind>&) override
-    { return false; }
+    bool is_dynamic_goal_satisfied(const tyr::planning::StateBuilderView<Kind>&, const tyr::planning::StateBuilderView<Kind>&) override { return false; }
 };
 
 template<TaskKind Kind>
@@ -126,7 +125,7 @@ class CountingGBFSEventHandler final : public tyr::planning::gbfs_lazy::EventHan
 public:
     explicit CountingGBFSEventHandler(const tyr::planning::StateRepository<Kind>* caller_repository_) : caller_repository(caller_repository_) {}
 
-    void on_start_search(const tyr::planning::UnextendedNodeBuilderView<Kind>&, ygg::float_t) override {}
+    void on_start_search(const tyr::planning::NodeBuilderView<Kind>&, ygg::float_t) override {}
 
     void on_new_best_h_value(ygg::float_t) override {}
 
@@ -173,9 +172,9 @@ class CountingBrFSWorkerEventHandler final : public tyr::planning::brfs::WorkerE
 public:
     explicit CountingBrFSWorkerEventHandler(tyr::planning::Statistics& statistics) : m_statistics(&statistics) {}
 
-    void on_expand_node(const tyr::planning::UnextendedNodeBuilderView<Kind>&) override { m_statistics->increment_num_expanded(); }
+    void on_expand_node(const tyr::planning::NodeBuilderView<Kind>&) override { m_statistics->increment_num_expanded(); }
 
-    void on_accept_successor(const tyr::planning::UnextendedNodeBuilderView<Kind>&, tyr::planning::TransitionOutcome outcome) override
+    void on_accept_successor(const tyr::planning::NodeBuilderView<Kind>&, tyr::planning::TransitionOutcome outcome) override
     {
         if (outcome == tyr::planning::TransitionOutcome::OPENED || outcome == tyr::planning::TransitionOutcome::GOAL)
             m_statistics->increment_num_generated_successors();
@@ -191,7 +190,7 @@ template<TaskKind Kind>
 class CountingBrFSEventHandler final : public tyr::planning::brfs::EventHandler<Kind>
 {
 public:
-    void on_start_search(const tyr::planning::UnextendedNodeBuilderView<Kind>&) override { ++num_starts; }
+    void on_start_search(const tyr::planning::NodeBuilderView<Kind>&) override { ++num_starts; }
 
     void on_finish_layer(ygg::uint_t layer, const tyr::planning::Statistics& statistics) override
     {
@@ -231,7 +230,7 @@ public:
 
     OwnerAccessGuard(tyr::planning::StateOwnership mode, uint64_t seed) : m_mode(mode), m_hash(seed) {}
 
-    void access(urd::index<tyr::planning::Worker> worker, const std::type_identity_t<tyr::planning::UnextendedStateBuilderView<Kind>>& state)
+    void access(urd::index<tyr::planning::Worker> worker, const std::type_identity_t<tyr::planning::StateBuilderView<Kind>>& state)
     {
         auto& lane = m_lanes.at(static_cast<ygg::uint_t>(worker.value));
         if (lane.active.test_and_set(std::memory_order_acquire))
@@ -247,8 +246,8 @@ public:
 
     /// A transition `worker` generates from its own `source`, to `target`, which may be another worker's.
     void access_transition(urd::index<tyr::planning::Worker> worker,
-                           const std::type_identity_t<tyr::planning::UnextendedStateBuilderView<Kind>>& source,
-                           const std::type_identity_t<tyr::planning::UnextendedStateBuilderView<Kind>>& target)
+                           const std::type_identity_t<tyr::planning::StateBuilderView<Kind>>& source,
+                           const std::type_identity_t<tyr::planning::StateBuilderView<Kind>>& target)
     {
         const auto target_owner = owner(target);
         observe_repository(m_lanes.at(static_cast<ygg::uint_t>(target_owner.value)), target);
@@ -290,14 +289,14 @@ private:
         std::atomic<uint64_t> num_accesses { 0 };
     };
 
-    [[nodiscard]] urd::index<tyr::planning::Worker> owner(const std::type_identity_t<tyr::planning::UnextendedStateBuilderView<Kind>>& state) const
+    [[nodiscard]] urd::index<tyr::planning::Worker> owner(const std::type_identity_t<tyr::planning::StateBuilderView<Kind>>& state) const
     {
         if (m_mode == tyr::planning::StateOwnership::SHARED)
             return urd::index<tyr::planning::Worker>(static_cast<ygg::uint_t>(static_cast<ygg::uint_t>(state.pack().index().value) % num_workers));
         return m_hash.owner(state, num_workers);
     }
 
-    void observe_repository(Lane& lane, const std::type_identity_t<tyr::planning::UnextendedStateBuilderView<Kind>>& state) const
+    void observe_repository(Lane& lane, const std::type_identity_t<tyr::planning::StateBuilderView<Kind>>& state) const
     {
         if (m_mode == tyr::planning::StateOwnership::SHARED)
             return;
@@ -327,16 +326,15 @@ public:
     {
     }
 
-    void on_expand_node(const std::type_identity_t<tyr::planning::UnextendedNodeBuilderView<Kind>>& node) override
+    void on_expand_node(const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& node) override
     { m_guard->access(m_worker, tyr::tests::built_state(node)); }
 
-    void on_generate_transition(const std::type_identity_t<tyr::planning::UnextendedNodeBuilderView<Kind>>& source,
+    void on_generate_transition(const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& source,
                                 const tyr::planning::TransitionLabel<Kind>&,
-                                const std::type_identity_t<tyr::planning::UnextendedNodeBuilderView<Kind>>& target) override
+                                const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& target) override
     { m_guard->access_transition(m_worker, tyr::tests::built_state(source), tyr::tests::built_state(target)); }
 
-    void on_accept_successor(const std::type_identity_t<tyr::planning::UnextendedNodeBuilderView<Kind>>& successor,
-                             tyr::planning::TransitionOutcome outcome) override
+    void on_accept_successor(const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& successor, tyr::planning::TransitionOutcome outcome) override
     {
         m_guard->access(m_worker, tyr::tests::built_state(successor));
         if (outcome == tyr::planning::TransitionOutcome::DUPLICATE)
@@ -354,7 +352,7 @@ class GuardedBrFSEventHandler final : public tyr::planning::brfs::EventHandler<K
 public:
     explicit GuardedBrFSEventHandler(std::shared_ptr<OwnerAccessGuard<Kind>> guard) : m_guard(std::move(guard)) {}
 
-    void on_start_search(const tyr::planning::UnextendedNodeBuilderView<Kind>&) override {}
+    void on_start_search(const tyr::planning::NodeBuilderView<Kind>&) override {}
 
     void on_finish_layer(ygg::uint_t, const tyr::planning::Statistics&) override {}
 
@@ -384,13 +382,16 @@ public:
     [[nodiscard]] tyr::planning::PruningStrategyPtr<Kind> make_worker(urd::index<tyr::planning::Worker> worker) const override
     { return std::make_shared<GuardedPruningStrategy>(worker, m_guard); }
 
-    bool should_prune_state(const tyr::planning::UnextendedStateBuilderView<Kind>& state) override
+    bool should_prune_state(const std::type_identity_t<tyr::planning::StateBuilderView<Kind>>& state) override
     {
         m_guard->access(m_worker, state);
         return false;
     }
 
-    bool should_prune_successor_state(const tyr::planning::UnextendedStateBuilderView<Kind>& state, const tyr::planning::StateDelta&, bool, bool) override
+    bool should_prune_successor_state(const std::type_identity_t<tyr::planning::StateBuilderView<Kind>>& state,
+                                      const tyr::planning::StateDelta&,
+                                      bool,
+                                      bool) override
     {
         m_guard->access(m_worker, state);
         return false;
@@ -414,14 +415,13 @@ class GatedAStarWorkerEventHandler final : public tyr::planning::astar_eager::Wo
 public:
     explicit GatedAStarWorkerEventHandler(AStarGoalGate& gate) : m_gate(&gate) {}
 
-    void on_expand_node(const std::type_identity_t<tyr::planning::UnextendedNodeBuilderView<Kind>>& node) override
+    void on_expand_node(const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& node) override
     {
         if (node.metric() == 1 && !m_gate->cheap_path.try_acquire_for(std::chrono::seconds(5)))
             throw std::runtime_error("Timed out waiting for the expensive goal.");
     }
 
-    void on_accept_successor(const std::type_identity_t<tyr::planning::UnextendedNodeBuilderView<Kind>>& successor,
-                             tyr::planning::TransitionOutcome outcome) override
+    void on_accept_successor(const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& successor, tyr::planning::TransitionOutcome outcome) override
     {
         if (outcome == tyr::planning::TransitionOutcome::GOAL && successor.metric() == 100)
         {
@@ -430,8 +430,7 @@ public:
         }
     }
 
-    void on_expand_goal_node(const tyr::planning::UnextendedNodeBuilderView<Kind>&) override
-    { m_gate->num_expanded_goals.fetch_add(1, std::memory_order_relaxed); }
+    void on_expand_goal_node(const tyr::planning::NodeBuilderView<Kind>&) override { m_gate->num_expanded_goals.fetch_add(1, std::memory_order_relaxed); }
 
 private:
     AStarGoalGate* m_gate;
@@ -441,7 +440,7 @@ template<TaskKind Kind>
 class GatedAStarEventHandler final : public tyr::planning::astar_eager::EventHandler<Kind>
 {
 public:
-    void on_start_search(const tyr::planning::UnextendedNodeBuilderView<Kind>&, ygg::float_t) override {}
+    void on_start_search(const tyr::planning::NodeBuilderView<Kind>&, ygg::float_t) override {}
 
     void on_end_search(tyr::planning::SearchStatus, const tyr::planning::Statistics&) override {}
 
@@ -466,7 +465,7 @@ class LayeredAStarWorkerEventHandler final : public tyr::planning::astar_eager::
 public:
     explicit LayeredAStarWorkerEventHandler(AStarLayerGate& gate) : m_gate(&gate) {}
 
-    void on_expand_node(const std::type_identity_t<tyr::planning::UnextendedNodeBuilderView<Kind>>& node) override
+    void on_expand_node(const std::type_identity_t<tyr::planning::NodeBuilderView<Kind>>& node) override
     {
         if (node.metric() == 1)
         {
@@ -490,7 +489,7 @@ template<TaskKind Kind>
 class LayeredAStarEventHandler final : public tyr::planning::astar_eager::EventHandler<Kind>
 {
 public:
-    void on_start_search(const tyr::planning::UnextendedNodeBuilderView<Kind>&, ygg::float_t) override {}
+    void on_start_search(const tyr::planning::NodeBuilderView<Kind>&, ygg::float_t) override {}
 
     void on_finish_f_layer(ygg::float_t f_value, const tyr::planning::Statistics&) override { finished_f_layers.push_back(f_value); }
 
@@ -509,14 +508,14 @@ template<TaskKind Kind>
 class ThrowingAStarWorkerEventHandler final : public tyr::planning::astar_eager::WorkerEventHandler<Kind>
 {
 public:
-    void on_expand_node(const tyr::planning::UnextendedNodeBuilderView<Kind>&) override { throw std::runtime_error("Worker event failure."); }
+    void on_expand_node(const tyr::planning::NodeBuilderView<Kind>&) override { throw std::runtime_error("Worker event failure."); }
 };
 
 template<TaskKind Kind>
 class ThrowingAStarEventHandler final : public tyr::planning::astar_eager::EventHandler<Kind>
 {
 public:
-    void on_start_search(const tyr::planning::UnextendedNodeBuilderView<Kind>&, ygg::float_t) override {}
+    void on_start_search(const tyr::planning::NodeBuilderView<Kind>&, ygg::float_t) override {}
 
     void on_end_search(tyr::planning::SearchStatus, const tyr::planning::Statistics&) override {}
 
@@ -536,19 +535,20 @@ SearchNode& search_node(ygg::uint_t index, urd::Sequence<SearchNode, urd::stable
 }
 
 template<TaskKind Kind>
-tyr::planning::SharedUnextendedStateBuilderView<Kind> copy_state(const std::type_identity_t<tyr::planning::UnextendedStateBuilderView<Kind>>& source,
-                                                                 tyr::planning::StateRepository<Kind>& destination)
+tyr::planning::SharedStateBuilderView<Kind> copy_state(const std::type_identity_t<tyr::planning::StateBuilderView<Kind>>& source,
+                                                       tyr::planning::StateRepository<Kind>& destination,
+                                                       tyr::planning::AxiomEvaluator<Kind>& axiom_evaluator)
 {
     auto builder = destination.state_builder();
-    builder->assign_contents(source);
-    tyr::tests::register_state(destination, *builder);
+    builder->assign_unextended_part(source);
+    tyr::tests::register_state(destination, axiom_evaluator, *builder);
     return destination.share(std::move(builder));
 }
 
 template<TaskKind Kind>
 auto find_successor(const tyr::tests::OwnedSuccessorBuilderViewList<Kind>& successors,
                     std::string_view action,
-                    std::optional<urd::index<tyr::planning::UnextendedState<Kind>>> excluded_state = std::nullopt)
+                    std::optional<urd::index<tyr::planning::State<Kind>>> excluded_state = std::nullopt)
 {
     return std::ranges::find_if(successors,
                                 [&](const auto& successor)
@@ -569,7 +569,7 @@ void expect_action_sequence_replay(const tyr::planning::TaskPtr<Kind>& task)
         auto repository = tyr::planning::StateRepository<Kind>::create(task);
         auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
         retained_repository = repository;
-        const auto initial = tyr::tests::owned_initial_node(*repository);
+        const auto initial = tyr::tests::owned_initial_node(*repository, *axioms);
         const auto start = tyr::planning::keyed_node<Kind>(initial.state().index(), 11, tyr::planning::Accumulators { 11, 0 });
         const auto start_node = tyr::tests::owned_node(*repository, start);
         // The initial node is no goal node: the empty plan does not reach the goal.
@@ -592,10 +592,10 @@ void expect_action_sequence_replay(const tyr::planning::TaskPtr<Kind>& task)
         EXPECT_THROW(
             static_cast<void>(tyr::planning::replay_plan<Kind>(*tyr::tests::deterministic_environment(generator, repository, axioms), start_node, first)),
             std::invalid_argument);
-        const auto states_before_replay = repository->template size<::tyr::planning::UnextendedState<Kind>>();
+        const auto states_before_replay = repository->template size<::tyr::planning::State<Kind>>();
         plan.emplace(tyr::planning::replay_plan<Kind>(*tyr::tests::deterministic_environment(generator, repository, axioms), start_node, actions),
                      repository.get());
-        EXPECT_EQ(repository->template size<::tyr::planning::UnextendedState<Kind>>(), states_before_replay);
+        EXPECT_EQ(repository->template size<::tyr::planning::State<Kind>>(), states_before_replay);
     }
     ASSERT_TRUE(plan);
     ASSERT_EQ(plan->size(), 2);
@@ -607,7 +607,7 @@ void expect_action_sequence_replay(const tyr::planning::TaskPtr<Kind>& task)
     EXPECT_EQ(plan->cost(), 21);
     {
         auto goal = tyr::planning::ConjunctiveGoalStrategy<Kind>(axioms);
-        EXPECT_TRUE(goal.is_dynamic_goal_satisfied(tyr::tests::extended_state(plan->start_node()), tyr::tests::extended_state(plan->goal_node())));
+        EXPECT_TRUE(goal.is_dynamic_goal_satisfied(tyr::tests::built_state(plan->start_node()), tyr::tests::built_state(plan->goal_node())));
     }
 }
 
@@ -618,7 +618,7 @@ void expect_sequential_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
     auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
 
-    const auto start = tyr::tests::owned_initial_node(*repository);
+    const auto start = tyr::tests::owned_initial_node(*repository, *axiom_evaluator);
     const auto successors = tyr::tests::get_labeled_successor_nodes(*generator, start, {}, *repository, *axiom_evaluator);
     const auto selected = find_successor(successors, "pick");
     ASSERT_NE(selected, successors.end());
@@ -626,17 +626,16 @@ void expect_sequential_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
     const auto g_value = tyr::planning::compute_successor_g_value(start.metric(), selected->node().metric(), CostMode::GENERAL);
     // Stale: the start was reached more cheaply after it.
     const auto final_node = tyr::tests::node_of_state<Kind>(tyr::tests::built_state(selected->node()), g_value + 1);
-    const auto default_node = SequentialSearchNode<Kind> { std::numeric_limits<ygg::float_t>::infinity(),
-                                                           urd::index<tyr::planning::UnextendedState<Kind>>(),
-                                                           tyr::planning::Accumulators {} };
+    const auto default_node =
+        SequentialSearchNode<Kind> { std::numeric_limits<ygg::float_t>::infinity(), urd::index<tyr::planning::State<Kind>>(), tyr::planning::Accumulators {} };
     auto search_nodes = urd::Sequence<SequentialSearchNode<Kind>, urd::stable_refs> {};
     search_node(static_cast<ygg::uint_t>(tyr::tests::built_state(start).pack().index().value), search_nodes, default_node) =
-        SequentialSearchNode<Kind> { start.metric(), urd::index<tyr::planning::UnextendedState<Kind>>(), tyr::planning::Accumulators { start.metric(), 0 } };
+        SequentialSearchNode<Kind> { start.metric(), urd::index<tyr::planning::State<Kind>>(), tyr::planning::Accumulators { start.metric(), 0 } };
     auto& final_search_node = search_node(static_cast<ygg::uint_t>(tyr::tests::built_state(final_node).pack().index().value), search_nodes, default_node);
     final_search_node =
         SequentialSearchNode<Kind> { g_value + 1, tyr::tests::built_state(start).pack().index(), tyr::planning::Accumulators { g_value + 1, 0 } };
 
-    const auto num_states = repository->template size<::tyr::planning::UnextendedState<Kind>>();
+    const auto num_states = repository->template size<::tyr::planning::State<Kind>>();
     const auto plan = urd::resolve(tyr::planning::PlanReconstructionPolicy<tyr::planning::SequentialSearch>::extract_total_ordered_plan(
                                        *tyr::tests::deterministic_environment(generator, repository, axiom_evaluator),
                                        final_search_node,
@@ -647,7 +646,7 @@ void expect_sequential_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
 
     ASSERT_EQ(plan.size(), 1);
     EXPECT_EQ(plan.goal_node().metric(), g_value);
-    EXPECT_EQ(repository->template size<::tyr::planning::UnextendedState<Kind>>(), num_states);
+    EXPECT_EQ(repository->template size<::tyr::planning::State<Kind>>(), num_states);
     EXPECT_EQ(&plan.start_node().context(), repository.get());
     EXPECT_EQ(tyr::tests::built_state(plan.start_node()).pack().index(), tyr::tests::built_state(start).pack().index());
     EXPECT_EQ(&plan.successors().front().node().context(), repository.get());
@@ -675,12 +674,12 @@ void expect_parallel_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
         first_repository = first_repository_owner;
         second_repository = second_repository_owner;
 
-        const auto start = tyr::tests::owned_initial_node(*first_repository_owner);
+        const auto start = tyr::tests::owned_initial_node(*first_repository_owner, *first_axiom_evaluator);
         const auto start_successors = tyr::tests::get_labeled_successor_nodes(*first_generator, start, {}, *first_repository_owner, *first_axiom_evaluator);
         const auto selected_middle = find_successor(start_successors, "pick");
         ASSERT_NE(selected_middle, start_successors.end());
         const auto middle_g_value = tyr::planning::compute_successor_g_value(start.metric(), selected_middle->node().metric(), CostMode::GENERAL);
-        const auto middle_state = copy_state(tyr::tests::built_state(selected_middle->node()), *second_repository_owner);
+        const auto middle_state = copy_state(tyr::tests::built_state(selected_middle->node()), *second_repository_owner, *second_axiom_evaluator);
         const auto middle = tyr::tests::node_of_state<Kind>(middle_state, middle_g_value);
 
         const auto middle_successors =
@@ -689,13 +688,12 @@ void expect_parallel_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
         ASSERT_NE(selected_final, middle_successors.end());
         const auto final_g_value = tyr::planning::compute_successor_g_value(middle_g_value, selected_final->node().metric(), CostMode::GENERAL);
         expected_cost = final_g_value;
-        const auto final_state = copy_state(tyr::tests::built_state(selected_final->node()), *first_repository_owner);
+        const auto final_state = copy_state(tyr::tests::built_state(selected_final->node()), *first_repository_owner, *first_axiom_evaluator);
 
         const auto root = tyr::planning::WorkerStateIndex<Kind> { urd::index<tyr::planning::Worker>(0), tyr::tests::built_state(start).pack().index() };
         const auto middle_index = tyr::planning::WorkerStateIndex<Kind> { urd::index<tyr::planning::Worker>(1), middle_state.pack().index() };
         const auto final = tyr::planning::WorkerStateIndex<Kind> { urd::index<tyr::planning::Worker>(0), final_state.pack().index() };
-        const auto no_parent =
-            tyr::planning::WorkerStateIndex<Kind> { urd::index<tyr::planning::Worker>(), urd::index<tyr::planning::UnextendedState<Kind>>() };
+        const auto no_parent = tyr::planning::WorkerStateIndex<Kind> { urd::index<tyr::planning::Worker>(), urd::index<tyr::planning::State<Kind>>() };
         const auto default_node = ParallelSearchNode<Kind> { std::numeric_limits<ygg::float_t>::infinity(), no_parent, tyr::planning::Accumulators {} };
         auto first_search_nodes = urd::Sequence<ParallelSearchNode<Kind>, urd::stable_refs> {};
         auto second_search_nodes = urd::Sequence<ParallelSearchNode<Kind>, urd::stable_refs> {};
@@ -713,14 +711,14 @@ void expect_parallel_reconstruction(const tyr::planning::TaskPtr<Kind>& task)
             { first_environment, first_search_nodes },
             { second_environment, second_search_nodes },
         };
-        EXPECT_EQ(caller_repository->template size<::tyr::planning::UnextendedState<Kind>>(), 0);
+        EXPECT_EQ(caller_repository->template size<::tyr::planning::State<Kind>>(), 0);
         plan.emplace(tyr::planning::PlanReconstructionPolicy<tyr::planning::ParallelSearch>::extract_total_ordered_plan(
                          final,
                          std::span<const tyr::planning::WorkerSearchSpaceView<Kind, ParallelSearchNode<Kind>>>(workers),
                          *caller_repository,
                          CostMode::GENERAL),
                      caller_repository.get());
-        EXPECT_EQ(caller_repository->template size<::tyr::planning::UnextendedState<Kind>>(), 3);
+        EXPECT_EQ(caller_repository->template size<::tyr::planning::State<Kind>>(), 3);
     }
 
     ASSERT_TRUE(plan.has_value());
@@ -773,8 +771,7 @@ void expect_parallel_lazy_gbfs(const tyr::planning::TaskPtr<Kind>& task, tyr::pl
     EXPECT_EQ(&result.plan.value().goal_node().state().context(), repository.get());
 
     auto goal = tyr::planning::ConjunctiveGoalStrategy<Kind>(axiom_evaluator);
-    EXPECT_TRUE(goal.is_dynamic_goal_satisfied(tyr::tests::extended_state(result.plan.value().start_node()),
-                                               tyr::tests::extended_state(result.plan.value().goal_node())));
+    EXPECT_TRUE(goal.is_dynamic_goal_satisfied(tyr::tests::built_state(result.plan.value().start_node()), result.plan.value().goal_node().state().unpack()));
 
     options.num_shared_search_workers = 0;
     EXPECT_THROW(tyr::planning::gbfs_lazy::find_solution(*tyr::tests::deterministic_environment(generator, repository, axiom_evaluator), *heuristic, options),
@@ -1096,15 +1093,17 @@ void expect_lazy_gbfs_worker_events(const tyr::planning::TaskPtr<Kind>& task, ty
 }
 
 template<TaskKind Kind>
-std::optional<uint64_t> find_weighted_astar_seed(tyr::planning::SuccessorGenerator<Kind>& generator, tyr::planning::StateRepository<Kind>& state_repository)
+std::optional<uint64_t> find_weighted_astar_seed(tyr::planning::SuccessorGenerator<Kind>& generator,
+                                                 tyr::planning::StateRepository<Kind>& state_repository,
+                                                 tyr::planning::AxiomEvaluator<Kind>& axiom_evaluator)
 {
-    const auto start = tyr::tests::owned_initial_node(state_repository);
+    const auto start = tyr::tests::owned_initial_node(state_repository, axiom_evaluator);
     auto direct = std::optional<decltype(state_repository.state_builder())> {};
     auto via = std::optional<decltype(state_repository.state_builder())> {};
     for (const auto action : tyr::tests::get_applicable_action_bindings(generator, start, {}))
     {
         auto state_successor = tyr::tests::successor_into<Kind>(state_repository, state_repository.state_builder());
-        EXPECT_TRUE(generator.generate_successor(tyr::tests::actions_for(generator, start, action).actions, action, state_repository, state_successor));
+        EXPECT_TRUE(generator.generate_successor(tyr::tests::actions_for(generator, start, action), action, state_repository, state_successor));
         const auto total_cost = tyr::planning::accumulators_of(state_successor).total_cost;
         auto state = tyr::tests::take_state(state_successor);
         if (total_cost == 100)
@@ -1134,8 +1133,8 @@ void expect_parallel_astar_keeps_searching_after_first_goal(const tyr::planning:
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
     auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
-    const auto seed =
-        state_ownership == tyr::planning::StateOwnership::DISTRIBUTED ? find_weighted_astar_seed(*generator, *repository) : std::optional<uint64_t> { 0 };
+    const auto seed = state_ownership == tyr::planning::StateOwnership::DISTRIBUTED ? find_weighted_astar_seed(*generator, *repository, *axiom_evaluator) :
+                                                                                      std::optional<uint64_t> { 0 };
     ASSERT_TRUE(seed);
 
     auto event_handler = std::make_shared<GatedAStarEventHandler<Kind>>();
@@ -1181,8 +1180,8 @@ void expect_parallel_astar_coordinates_f_layers(const tyr::planning::TaskPtr<Kin
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
     auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
-    const auto seed =
-        state_ownership == tyr::planning::StateOwnership::DISTRIBUTED ? find_weighted_astar_seed(*generator, *repository) : std::optional<uint64_t> { 0 };
+    const auto seed = state_ownership == tyr::planning::StateOwnership::DISTRIBUTED ? find_weighted_astar_seed(*generator, *repository, *axiom_evaluator) :
+                                                                                      std::optional<uint64_t> { 0 };
     ASSERT_TRUE(seed);
 
     auto event_handler = std::make_shared<LayeredAStarEventHandler<Kind>>();
@@ -1214,7 +1213,7 @@ void expect_layer_synchronized_parallel_astar_stops_all_workers(const tyr::plann
     auto repository = tyr::planning::StateRepository<Kind>::create(task);
     auto generator = tyr::planning::SuccessorGenerator<Kind>::create(task);
     auto heuristic = tyr::planning::BlindHeuristic<Kind>::create();
-    const auto seed = find_weighted_astar_seed(*generator, *repository);
+    const auto seed = find_weighted_astar_seed(*generator, *repository, *axiom_evaluator);
     ASSERT_TRUE(seed);
     auto options = tyr::planning::astar_eager::Options<Kind> {};
     options.event_handler = std::make_shared<LayeredAStarEventHandler<Kind>>();

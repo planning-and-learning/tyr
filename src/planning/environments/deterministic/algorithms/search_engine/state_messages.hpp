@@ -9,9 +9,9 @@
 #include "tyr/formalism/planning/fdr_context.hpp"
 #include "tyr/formalism/planning/formatter.hpp"
 #include "tyr/formalism/repository.hpp"
+#include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
-#include "tyr/planning/states/unextended_state_builder.hpp"
 #include "tyr/planning/tasks/task.hpp"
 
 #include <algorithm>
@@ -109,7 +109,7 @@ void encode_state(Bytes& bytes, const V& state)
 /// Sets the state an encoding describes in `state`, a builder of `repository`; a lifted state's atoms are interned in
 /// the task's repository through `builder`.
 template<TaskKind Kind>
-void decode_state(std::span<const std::byte>& bytes, UnextendedStateBuilder<Kind>& state, const StateRepository<Kind>& repository, formalism::Builder& builder)
+void decode_state(std::span<const std::byte>& bytes, StateBuilder<Kind>& state, const StateRepository<Kind>& repository, formalism::Builder& builder)
 {
     if constexpr (std::same_as<Kind, GroundTag>)
     {

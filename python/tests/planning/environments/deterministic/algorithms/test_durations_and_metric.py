@@ -34,9 +34,8 @@ def _replays(environment: lifted.deterministic.Environment, plan: lifted.determi
         successor = environment.successor(node, step.label())
         assert successor is not None
         environment.state_repository().find(successor)
-        if not environment.successor_generator().applicable(
-            successor, environment.state_repository(), environment.axiom_evaluator()
-        ):
+        environment.axiom_evaluator().extend(successor, environment.state_repository())
+        if not environment.successor_generator().applicable(successor, environment.state_repository()):
             return False
         reached = environment.state_repository().insert(successor).node()
         if reached.state().pack() != step.node().state().pack():
@@ -83,9 +82,9 @@ def test_a_timed_when_applies_at_the_end_where_its_start_part_held() -> None:
 
 def test_no_happening_comes_later_than_the_next_timed_literal() -> None:
     environment = _environment(TASKS / "timed-mutex/domain_deadline.pddl", TASKS / "timed-mutex/deadline-2.pddl")
-    node: lifted.UnextendedNodeBuilderView = environment.state_repository().initial_node()
+    node: lifted.NodeBuilderView = environment.state_repository().initial_node(environment.axiom_evaluator())
 
-    def successor(transition: type) -> lifted.UnextendedNodeBuilderView:
+    def successor(transition: type) -> lifted.NodeBuilderView:
         return next(s.node() for s in environment.successors(node) if isinstance(s.label().variant(), transition))
 
     def ends() -> bool:
@@ -155,11 +154,10 @@ def test_temporal_requirements_without_durative_actions(
     repository = lifted.StateRepository(task)
     axioms = lifted.AxiomEvaluator(task)
     environment = lifted.deterministic.Environment(lifted.SuccessorGenerator(task), repository, axioms)
-    start = repository.initial_node()
+    start = repository.initial_node(axioms)
     state = start.state().unpack()
-    extended = axioms.extend(state)
     strategy = lifted.ConjunctiveGoalStrategy(axioms)
-    satisfied = strategy.is_static_goal_satisfied(task) and strategy.is_dynamic_goal_satisfied(extended, extended)
+    satisfied = strategy.is_static_goal_satisfied(task) and strategy.is_dynamic_goal_satisfied(state, state)
     assert satisfied == (expected == [])
     assert repository.num_states() == 1
     assert state.timeline().next_timed_literal().value == 0
@@ -194,7 +192,7 @@ def test_temporal_requirements_without_durative_actions(
 def test_a_metric_reads_total_cost_and_total_time() -> None:
     """A node accumulates both; its metric is their sum, linear in them: A* finds the plan of metric 7."""
     environment = _environment(TASKS / "durations/domain_combined.pddl", TASKS / "durations/combined-1.pddl")
-    node = environment.state_repository().initial_node()
+    node = environment.state_repository().initial_node(environment.axiom_evaluator())
     metrics: list[tuple[float, float, float]] = []
     while True:
         successors = environment.successors(node)
@@ -217,7 +215,7 @@ def test_a_maximized_metric_is_exposed_and_the_searches_reject_it() -> None:
         == OptimizationDirection.Maximize
     )
     environment = _environment(TASKS / "maximize/domain.pddl", TASKS / "maximize/maximize-1.pddl")
-    initial = environment.state_repository().initial_node()
+    initial = environment.state_repository().initial_node(environment.axiom_evaluator())
     successor = environment.successors(initial)[0].node()
     assert successor.metric() == 3
     assert successor.cost() == -3

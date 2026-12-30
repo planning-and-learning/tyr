@@ -35,6 +35,7 @@ struct StateLayout<GroundTag>
     urd::Sequence<VariableInfo> fluent_infos;
     ygg::uint_t fluent_num_bits;
     ygg::uint_t fluent_num_blocks;
+    ygg::uint_t derived_num_bits;
     ygg::uint_t numeric_num_bits;
     /// One per static atom: the same in every state, so no state stores them.
     ygg::uint_t static_num_bits;

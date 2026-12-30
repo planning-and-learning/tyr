@@ -119,8 +119,8 @@ affect the registry or later snapshots. Shared ``JSONValue``, ``Row``, and ``Tab
 ``pyyggdrasil.serialization.table``. Both ``table()`` and ``tables()`` expose generic rows because selection and
 projection can change their columns.
 
-Registered planning states contain ``fluent_atoms`` and ``fluent_fterm_values``. Static facts belong to the task
-representation, and derived atoms to a state extended by the axioms, which is not registered. Function-term values are pairs of a term representation or reference and its numeric value.
+Registered planning states contain ``fluent_atoms``, ``derived_atoms``, and ``fluent_fterm_values``. Static facts belong
+to the task representation. Function-term values are pairs of a term representation or reference and its numeric value.
 A registered FDR fact preserves its ``variable`` and numeric ``value``; zero represents the native none value.
 
 A parsed task or domain is serialized as its content, without its file path: ``dictionaries.serialize(task)`` gives a

@@ -6,7 +6,7 @@
 
 #include "tyr/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/nodes/unextended_node_builder.hpp"
+#include "tyr/planning/nodes/node_builder.hpp"
 
 #include <urd/elements/children.hpp>
 #include <urd/elements/pack.hpp>
@@ -20,7 +20,7 @@ namespace urd
 template<::tyr::ChanceEnvironment E, ::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::OutcomeNode<E, Kind>, C>
 {
-    urd::child<::tyr::planning::UnextendedNode<Kind>, C> node;
+    urd::child<::tyr::planning::Node<Kind>, C> node;
     ygg::float_t probability;
     bool failed;
 

@@ -56,7 +56,7 @@ void MaxRPGHeuristic<Kind>::set_goal(formalism::ConjunctiveConditionView<GroundT
 { m_impl->set_goal(goal); }
 
 template<TaskKind Kind>
-ygg::float_t MaxRPGHeuristic<Kind>::evaluate(const ExtendedStateBuilderView<Kind>& state)
+ygg::float_t MaxRPGHeuristic<Kind>::evaluate(const StateBuilderView<Kind>& state)
 { return m_impl->evaluate(state); }
 
 template<TaskKind Kind>

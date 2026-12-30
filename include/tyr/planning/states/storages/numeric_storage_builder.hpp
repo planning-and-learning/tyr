@@ -24,7 +24,7 @@
 namespace urd
 {
 
-/// A state's numeric values being built: a value per function term, NaN where it has none (unextended_state_data.hpp).
+/// A state's numeric values being built: a value per function term, NaN where it has none (state_data.hpp).
 template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::NumericStorage<Kind>, C>
 {

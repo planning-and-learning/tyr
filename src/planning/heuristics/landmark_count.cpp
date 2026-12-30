@@ -4,7 +4,7 @@
 #include "tyr/planning/heuristics/landmark_count.hpp"
 
 #include "tyr/planning/states/state_repository.hpp"
-#include "tyr/planning/states/unextended_state_view.hpp"
+#include "tyr/planning/states/state_view.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 
@@ -58,7 +58,7 @@ void LandmarkCountHeuristic<Kind>::set_goal(formalism::ConjunctiveConditionView<
 { m_goal = goal; }
 
 template<TaskKind Kind>
-ygg::float_t LandmarkCountHeuristic<Kind>::evaluate(const ExtendedStateBuilderView<Kind>& state)
+ygg::float_t LandmarkCountHeuristic<Kind>::evaluate(const StateBuilderView<Kind>& state)
 {
     m_reached.clear();
     m_goal_landmarks.clear();
@@ -74,11 +74,11 @@ ygg::float_t LandmarkCountHeuristic<Kind>::evaluate(const ExtendedStateBuilderVi
 }
 
 template<TaskKind Kind>
-ygg::float_t LandmarkCountHeuristic<Kind>::evaluate_from(const UnextendedStateView<Kind>& parent, const ExtendedStateBuilderView<Kind>& state)
+ygg::float_t LandmarkCountHeuristic<Kind>::evaluate_from(const StateView<Kind>& parent, const StateBuilderView<Kind>& state)
 { return count(state, m_reached.at(parent.index())); }
 
 template<TaskKind Kind>
-ygg::float_t LandmarkCountHeuristic<Kind>::count(const ExtendedStateBuilderView<Kind>& state, Landmarks reached)
+ygg::float_t LandmarkCountHeuristic<Kind>::count(const StateBuilderView<Kind>& state, Landmarks reached)
 {
     auto result = ygg::float_t { 0 };
     auto missing = Landmarks {};
@@ -91,7 +91,7 @@ ygg::float_t LandmarkCountHeuristic<Kind>::count(const ExtendedStateBuilderView<
     for (const auto landmark : missing)
         if (!is_reached(landmark) || m_goal_landmarks.contains(landmark) || !std::ranges::all_of(m_graph.neighbours(landmark), is_reached))
             ++result;
-    m_reached.try_emplace(state.unextended().pack().index(), std::move(reached));
+    m_reached.try_emplace(state.pack().index(), std::move(reached));
     return result;
 }
 

@@ -95,7 +95,7 @@ Headers
        │       └── policies/           the pools of each encoding, as trees or whole
        │           ├── ground/
        │           └── lifted/
-       ├── axioms/                     extending a state by its derived atoms
+       ├── axioms/                     closing a state under the axioms
        │   ├── ground/                 sources only
        │   └── lifted/                 sources only
        ├── programs/                   the Datalog programs of both kinds: axioms, relaxed planning graph
@@ -118,7 +118,7 @@ Headers
            ├── deterministic/
            │   ├── nodes/              the labeled node
            │   ├── plans/              the plan
-           │   ├── successors/         the successor state and its steps
+           │   ├── successors/         the successor state and its three steps
            │   ├── heuristics/         estimates this environment defines: nothing yet
            │   ├── strategies/         strategies this environment defines: nothing yet
            │   └── algorithms/         the searches: astar_eager, brfs, gbfs_lazy, iw, siw, serialized
@@ -227,7 +227,7 @@ What is no environment's own
        two states, and under ``storages/`` the records a state's facts, atoms, numeric values and temporal parts are
        stored as, with the storage policies.
    * - ``axioms/``
-     - ``AxiomEvaluator<Kind>``: extends a state by its derived atoms (``ExtendedState<Kind>``, which nothing stores).
+     - ``AxiomEvaluator<Kind>``: extends a state by its derived atoms.
    * - ``programs/``
      - The Datalog programs planning builds from a task: for the axioms, for the relaxed planning graph, and (lifted)
        for grounding actions.
@@ -266,7 +266,7 @@ It is the first template argument of everything under ``environments/`` (``Succe
      - Nobody.
      - One node.
      - ``nodes/``: the labeled node. ``plans/``: the plan, a sequence of labeled nodes. ``successors/``: the
-       successor state and its steps (lookup, applicability, registration). ``algorithms/``: the searches.
+       successor state and its three steps (lookup, axioms, registration). ``algorithms/``: the searches.
    * - ``nondeterministic/`` (``NondeterministicTag``)
      - A transition has several outcomes, all listed, without probabilities (``oneof`` effects).
      - Outcomes.
@@ -300,7 +300,7 @@ two records and its steps are shared.
      - The outcome node that carries its probability.
    * - ``NatureEnvironment``
      - nondeterministic, probabilistic, general
-     - The steps over a successor's outcomes: lookup, applicability, registration.
+     - The steps over a successor's outcomes: lookup, axioms, registration.
 
 The environments are not under ``ground/`` and ``lifted/`` because nearly all of an environment is written once for
 both kinds: its records, its functions and its algorithms are templates over ``Kind``.

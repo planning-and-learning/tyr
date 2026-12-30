@@ -11,9 +11,9 @@
 #include "tyr/planning/environments/deterministic/successors/successor_view.hpp"
 #include "tyr/planning/environments/general/successors/successor_view.hpp"
 #include "tyr/planning/environments/successors/successor_view.hpp"
-#include "tyr/planning/nodes/unextended_node_view.hpp"
+#include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_symbol_repository.hpp"
-#include "tyr/planning/states/unextended_state_view.hpp"
+#include "tyr/planning/states/state_view.hpp"
 
 #include <string>
 #include <urd/repr/sequences/sequence.hpp>
@@ -84,10 +84,11 @@ void register_initial_successor_tables(ygg::serialization::Dictionaries& diction
                                                             urd::builder<planning::OutcomeNode<tyr::ProbabilisticTag, Kind>, Repository>>>(
         "probabilistic_outcomes",
         "V");
-    dictionaries.template register_table<planning::UnextendedNodeBuilderView<Kind>>("nodes", "N");
+    dictionaries.template register_table<planning::NodeBuilderView<Kind>>("nodes", "N");
     // A state and its storages, built (as the generator writes them).
-    dictionaries.template register_table<planning::UnextendedStateBuilderView<Kind>>("states", "s");
+    dictionaries.template register_table<planning::StateBuilderView<Kind>>("states", "s");
     dictionaries.template register_table<planning::FactStorageBuilderView<Kind>>("fact_storages", "F");
+    dictionaries.template register_table<planning::AtomStorageBuilderView<Kind>>("atom_storages", "a");
     dictionaries.template register_table<planning::NumericStorageBuilderView<Kind>>("numeric_storages", "n");
     dictionaries.template register_table<planning::TimelineBuilderView>("timelines", "T");
     dictionaries.template register_table<urd::borrowed_view<planning::Frontier, planning::StateSymbolRepository, planning::FrontierBuilder>>("frontiers", "R");

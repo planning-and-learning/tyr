@@ -83,7 +83,7 @@ public:
     /// The state repository its nodes are of: its environment's.
     [[nodiscard]] StateRepository<Kind>& state_repository() const { return *m_environment->state_repository(); }
 
-    OwnedUnextendedNodeBuilderView<Kind> normalize_start_node(std::optional<OwnedUnextendedNodeBuilderView<Kind>> start_node)
+    OwnedNodeBuilderView<Kind> normalize_start_node(std::optional<OwnedNodeBuilderView<Kind>> start_node)
     {
         if (!start_node)
             start_node = m_options.start_node;

@@ -7,7 +7,7 @@
 #include "tyr/datalog/statistics/program.hpp"
 #include "tyr/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/states/unextended_state_builder.hpp"
+#include "tyr/planning/states/state_builder.hpp"
 
 #include <concepts>
 #include <cstddef>
@@ -38,10 +38,12 @@ public:
     AxiomEvaluator(AxiomEvaluator&&) = delete;
     AxiomEvaluator& operator=(AxiomEvaluator&&) = delete;
 
-    /// `state`, registered or being built, extended by the derived atoms the axioms give in it (none without axioms).
-    [[nodiscard]] OwnedExtendedStateBuilderView<Kind> extend(SharedUnextendedStateBuilderView<Kind> state);
-    /// `node`, its state extended. It must outlive the extended node.
-    [[nodiscard]] OwnedExtendedNodeBuilderView<Kind> extend(const UnextendedNodeBuilderView<Kind>& node);
+    void extend(StateBuilder<Kind>& state_builder, const StateRepository<Kind>& repository);
+    /// The axiom step for a successor of any environment: closes each of its states under the axioms in place, read
+    /// through `repository` (its states'), unless it has its index already (the lookup found it registered: it holds its
+    /// derived atoms); where nature acts, each outcome's metric then.
+    template<GeneratedSuccessor<Kind> S>
+    void extend(S& successor, const StateRepository<Kind>& repository);
 
     [[nodiscard]] AxiomEvaluatorPtr<Kind> make_worker() const;
 

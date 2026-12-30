@@ -26,8 +26,8 @@ using Landmarks = std::map<std::string, Literals>;
 template<TaskKind Kind>
 std::optional<Landmarks> compute_landmarks(const HeuristicContext<Kind>& context, bool positive_normal_form)
 {
-    const auto node = owned_initial_node(*context.state_repository);
-    const auto graph = tyr::planning::compute_fact_landmarks<Kind>(context.task, extended_state(node), positive_normal_form);
+    const auto node = owned_initial_node(*context.state_repository, *context.axiom_evaluator);
+    const auto graph = tyr::planning::compute_fact_landmarks<Kind>(context.task, built_state(node), positive_normal_form);
     if (!graph)
         return std::nullopt;
     const auto name = [&](const auto vertex)

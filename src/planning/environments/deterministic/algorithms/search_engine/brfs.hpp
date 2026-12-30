@@ -71,8 +71,6 @@ public:
     using ParentState = typename ParentPolicy::Type;
 
     static constexpr bool terminate_on_goal = true;
-    /// Whether it leaves a goal that reads derived atoms to the expansion of a state, which evaluates the axioms.
-    static constexpr bool tests_derived_goals_on_expansion = false;
     /// Whether it orders nodes by the metric (orders nodes by depth: the metric unread): what require_search_metric checks a task's metric for.
     static constexpr bool orders_by_metric = false;
     static constexpr bool supports_priority_layer_synchronization = ModePolicy::supports_priority_layer_synchronization;
@@ -92,7 +90,7 @@ public:
     struct PoppedEntry
     {
         ygg::uint_t depth;
-        urd::index<UnextendedState<Kind>> state;
+        urd::index<State<Kind>> state;
     };
 
     BreadthFirstPolicy(Heuristic<Kind>&, const Options&) {}
@@ -105,7 +103,7 @@ public:
 
     static constexpr ygg::float_t start_priority() noexcept { return 0; }
 
-    void open_start(urd::index<UnextendedState<Kind>> state, const SearchNode& search_node) { m_openlist.push(PoppedEntry { search_node.g_value, state }); }
+    void open_start(urd::index<State<Kind>> state, const SearchNode& search_node) { m_openlist.push(PoppedEntry { search_node.g_value, state }); }
 
     [[nodiscard]] bool empty() const noexcept { return m_openlist.empty(); }
 
@@ -125,8 +123,7 @@ public:
 
     template<typename EvaluateUnlocked, typename ImproveBestH, typename EmitEvent, typename FinishPriorityLayer>
     ExpansionResult prepare_expansion(const PoppedEntry& entry,
-                                      const UnextendedNodeBuilderView<Kind>& node,
-                                      const ExtendedStateBuilderView<Kind>& /*state*/,
+                                      const NodeBuilderView<Kind>& node,
                                       SearchNode& search_node,
                                       Statistics& statistics,
                                       EvaluateUnlocked&&,
@@ -142,14 +139,14 @@ public:
     }
 
     static SuccessorMetadata
-    make_successor_metadata(urd::index<Worker> worker, const UnextendedNodeBuilderView<Kind>& node, const TransitionLabel<Kind>&, formalism::Builder&)
+    make_successor_metadata(urd::index<Worker> worker, const NodeBuilderView<Kind>& node, const TransitionLabel<Kind>&, formalism::Builder&)
     { return SuccessorMetadata { WorkerStateIndex<Kind> { worker, node.state().index() }, node.metric() }; }
 
     template<typename Engine, typename WorkerData, typename EvaluateHeuristic, typename EmitTransition>
     AcceptanceResult accept_successor(Engine& engine,
                                       WorkerData& worker,
                                       const DeliveryT<Engine>& delivery,
-                                      const UnextendedNodeBuilderView<Kind>& successor_node,
+                                      const NodeBuilderView<Kind>& successor_node,
                                       const StateDelta& delta,
                                       SearchNode& successor_search_node,
                                       bool is_new,
@@ -163,14 +160,13 @@ public:
                                            successor_search_node,
                                            is_new,
                                            emit_transition,
-                                           [&](urd::index<UnextendedState<Kind>> state)
-                                           { m_openlist.push(PoppedEntry { successor_search_node.g_value, state }); });
+                                           [&](urd::index<State<Kind>> state) { m_openlist.push(PoppedEntry { successor_search_node.g_value, state }); });
     }
 
     static constexpr bool synchronize_priority_layers(const Options& options) noexcept { return ModePolicy::synchronize_priority_layers(options); }
 
     template<typename Handler>
-    static void on_start_search(Handler& handler, const UnextendedNodeBuilderView<Kind>& node, ygg::float_t)
+    static void on_start_search(Handler& handler, const NodeBuilderView<Kind>& node, ygg::float_t)
     { handler.on_start_search(node); }
 
     template<typename Handler>

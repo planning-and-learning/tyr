@@ -7,7 +7,7 @@
 #include "tyr/planning/environments/deterministic/algorithms/declarations.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/statistics.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
-#include "tyr/planning/nodes/unextended_node_view.hpp"
+#include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 
 #include <algorithm>
@@ -46,13 +46,12 @@ inline ygg::float_t compute_successor_g_value(ygg::float_t source_g_value, ygg::
 /// The start node of a search in `environment`'s state repository: the task's initial node, or `start_node` (a node of
 /// the task kept by its state's key, of any repository) moved there (its state registered there).
 template<TaskKind Kind>
-UnextendedNodeBuilder<Kind> normalize_start_node(const Environment<DeterministicTag, Kind>& environment,
-                                                 const std::optional<OwnedUnextendedNodeBuilderView<Kind>>& start_node);
+NodeBuilder<Kind> normalize_start_node(const Environment<DeterministicTag, Kind>& environment, const std::optional<OwnedNodeBuilderView<Kind>>& start_node);
 
-extern template UnextendedNodeBuilder<GroundTag> normalize_start_node(const Environment<DeterministicTag, GroundTag>& environment,
-                                                                      const std::optional<OwnedUnextendedNodeBuilderView<GroundTag>>& start_node);
-extern template UnextendedNodeBuilder<LiftedTag> normalize_start_node(const Environment<DeterministicTag, LiftedTag>& environment,
-                                                                      const std::optional<OwnedUnextendedNodeBuilderView<LiftedTag>>& start_node);
+extern template NodeBuilder<GroundTag> normalize_start_node(const Environment<DeterministicTag, GroundTag>& environment,
+                                                            const std::optional<OwnedNodeBuilderView<GroundTag>>& start_node);
+extern template NodeBuilder<LiftedTag> normalize_start_node(const Environment<DeterministicTag, LiftedTag>& environment,
+                                                            const std::optional<OwnedNodeBuilderView<LiftedTag>>& start_node);
 
 template<TaskKind Kind>
 struct SearchResult

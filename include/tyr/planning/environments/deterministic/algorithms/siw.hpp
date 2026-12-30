@@ -23,7 +23,7 @@ template<TaskKind Kind>
 struct Options
 {
     /// Optional initial node for the first serialized IW subsearch; when a subsearch runs, it must belong to the underlying solver's task.
-    std::optional<OwnedUnextendedNodeBuilderView<Kind>> start_node = std::nullopt;
+    std::optional<OwnedNodeBuilderView<Kind>> start_node = std::nullopt;
     EventHandlerPtr<Kind> event_handler = nullptr;
     GoalStrategyPtr<Kind> subgoal_strategy = nullptr;
     GoalStrategyPtr<Kind> goal_strategy = nullptr;
@@ -57,15 +57,12 @@ public:
     /// Whether its searches run over several processes.
     [[nodiscard]] bool is_distributed() const noexcept { return m_iw_solver.is_distributed(); }
 
-    OwnedUnextendedNodeBuilderView<Kind> normalize_start_node(std::optional<OwnedUnextendedNodeBuilderView<Kind>> start_node)
+    OwnedNodeBuilderView<Kind> normalize_start_node(std::optional<OwnedNodeBuilderView<Kind>> start_node)
     {
         if (!start_node)
             start_node = m_options.start_node;
         return m_iw_solver.normalize_start_node(start_node);
     }
-
-    /// The environment it searches in: its IW search's.
-    [[nodiscard]] const std::shared_ptr<Environment<DeterministicTag, Kind>>& environment() const noexcept { return m_iw_solver.environment(); }
 
     /// The state repository its nodes are of: its IW search's.
     [[nodiscard]] StateRepository<Kind>& state_repository() const { return m_iw_solver.state_repository(); }

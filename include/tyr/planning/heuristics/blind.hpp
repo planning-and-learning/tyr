@@ -27,7 +27,7 @@ public:
 
     void set_goal([[maybe_unused]] formalism::ConjunctiveConditionView<GroundTag> goal) override {}
 
-    ygg::float_t evaluate([[maybe_unused]] const ExtendedStateBuilderView<Kind>& state) override { return ygg::float_t { 0 }; }
+    ygg::float_t evaluate([[maybe_unused]] const StateBuilderView<Kind>& state) override { return ygg::float_t { 0 }; }
 
     [[nodiscard]] HeuristicPtr<Kind> make_worker() const override { return create(); }
 };

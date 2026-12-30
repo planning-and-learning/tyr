@@ -40,7 +40,7 @@ public:
         return std::shared_ptr<NoveltyPruningStrategy>(new NoveltyPruningStrategy(m_max_arity, m_root_state, m_novelty_table.make_worker()));
     }
 
-    bool should_prune_state(const UnextendedStateBuilderView<Kind>& state) override
+    bool should_prune_state(const StateBuilderView<Kind>& state) override
     {
         if (m_max_arity == 0)
             return !m_root_state->initialize_or_matches(state);
@@ -48,7 +48,7 @@ public:
         return !m_novelty_table.insert(state, m_max_arity);
     }
 
-    bool should_prune_successor_state(const UnextendedStateBuilderView<Kind>& succ_state, const StateDelta& delta, bool parent_is_start, bool is_new) override
+    bool should_prune_successor_state(const StateBuilderView<Kind>& succ_state, const StateDelta& delta, bool parent_is_start, bool is_new) override
     {
         if (!is_new)
             return false;
@@ -60,7 +60,7 @@ public:
 private:
     struct SharedRootState
     {
-        bool initialize_or_matches(const UnextendedStateBuilderView<Kind>& state)
+        bool initialize_or_matches(const StateBuilderView<Kind>& state)
         {
             const auto lock = lock_if_shared();
             if (!identity)
@@ -80,7 +80,7 @@ private:
             return lock;
         }
 
-        bool matches_unlocked(const UnextendedStateBuilderView<Kind>& state) const
+        bool matches_unlocked(const StateBuilderView<Kind>& state) const
         {
             URD_ASSUME(identity.has_value());
             return *identity == state.pack();
@@ -90,7 +90,7 @@ private:
         // initialize different roots or race while observing the root identity.
         mutable std::mutex mutex;
         mutable bool thread_safe { false };
-        std::optional<UnextendedStateView<Kind>> identity;
+        std::optional<StateView<Kind>> identity;
     };
 
     NoveltyPruningStrategy(ygg::uint_t max_arity, std::shared_ptr<SharedRootState> root_state, DynamicNoveltyTable<MaxArity> novelty_table) :

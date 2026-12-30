@@ -8,7 +8,7 @@
 // state_storage.hpp). Lifted states' are those of their encoding (TYR_LIFTED_STATE_ENCODING), in
 // TYR_LIFTED_STATE_POOLS_HEADER.
 // clang-format off
-// The contexts first: a storage's key (unextended_state_data.hpp, which the pools include) reads its handle from the context's sets.
+// The contexts first: a storage's key (state_data.hpp, which the pools include) reads its handle from the context's sets.
 #include "tyr/planning/states/storages/policies/ground/context.hpp"
 #include "tyr/planning/states/storages/policies/lifted/context.hpp"
 #include "tyr/planning/states/storages/policies/numeric.hpp"

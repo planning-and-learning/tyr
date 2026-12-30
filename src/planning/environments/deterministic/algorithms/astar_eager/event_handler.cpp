@@ -5,7 +5,7 @@
 
 #include "tyr/formalism/planning/formatter.hpp"
 #include "tyr/planning/environments/deterministic/plans/plan_view.hpp"
-#include "tyr/planning/nodes/unextended_node_view.hpp"
+#include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
@@ -25,7 +25,7 @@ class DefaultWorkerEventHandler final : public WorkerEventHandler<Kind>
 public:
     explicit DefaultWorkerEventHandler(urd::index<Worker> index) : m_index(index) {}
 
-    void on_expand_node(const UnextendedNodeBuilderView<Kind>& node) override
+    void on_expand_node(const NodeBuilderView<Kind>& node) override
     {
         fmt::print("[ASTAR][Worker {}] ----------------------------------------\n[ASTAR][Worker {}] Expanding node: {}\n\n",
                    m_index.value,
@@ -33,7 +33,7 @@ public:
                    node);
     }
 
-    void on_accept_successor(const UnextendedNodeBuilderView<Kind>& succ_node, TransitionOutcome outcome) override
+    void on_accept_successor(const NodeBuilderView<Kind>& succ_node, TransitionOutcome outcome) override
     {
         if (outcome != TransitionOutcome::OPENED && outcome != TransitionOutcome::RELAXED && outcome != TransitionOutcome::DEAD_END
             && outcome != TransitionOutcome::GOAL)
@@ -53,7 +53,7 @@ DefaultEventHandler<Kind>::DefaultEventHandler(size_t verbosity) : m_verbosity(v
 }
 
 template<TaskKind Kind>
-void DefaultEventHandler<Kind>::on_start_search(const UnextendedNodeBuilderView<Kind>&, ygg::float_t f_value)
+void DefaultEventHandler<Kind>::on_start_search(const NodeBuilderView<Kind>&, ygg::float_t f_value)
 {
     m_progress_statistics.clear();
     if (m_verbosity < 1)

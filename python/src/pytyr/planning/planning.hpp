@@ -49,9 +49,9 @@
 #include <tyr/planning/heuristics/rpg_ff.hpp>
 #include <tyr/planning/heuristics/rpg_max.hpp>
 #include <tyr/planning/landmarks.hpp>
+#include <tyr/planning/states/state_builder.hpp>
 #include <tyr/planning/states/state_repository.hpp>
 #include <tyr/planning/states/storages/policies/policy.hpp>
-#include <tyr/planning/states/unextended_state_builder.hpp>
 #include <tyr/planning/states/worker_state_index.hpp>
 #include <tyr/planning/strategies/goal.hpp>
 #include <tyr/planning/strategies/pruning.hpp>

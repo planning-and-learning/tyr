@@ -9,11 +9,11 @@
 #include "tyr/formalism/planning/fdr_fact_data.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
+#include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_symbol_repository.hpp"
+#include "tyr/planning/states/state_view.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"
 #include "tyr/planning/states/successor_hint.hpp"
-#include "tyr/planning/states/unextended_state_builder.hpp"
-#include "tyr/planning/states/unextended_state_view.hpp"
 #include "tyr/planning/successors/transition_view.hpp"
 #include "tyr/planning/tasks/task.hpp"
 
@@ -49,10 +49,10 @@
 namespace tyr::planning
 {
 
-/// The storages of a state, each once: its fluent facts and numeric values. The state repository's keys and
+/// The storages of a state, each once: its fluent facts, derived atoms and numeric values. The state repository's keys and
 /// pools of them follow this list; its timeline is a record of the state symbol repository it nests.
 template<TaskKind Kind>
-using StateStorageTypes = boost::mp11::mp_list<FactStorage<Kind>, NumericStorage<Kind>>;
+using StateStorageTypes = boost::mp11::mp_list<FactStorage<Kind>, AtomStorage<Kind>, NumericStorage<Kind>>;
 
 /// The builder types read through a state repository (yggdrasil's NamesList): a successor and its parts (a distribution,
 /// an outcome, a transition's label, an action binding's row), a plan and its parts (a deterministic successor, a node) and a state
@@ -102,7 +102,7 @@ private:
 public:
     /// The kinds of record it stores: its states. Its other kinds (nodes, successors and their parts, plans, transitions)
     /// are builders and values it pools or reads, stored nowhere.
-    using SymbolTypes = boost::mp11::mp_list<UnextendedState<Kind>>;
+    using SymbolTypes = boost::mp11::mp_list<State<Kind>>;
     /// Their stores, one per kind (thread-safe, so that workers share them).
     using Symbols = boost::mp11::mp_apply<ConcurrentSymbolStores, SymbolTypes>;
 
@@ -174,45 +174,47 @@ public:
     /// pools' shared sets are not reached through their parts (KeyedRepository::memory_usage<T>).
     [[nodiscard]] size_t memory_usage() const noexcept;
 
-    // States: written into a builder, looked up and registered here, read back.
+    // States: written into a builder, closed under the axioms elsewhere, looked up and registered here, read back.
 
     /// A state builder of this repository's storage, its storages' builders checked out with it, emptied for its task:
     /// what a state is written into. It goes back with its handle, which the repository must outlive.
-    [[nodiscard]] UnextendedStateBuilderHandle<Kind> state_builder() const;
+    [[nodiscard]] StateBuilderHandle<Kind> state_builder() const;
 
     /// The task's initial state, registered.
-    UnextendedStateBuilderHandle<Kind> initial_state();
+    StateBuilderHandle<Kind> initial_state(AxiomEvaluator<Kind>& axiom_evaluator);
     /// A state of the given fluent facts and function term values, registered.
-    UnextendedStateBuilderHandle<Kind>
-    create_state(const urd::Sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>& fluent_facts,
+    StateBuilderHandle<Kind>
+    create_state(AxiomEvaluator<Kind>& axiom_evaluator,
+                 const urd::Sequence<urd::data<formalism::FDRFact<formalism::FluentTag>>>& fluent_facts,
                  const urd::Sequence<std::pair<urd::index<formalism::FunctionTerm<GroundTag, formalism::FluentTag>>, ygg::float_t>>& fterm_values);
     /// The facts as views: borrowed (stored facts, FDRFactView) or owned (a state's, computed on the fly).
     template<urd::ViewOf<formalism::FDRFact<formalism::FluentTag>> FactView>
-    UnextendedStateBuilderHandle<Kind> create_state(const urd::Sequence<FactView>& fluent_facts,
-                                                    const urd::Sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>& fterm_values);
+    StateBuilderHandle<Kind> create_state(AxiomEvaluator<Kind>& axiom_evaluator,
+                                          const urd::Sequence<FactView>& fluent_facts,
+                                          const urd::Sequence<formalism::FunctionTermViewValuePair<GroundTag, formalism::FluentTag>>& fterm_values);
 
-    /// A state of this repository's task, copied into a builder of it and registered; the source is
+    /// An already extended state of this repository's task, copied into a builder of it and registered; the source is
     /// read only.
-    UnextendedStateBuilderHandle<Kind> insert(const UnextendedStateBuilderView<Kind>& source);
+    StateBuilderHandle<Kind> insert(const StateBuilderView<Kind>& source);
 
     /// A registered state unpacked into a state builder (its index set).
-    [[nodiscard]] UnextendedStateBuilderHandle<Kind> registered_state(urd::index<UnextendedState<Kind>> state) const;
+    [[nodiscard]] StateBuilderHandle<Kind> registered_state(urd::index<State<Kind>> state) const;
 
     /// A state held by its handle, shared: released with its last copy, keeping this repository alive meanwhile (a state
     /// held where nothing else keeps its repository, as in Python). Its slot and its control block are the repository's,
     /// pooled: sharing allocates nothing once as many states have been shared at once.
-    [[nodiscard]] SharedUnextendedStateBuilderView<Kind> share(UnextendedStateBuilderHandle<Kind> state) const;
+    [[nodiscard]] SharedStateBuilderView<Kind> share(StateBuilderHandle<Kind> state) const;
 
     /// A state unpacked, shared as share() shares it (urd::Unpacks, urd::UnpacksRecords): a registered one by its index
     /// (registered_state; std::invalid_argument for none: a state not registered), a record held outside it.
-    [[nodiscard]] std::shared_ptr<const UnextendedStateBuilder<Kind>> unpack(urd::index<UnextendedState<Kind>> state) const;
-    [[nodiscard]] std::shared_ptr<const UnextendedStateBuilder<Kind>> unpack(const urd::data<UnextendedState<Kind>>& record) const;
+    [[nodiscard]] std::shared_ptr<const StateBuilder<Kind>> unpack(urd::index<State<Kind>> state) const;
+    [[nodiscard]] std::shared_ptr<const StateBuilder<Kind>> unpack(const urd::data<State<Kind>>& record) const;
 
     // Nodes.
 
     /// The initial node: the task's initial state, registered, and its metric, read through this repository (its builder
     /// taken out with release()).
-    [[nodiscard]] OwnedUnextendedNodeBuilderView<Kind> initial_node();
+    [[nodiscard]] OwnedNodeBuilderView<Kind> initial_node(AxiomEvaluator<Kind>& axiom_evaluator);
 
     // Successors of any environment: the steps the services share.
 
@@ -221,24 +223,23 @@ public:
     using ygg::formalism::KeyedRepository<StateRepository<Kind>>::insert;
 
     /// A state's builder looked up by its identity (nothing stored), or registered: either gives a state registered
-    /// already its index. A successor's state (one with a
+    /// already its index and its derived atoms, so its axioms need not be evaluated again. A successor's state (one with a
     /// parent) is looked up and stored as its changes to its parent where the parent is registered in this repository's
     /// storage (each pool reuses the parent's unchanged parts), whole otherwise; once it has its index, its parent is
     /// dropped.
-    std::optional<UnextendedStateView<Kind>> find(UnextendedStateBuilder<Kind>& state);
-    std::pair<UnextendedStateView<Kind>, bool> insert(UnextendedStateBuilder<Kind>& state);
+    std::optional<StateView<Kind>> find(StateBuilder<Kind>& state);
+    std::pair<StateView<Kind>, bool> insert(StateBuilder<Kind>& state);
 
     /// The lookup for a successor of any environment (a builder of this repository, or of another of its task): each of
-    /// its states (a deterministic one has one) whose identity is registered already is given that state's index
-    /// (find of its state).
+    /// its states (a deterministic one has one) whose identity is registered already is given that state's index and its
+    /// derived atoms (find of its state), so its axioms are not evaluated again: it is closed under them.
     template<GeneratedSuccessor<Kind> S>
     void find(S& successor);
 
-    /// Interning a successor of any environment, its states: those that did not fail and have no
+    /// Interning a successor of any environment, its states closed under the axioms: those that did not fail and have no
     /// index yet registered (a state with an index is registered or was found; one stored as its changes to its parent
     /// where it can: insert of a state); its label is its own (a transition is stored nowhere). The successor is taken
-    /// (urd::take): the one given is left empty, fit to be filled again. Read through this repository, which must
-    /// outlive it.
+    /// (urd::take): the one given is left empty, fit to be filled again. No axiom is evaluated here.
     template<EnvironmentTag E>
     OwnedSuccessorBuilderView<E, Kind> insert(SuccessorBuilder<E, Kind>& successor);
 
@@ -246,10 +247,10 @@ private:
     friend class ygg::formalism::KeyedRepository<StateRepository>;
     /// A state record unpacked into a state builder, its storages read through this repository's generic unpack_built: a
     /// registered one's (its index not set here) or one held outside, packed in its storage but not registered.
-    [[nodiscard]] UnextendedStateBuilderHandle<Kind> unpacked(const urd::data<UnextendedState<Kind>>& record) const;
+    [[nodiscard]] StateBuilderHandle<Kind> unpacked(const urd::data<State<Kind>>& record) const;
 
     /// A state held by its handle, shared: in a slot of its Impl that keeps it alive (share()).
-    [[nodiscard]] std::shared_ptr<const UnextendedStateBuilder<Kind>> shared(UnextendedStateBuilderHandle<Kind> state) const;
+    [[nodiscard]] std::shared_ptr<const StateBuilder<Kind>> shared(StateBuilderHandle<Kind> state) const;
 
     /// Its own parts as read; written into, likewise: its Impl's stores (state_repository.cpp).
     [[nodiscard]] OwnParts<false> own_parts() const;
@@ -275,8 +276,10 @@ struct fmt::formatter<tyr::planning::StateRepository<Kind>, char> : ygg::without
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 0, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 1, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 2, 1)
+YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::GroundTag>, 3, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 0, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 1, 1)
 YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 2, 1)
+YGG_FORMALISM_PART(extern, tyr::planning::StateRepository<tyr::LiftedTag>, 3, 1)
 
 #endif

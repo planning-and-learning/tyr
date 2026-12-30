@@ -6,6 +6,7 @@
 
 #include "tyr/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
+#include "tyr/planning/states/storages/atom_storage_data.hpp"
 #include "tyr/planning/states/storages/state_storage.hpp"
 
 #include <cmath>
@@ -22,10 +23,11 @@
 namespace urd
 {
 
-/// An extended state's derived atoms: their bits.
+/// A state's derived atoms being built: their bits (its record holds their words, state_data.hpp).
 template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::AtomStorage<Kind>, C>
 {
+    urd::key<::tyr::planning::AtomStorage<Kind>> index;
     ::tyr::planning::StateBits indices;
 
     void set(urd::index<::tyr::formalism::Atom<::tyr::GroundTag, ::tyr::formalism::DerivedTag>> atom) { indices.insert(atom.value); }

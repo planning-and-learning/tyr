@@ -7,7 +7,7 @@
 #include "tyr/declarations.hpp"
 #include "tyr/planning/declarations.hpp"
 #include "tyr/planning/environments/deterministic/successors/successor_builder.hpp"
-#include "tyr/planning/nodes/unextended_node_builder.hpp"
+#include "tyr/planning/nodes/node_builder.hpp"
 
 #include <urd/elements/children.hpp>
 #include <urd/elements/index.hpp>
@@ -23,7 +23,7 @@ namespace urd
 template<::tyr::TaskKind Kind, typename C>
 struct builder<::tyr::planning::Plan<::tyr::DeterministicTag, Kind>, C>
 {
-    urd::child<::tyr::planning::UnextendedNode<Kind>, C> start_node;
+    urd::child<::tyr::planning::Node<Kind>, C> start_node;
     urd::Sequence<urd::child<::tyr::planning::Successor<::tyr::DeterministicTag, Kind>, C>> successors;
     urd::Sequence<ygg::float_t> times;
     urd::Sequence<ygg::float_t> durations;

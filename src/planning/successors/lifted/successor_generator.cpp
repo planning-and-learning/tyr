@@ -22,11 +22,11 @@
 #include "tyr/formalism/repository.hpp"
 #include "tyr/planning/axioms/axiom_evaluator.hpp"
 #include "tyr/planning/declarations.hpp"
-#include "tyr/planning/nodes/unextended_node_view.hpp"
+#include "tyr/planning/nodes/node_view.hpp"
 #include "tyr/planning/programs/lifted/action.hpp"
+#include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_delta.hpp"
 #include "tyr/planning/states/state_repository.hpp"
-#include "tyr/planning/states/unextended_state_builder.hpp"
 #include "tyr/planning/successors/applicability_lifted.hpp"
 #include "tyr/planning/successors/firing.hpp"
 #include "tyr/planning/successors/ground/match_tree/match_tree.hpp"
@@ -56,8 +56,8 @@ namespace tyr::planning
 {
 namespace
 {
-using Source = ExtendedNodeBuilderView<LiftedTag>;
-using Builder = UnextendedStateBuilder<LiftedTag>;
+using Source = NodeBuilderView<LiftedTag>;
+using Builder = StateBuilder<LiftedTag>;
 using Bindings = urd::Sequence<formalism::ActionRowView>;
 using BindingData = urd::builder<ygg::Row<formalism::ActionVariant<LiftedTag>>, formalism::Repository>;
 }
@@ -304,9 +304,10 @@ SuccessorGenerator<LiftedTag>::Impl::Evaluator::Evaluator(const Definition& defi
 
 void SuccessorGenerator<LiftedTag>::Impl::evaluate(Evaluation& evaluation, const Source& node, const ActionBindingFilter<LiftedTag>& filter)
 {
-    validate_task<LiftedTag>(*this, node.context());
+    validate_task<LiftedTag>(*this, node);
     auto* schema = filter.action ? &schema_evaluator(*filter.action) : nullptr;
-    const auto state_context = state_context_of(node);
+    const auto source_state = node.state().unpack();
+    const auto state_context = state_context_of(node, source_state);
     auto& workspace = evaluation.workspace;
     workspace.reset_evaluation();
 
@@ -322,7 +323,8 @@ void SuccessorGenerator<LiftedTag>::Impl::evaluate(Evaluation& evaluation, const
 
 bool SuccessorGenerator<LiftedTag>::Impl::condition_holds(const Source& node, ActionBindingView<LiftedTag> binding)
 {
-    const auto state_context = state_context_of(node);
+    const auto source_state = node.state().unpack();
+    const auto state_context = state_context_of(node, source_state);
     formalism::bind(evaluator.monitor_grounder, binding.get<urd::index<formalism::Object>>());
     return is_applicable(formalism::condition_of(formalism::action_of(binding)),
                          ApplicabilityContext { state_context, evaluator.monitor_grounder, *definition->task->fdr_context() });
@@ -468,7 +470,7 @@ struct TransitionPolicy<LiftedTag, Impl>
                                         formalism::Binder<LiftedTag> binder,
                                         formalism::ActionVariantView<LiftedTag> /*action*/,
                                         const MappingConditionalEffect& effect,
-                                        const ExtendedStateContext<LiftedTag>& /*state*/,
+                                        const StateContext<LiftedTag>& /*state*/,
                                         Apply apply)
     { impl.for_each_firing_binding(*impl.evaluator.current, binder, effect, apply); }
 
@@ -565,13 +567,13 @@ template void SuccessorGenerator<LiftedTag>::generate_timed_literal_successor<Ge
                                                                                           const StateRepository<LiftedTag>& repository,
                                                                                           SuccessorBuilder<GeneralTag, LiftedTag>& out);
 
-template void SuccessorGenerator<LiftedTag>::generate_initial_successor<NondeterministicTag>(const UnextendedNodeBuilderView<LiftedTag>& node,
+template void SuccessorGenerator<LiftedTag>::generate_initial_successor<NondeterministicTag>(const Source& node,
                                                                                              const StateRepository<LiftedTag>& repository,
                                                                                              SuccessorBuilder<NondeterministicTag, LiftedTag>& out);
-template void SuccessorGenerator<LiftedTag>::generate_initial_successor<ProbabilisticTag>(const UnextendedNodeBuilderView<LiftedTag>& node,
+template void SuccessorGenerator<LiftedTag>::generate_initial_successor<ProbabilisticTag>(const Source& node,
                                                                                           const StateRepository<LiftedTag>& repository,
                                                                                           SuccessorBuilder<ProbabilisticTag, LiftedTag>& out);
-template void SuccessorGenerator<LiftedTag>::generate_initial_successor<GeneralTag>(const UnextendedNodeBuilderView<LiftedTag>& node,
+template void SuccessorGenerator<LiftedTag>::generate_initial_successor<GeneralTag>(const Source& node,
                                                                                     const StateRepository<LiftedTag>& repository,
                                                                                     SuccessorBuilder<GeneralTag, LiftedTag>& out);
 }

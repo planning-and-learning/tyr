@@ -30,12 +30,13 @@ def test_lifted_tasks_of_one_formalism_task_write_into_their_own_layers() -> Non
     axiom_evaluator = planning.lifted.AxiomEvaluator(first)
     state_repository = planning.lifted.StateRepository(first)
     successor_generator = planning.lifted.SuccessorGenerator(first)
-    initial = state_repository.initial_node()
+    initial = state_repository.initial_node(axiom_evaluator)
     # The successor of each transition, generated and registered (a borrowed binding is valid only during its callback).
     successors: list[Node] = []
 
     def visit(successor: planning.lifted.deterministic.SuccessorBuilder) -> None:
         state_repository.find(successor)
+        axiom_evaluator.extend(successor, state_repository)
         successors.append(state_repository.insert(successor).node())
 
     planning.lifted.deterministic.Environment(

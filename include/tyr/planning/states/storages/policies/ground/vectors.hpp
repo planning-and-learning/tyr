@@ -96,6 +96,75 @@ private:
     StorageScratch* m_scratch;
 };
 
+template<typename... Tags, bool ThreadSafe>
+class StateComponentRepository<AtomStorage<GroundTag>, Vectors<Dense, Tags...>, ThreadSafe>
+{
+public:
+    using Context = StateStorageContext<GroundTag, Vectors<Dense, Tags...>, ThreadSafe>;
+    using Unpacked = urd::builder<AtomStorage<GroundTag>, StateRepository<GroundTag>>;
+    using Handle = typename Context::ArraySet::handle_type;
+    using Key = urd::key<AtomStorage<GroundTag>>;
+
+    StateComponentRepository(Context& ctx, StorageScratch& scratch);
+
+    /// The store of a state repository's derived atom storages (as the fluent facts'): a record's words in blocks,
+    /// stored once under its handle.
+    template<typename Make>
+    std::pair<Key, bool> insert(const urd::data<AtomStorage<GroundTag>>& record, Make&& /*make*/)
+    { return store(record); }
+
+    [[nodiscard]] Key find(const urd::data<AtomStorage<GroundTag>>& record) const;
+
+    [[nodiscard]] StoredStorage<AtomStorage<GroundTag>, StateComponentRepository> operator[](Key key) const noexcept { return { *this, key }; }
+
+    /// Every handle of its kind names a storage of this pool: the state repository's workers share one pool, not layered.
+    [[nodiscard]] bool contains(Key /*key*/) const noexcept { return true; }
+
+    /// A stored storage's bits, in their built form.
+    [[nodiscard]] StateBits unpack(Key key) const;
+
+    /// The storages in its pool: its set's rows, none below it (not layered: urd::count_at's size and base).
+    [[nodiscard]] std::size_t size() const noexcept { return m_array_set->size(); }
+
+    [[nodiscard]] std::size_t base() const noexcept { return 0; }
+
+    /// None of its own (urd::memory_usage): its set is its state repository's, its buffers its worker's.
+    static constexpr auto memory_members() noexcept { return urd::Members<> {}; }
+
+    /// Interns a builder (urd's insert_built): its key, and whether it was stored now.
+    std::pair<Key, bool> insert_built(const Unpacked& unpacked);
+
+    /// Interns a successor's builder as the flips that turn its parent's derived atoms (the hint) into it.
+    std::pair<Key, bool> insert_built(const Unpacked& unpacked, const SuccessorHint<GroundTag>& hint);
+
+    /// The key of a builder's derived atoms, where they are stored; else none: nothing is stored (urd's find_built).
+    [[nodiscard]] Key find_built(const Unpacked& unpacked) const;
+
+    /// Likewise, the atoms looked up as the flips that turn its parent's (the hint) into them, as insert_built would
+    /// store them.
+    [[nodiscard]] Key find_built(const Unpacked& unpacked, const SuccessorHint<GroundTag>& hint) const;
+
+    void unpack(const Handle& packed, Unpacked& unpacked) const;
+
+    /// Reads its stored storage of a key into a builder (urd's unpack_built).
+    void unpack_built(Key key, Unpacked& unpacked) const { unpack(key.value, unpacked); }
+
+private:
+    /// A record stored: its words as blocks (insert's step, beside the record's definition).
+    std::pair<Key, bool> store(const urd::data<AtomStorage<GroundTag>>& record);
+    /// The bits' words, as blocks.
+    void pack(std::span<const urd::word_t> words, urd::Sequence<ygg::uint_t>& blocks) const;
+    /// A stored storage's bits, read into `bits` (its blocks into `blocks`, where the pool holds no row whole).
+    void read(const Handle& packed, StateBits& bits, urd::Sequence<ygg::uint_t>& blocks) const;
+    /// The flips that turn its parent's atoms (the hint) into the builder's, into the scratch's flips, and the blocks of
+    /// the row the pool stores: what insert_built and find_built with a hint share.
+    [[nodiscard]] std::size_t flips_to_parent(const Unpacked& unpacked, const SuccessorHint<GroundTag>& hint) const;
+
+    typename Context::ArraySet* m_array_set;
+    /// The blocks of the task's derived atoms.
+    std::size_t m_num_blocks;
+    StorageScratch* m_scratch;
+};
 }
 
 #endif

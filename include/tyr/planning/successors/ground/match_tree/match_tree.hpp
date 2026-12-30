@@ -63,7 +63,7 @@ public:
     MatchTree& operator=(MatchTree&& other) = delete;
 
     /// Calls `callback` with each element applicable in `state`, which returns false to stop. Whether none stopped.
-    bool generate(const ExtendedStateContext<GroundTag>& state, boost::compat::function_ref<bool(urd::index_view<Tag, formalism::Repository>)> callback);
+    bool generate(const StateContext<GroundTag>& state, boost::compat::function_ref<bool(urd::index_view<Tag, formalism::Repository>)> callback);
 };
 
 }

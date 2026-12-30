@@ -9,9 +9,9 @@
 #include "tyr/planning/environments/deterministic/environment.hpp"
 #include "tyr/planning/nodes/metric.hpp"
 #include "tyr/planning/require_same_task.hpp"
+#include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/states/timeline_parts.hpp"
-#include "tyr/planning/states/unextended_state_builder.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
 
@@ -23,13 +23,13 @@ namespace tyr::planning
 {
 
 template<TaskKind Kind>
-UnextendedNodeBuilder<Kind> normalize_start_node(const Environment<DeterministicTag, Kind>& environment,
-                                                 const std::optional<OwnedUnextendedNodeBuilderView<Kind>>& start_node)
+NodeBuilder<Kind> normalize_start_node(const Environment<DeterministicTag, Kind>& environment, const std::optional<OwnedNodeBuilderView<Kind>>& start_node)
 {
     auto& state_repository = *environment.state_repository();
+    auto& axiom_evaluator = *environment.axiom_evaluator();
     const auto& task = *state_repository.task();
     if (!start_node)
-        return state_repository.initial_node().release();
+        return state_repository.initial_node(axiom_evaluator).release();
 
     const auto& source = start_node->context();
     require_same_task<Kind>("normalize_start_node(...): start node belongs to a different task.", state_repository, source);
@@ -42,7 +42,7 @@ UnextendedNodeBuilder<Kind> normalize_start_node(const Environment<Deterministic
     const auto next = urd::built(source_state->timeline).next_timed_literal.value;
     if (next < literals.size() && formalism::FloatCmp<ygg::float_t>::gt(start_node->total_time(), literals[next].time()))
         throw std::invalid_argument("normalize_start_node(...): start node total time passes a timed initial literal its state has not seen.");
-    auto node = UnextendedNodeBuilder<Kind>();
+    auto node = NodeBuilder<Kind>();
     node.state = state_repository.insert(urd::resolve(*source_state, source));
     node.metric = metric;
     node.total_cost = start_node->total_cost();
@@ -50,8 +50,8 @@ UnextendedNodeBuilder<Kind> normalize_start_node(const Environment<Deterministic
     return node;
 }
 
-template UnextendedNodeBuilder<GroundTag> normalize_start_node(const Environment<DeterministicTag, GroundTag>& environment,
-                                                               const std::optional<OwnedUnextendedNodeBuilderView<GroundTag>>& start_node);
-template UnextendedNodeBuilder<LiftedTag> normalize_start_node(const Environment<DeterministicTag, LiftedTag>& environment,
-                                                               const std::optional<OwnedUnextendedNodeBuilderView<LiftedTag>>& start_node);
+template NodeBuilder<GroundTag> normalize_start_node(const Environment<DeterministicTag, GroundTag>& environment,
+                                                     const std::optional<OwnedNodeBuilderView<GroundTag>>& start_node);
+template NodeBuilder<LiftedTag> normalize_start_node(const Environment<DeterministicTag, LiftedTag>& environment,
+                                                     const std::optional<OwnedNodeBuilderView<LiftedTag>>& start_node);
 }

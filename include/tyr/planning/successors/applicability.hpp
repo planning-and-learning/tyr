@@ -41,9 +41,9 @@
 #include "tyr/formalism/unary_operator_view.hpp"
 #include "tyr/formalism/variable_view.hpp"
 #include "tyr/planning/declarations.hpp"
+#include "tyr/planning/states/state_builder.hpp"
 #include "tyr/planning/states/static_state.hpp"
 #include "tyr/planning/states/timeline_view.hpp"
-#include "tyr/planning/states/unextended_state_builder.hpp"
 #include "tyr/planning/successors/applicability_decl.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
@@ -81,11 +81,11 @@ namespace tyr::planning
 template<EvaluationContext C>
 bool evaluate(formalism::BinaryOperatorView<element_kind_t<C>, formalism::BooleanOperatorKind> element, const C& context);
 
-template<StateEvaluationContext C>
-ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::StaticTag> element, const C& context);
+template<TaskKind Kind>
+ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::StaticTag> element, const StateContext<Kind>& context);
 
-template<StateEvaluationContext C>
-ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::FluentTag> element, const C& context);
+template<TaskKind Kind>
+ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::FluentTag> element, const StateContext<Kind>& context);
 
 template<EvaluationContext C>
 ygg::float_t evaluate(formalism::Duration element, const C& context);
@@ -103,12 +103,12 @@ ygg::float_t evaluate(formalism::NumericEffectView<element_kind_t<C>, T> element
 
 template<TaskKind Kind>
 bool is_applicable_if_fires(formalism::ConditionalEffectView<GroundTag> element,
-                            const ExtendedStateContext<Kind>& context,
+                            const StateContext<Kind>& context,
                             formalism::EffectFamilyList& ref_fluent_effect_families);
 
 template<TaskKind Kind>
 bool is_applicable_if_fires(formalism::ConditionalEffectListView<GroundTag> elements,
-                            const ExtendedStateContext<Kind>& context,
+                            const StateContext<Kind>& context,
                             formalism::EffectFamilyList& out_fluent_effect_families);
 
 /**
@@ -119,7 +119,7 @@ template<TaskKind Kind>
 bool is_applicable(formalism::LiteralView<GroundTag, formalism::StaticTag> element, const StateContext<Kind>& context);
 
 template<TaskKind Kind>
-bool is_applicable(formalism::LiteralView<GroundTag, formalism::DerivedTag> element, const ExtendedStateContext<Kind>& context);
+bool is_applicable(formalism::LiteralView<GroundTag, formalism::DerivedTag> element, const StateContext<Kind>& context);
 
 template<EvaluationContext C, formalism::FactKind T>
 bool is_applicable(formalism::LiteralListView<element_kind_t<C>, T> elements, const C& context);
@@ -152,7 +152,7 @@ bool is_applicable(formalism::NumericEffectView<element_kind_t<C>, formalism::To
 // GroundConjunctiveCondition
 
 template<TaskKind Kind>
-bool is_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const ExtendedStateContext<Kind>& context);
+bool is_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const StateContext<Kind>& context);
 
 // ConjunctiveEffect
 
@@ -162,9 +162,7 @@ bool is_applicable(formalism::ConjunctiveEffectView<element_kind_t<C>> element, 
 // GroundAction
 
 template<TaskKind Kind>
-bool is_applicable(formalism::ActionVariantView<GroundTag> element,
-                   const ExtendedStateContext<Kind>& context,
-                   formalism::EffectFamilyList& out_fluent_effect_families);
+bool is_applicable(formalism::ActionVariantView<GroundTag> element, const StateContext<Kind>& context, formalism::EffectFamilyList& out_fluent_effect_families);
 
 // Axiom
 
@@ -198,22 +196,18 @@ bool is_statically_applicable(formalism::AxiomView<GroundTag> element, const Sta
 // GroundConjunctiveCondition
 
 template<TaskKind Kind>
-bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const ExtendedStateContext<Kind>& context);
+bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const StateContext<Kind>& context);
 
-/// Whether `element` holds in `state`, reached with `accumulators`: extended by `axioms` only where `element` reads derived
-/// atoms.
+/// Whether `element` holds in `state`, an unregistered copy of `context`'s state whose fluent facts were changed: its
+/// derived atoms recomputed by `axioms` first when `element` reads any.
 template<TaskKind Kind>
 bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag> element,
-                               const std::type_identity_t<UnextendedStateBuilderView<Kind>>& state,
-                               const Accumulators& accumulators,
+                               const StateContext<Kind>& context,
+                               StateBuilder<Kind>& state,
                                AxiomEvaluator<Kind>& axioms);
 
 /// Whether `context`'s state reaches `goal`: no action is open, no due timed literal is unprocessed, and `goal` holds
 /// now and after every later group of timed literals (the final state holds all literals: the PDDL book, section 5.3).
-template<TaskKind Kind>
-bool reaches_goal(formalism::ConjunctiveConditionView<GroundTag> goal, const ExtendedStateContext<Kind>& context, AxiomEvaluator<Kind>& axioms);
-
-/// As above, for a goal without derived atoms.
 template<TaskKind Kind>
 bool reaches_goal(formalism::ConjunctiveConditionView<GroundTag> goal, const StateContext<Kind>& context, AxiomEvaluator<Kind>& axioms);
 
@@ -253,21 +247,21 @@ bool evaluate(formalism::BinaryOperatorView<element_kind_t<C>, formalism::Boolea
     return formalism::apply(element.operation(), lhs, rhs);
 }
 
-template<StateEvaluationContext C>
-ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::StaticTag> element, const C& context)
+template<TaskKind Kind>
+ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::StaticTag> element, const StateContext<Kind>& context)
 { return context.task().static_state().get(element); }
 
-template<StateEvaluationContext C>
-ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::FluentTag> element, const C& context)
+template<TaskKind Kind>
+ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::FluentTag> element, const StateContext<Kind>& context)
 { return context.numeric_storage().get(element.index()); }
 
 /// total-cost and total-time: the plan's (the context's accumulators).
-template<StateEvaluationContext C>
-ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalCostTag> /*element*/, const C& context)
+template<TaskKind Kind>
+ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalCostTag> /*element*/, const StateContext<Kind>& context)
 { return context.accumulators().total_cost; }
 
-template<StateEvaluationContext C>
-ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalTimeTag> /*element*/, const C& context)
+template<TaskKind Kind>
+ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::TotalTimeTag> /*element*/, const StateContext<Kind>& context)
 { return context.accumulators().total_time; }
 
 /// ?duration: the duration the start of the durative action being applied fixed (std::logic_error elsewhere: the
@@ -325,7 +319,7 @@ ygg::float_t evaluate(formalism::NumericEffectView<element_kind_t<C>, T> element
 
 template<TaskKind Kind>
 bool is_applicable_if_fires(formalism::ConditionalEffectView<GroundTag> element,
-                            const ExtendedStateContext<Kind>& context,
+                            const StateContext<Kind>& context,
                             formalism::EffectFamilyList& ref_fluent_effect_families)
 {
     const auto effect = element.effect();
@@ -341,7 +335,7 @@ bool is_applicable_if_fires(formalism::ConditionalEffectView<GroundTag> element,
 
 template<TaskKind Kind>
 bool is_applicable_if_fires(formalism::ConditionalEffectListView<GroundTag> elements,
-                            const ExtendedStateContext<Kind>& context,
+                            const StateContext<Kind>& context,
                             formalism::EffectFamilyList& out_fluent_effect_families)
 {
     out_fluent_effect_families.clear();
@@ -360,7 +354,7 @@ bool is_applicable(formalism::LiteralView<GroundTag, formalism::StaticTag> eleme
 { return context.task().static_state().test(element.atom()) == element.polarity(); }
 
 template<TaskKind Kind>
-bool is_applicable(formalism::LiteralView<GroundTag, formalism::DerivedTag> element, const ExtendedStateContext<Kind>& context)
+bool is_applicable(formalism::LiteralView<GroundTag, formalism::DerivedTag> element, const StateContext<Kind>& context)
 { return context.atom_storage().test(element.atom().index()) == element.polarity(); }
 
 template<EvaluationContext C, formalism::FactKind T>
@@ -452,7 +446,7 @@ bool is_applicable(formalism::NumericEffectView<element_kind_t<C>, formalism::To
 // GroundConjunctiveCondition
 
 template<TaskKind Kind>
-bool is_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const ExtendedStateContext<Kind>& context)
+bool is_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const StateContext<Kind>& context)
 {
     return is_applicable(element.literals(formalism::StaticTag {}), context)                            //
            && is_applicable<formalism::PositiveTag>(element.facts(formalism::PositiveTag {}), context)  //
@@ -473,9 +467,7 @@ bool is_applicable(formalism::ConjunctiveEffectView<element_kind_t<C>> element, 
 // GroundAction
 
 template<TaskKind Kind>
-bool is_applicable(formalism::ActionVariantView<GroundTag> element,
-                   const ExtendedStateContext<Kind>& context,
-                   formalism::EffectFamilyList& out_fluent_effect_families)
+bool is_applicable(formalism::ActionVariantView<GroundTag> element, const StateContext<Kind>& context, formalism::EffectFamilyList& out_fluent_effect_families)
 {
     return is_applicable(formalism::condition_of(element), context)
            && is_applicable_if_fires(formalism::effects_of(element), context, out_fluent_effect_families);
@@ -520,18 +512,14 @@ inline bool is_statically_applicable(formalism::AxiomView<GroundTag> element, co
 
 // GroundConjunctiveCondition
 
-/// What `element` reads of an unextended state: its facts and numeric constraints, not its derived literals.
 template<TaskKind Kind>
-bool is_unextended_part_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const StateContext<Kind>& context)
+bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const StateContext<Kind>& context)
 {
     return is_applicable<formalism::PositiveTag>(element.facts(formalism::PositiveTag {}), context)     //
            && is_applicable<formalism::NegativeTag>(element.facts(formalism::NegativeTag {}), context)  //
+           && is_applicable(element.literals(formalism::DerivedTag {}), context)                        //
            && is_applicable(element.numeric_constraints(), context);
 }
-
-template<TaskKind Kind>
-bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const ExtendedStateContext<Kind>& context)
-{ return is_unextended_part_applicable<Kind>(element, context) && is_applicable(element.literals(formalism::DerivedTag {}), context); }
 
 /**
  * is_consistent
@@ -618,18 +606,14 @@ inline bool is_consistent(formalism::AxiomView<GroundTag> element,
 
 namespace tyr::planning
 {
-extern template bool evaluate(formalism::BinaryOperatorView<GroundTag, formalism::BooleanOperatorKind> element, const ExtendedStateContext<LiftedTag>& context);
-extern template bool evaluate(formalism::BinaryOperatorView<GroundTag, formalism::BooleanOperatorKind> element, const ExtendedStateContext<GroundTag>& context);
+extern template bool evaluate(formalism::BinaryOperatorView<GroundTag, formalism::BooleanOperatorKind> element, const StateContext<LiftedTag>& context);
+extern template bool evaluate(formalism::BinaryOperatorView<GroundTag, formalism::BooleanOperatorKind> element, const StateContext<GroundTag>& context);
 
 extern template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::StaticTag> element, const StateContext<LiftedTag>& context);
-extern template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::StaticTag> element, const ExtendedStateContext<LiftedTag>& context);
 extern template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::StaticTag> element, const StateContext<GroundTag>& context);
-extern template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::StaticTag> element, const ExtendedStateContext<GroundTag>& context);
 
 extern template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::FluentTag> element, const StateContext<LiftedTag>& context);
-extern template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::FluentTag> element, const ExtendedStateContext<LiftedTag>& context);
 extern template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::FluentTag> element, const StateContext<GroundTag>& context);
-extern template ygg::float_t evaluate(formalism::FunctionTermView<GroundTag, formalism::FluentTag> element, const ExtendedStateContext<GroundTag>& context);
 
 extern template ygg::float_t evaluate(formalism::Duration element, const StateContext<LiftedTag>& context);
 extern template ygg::float_t evaluate(formalism::Duration element, const StateContext<GroundTag>& context);
@@ -637,30 +621,30 @@ extern template ygg::float_t evaluate(formalism::Duration element, const StateCo
 extern template ygg::float_t evaluate(formalism::FunctionExpressionView<GroundTag> element, const StateContext<LiftedTag>& context);
 extern template ygg::float_t evaluate(formalism::FunctionExpressionView<GroundTag> element, const StateContext<GroundTag>& context);
 
-extern template bool is_applicable(formalism::BooleanOperatorView<GroundTag> element, const ExtendedStateContext<LiftedTag>& context);
-extern template bool is_applicable(formalism::BooleanOperatorView<GroundTag> element, const ExtendedStateContext<GroundTag>& context);
+extern template bool is_applicable(formalism::BooleanOperatorView<GroundTag> element, const StateContext<LiftedTag>& context);
+extern template bool is_applicable(formalism::BooleanOperatorView<GroundTag> element, const StateContext<GroundTag>& context);
 
-extern template ygg::float_t evaluate(formalism::NumericEffectView<GroundTag, formalism::FluentTag> element, const ExtendedStateContext<LiftedTag>& context);
-extern template ygg::float_t evaluate(formalism::NumericEffectView<GroundTag, formalism::TotalCostTag> element, const ExtendedStateContext<LiftedTag>& context);
-extern template ygg::float_t evaluate(formalism::NumericEffectView<GroundTag, formalism::FluentTag> element, const ExtendedStateContext<GroundTag>& context);
-extern template ygg::float_t evaluate(formalism::NumericEffectView<GroundTag, formalism::TotalCostTag> element, const ExtendedStateContext<GroundTag>& context);
+extern template ygg::float_t evaluate(formalism::NumericEffectView<GroundTag, formalism::FluentTag> element, const StateContext<LiftedTag>& context);
+extern template ygg::float_t evaluate(formalism::NumericEffectView<GroundTag, formalism::TotalCostTag> element, const StateContext<LiftedTag>& context);
+extern template ygg::float_t evaluate(formalism::NumericEffectView<GroundTag, formalism::FluentTag> element, const StateContext<GroundTag>& context);
+extern template ygg::float_t evaluate(formalism::NumericEffectView<GroundTag, formalism::TotalCostTag> element, const StateContext<GroundTag>& context);
 
 /**
  * is_applicable_if_fires
  */
 
 extern template bool is_applicable_if_fires(formalism::ConditionalEffectView<GroundTag> element,
-                                            const ExtendedStateContext<LiftedTag>& context,
+                                            const StateContext<LiftedTag>& context,
                                             formalism::EffectFamilyList& ref_fluent_effect_families);
 extern template bool is_applicable_if_fires(formalism::ConditionalEffectView<GroundTag> element,
-                                            const ExtendedStateContext<GroundTag>& context,
+                                            const StateContext<GroundTag>& context,
                                             formalism::EffectFamilyList& ref_fluent_effect_families);
 
 extern template bool is_applicable_if_fires(formalism::ConditionalEffectListView<GroundTag> elements,
-                                            const ExtendedStateContext<LiftedTag>& context,
+                                            const StateContext<LiftedTag>& context,
                                             formalism::EffectFamilyList& out_fluent_effect_families);
 extern template bool is_applicable_if_fires(formalism::ConditionalEffectListView<GroundTag> elements,
-                                            const ExtendedStateContext<GroundTag>& context,
+                                            const StateContext<GroundTag>& context,
                                             formalism::EffectFamilyList& out_fluent_effect_families);
 
 /**
@@ -670,13 +654,13 @@ extern template bool is_applicable_if_fires(formalism::ConditionalEffectListView
 extern template bool is_applicable(formalism::LiteralView<GroundTag, formalism::StaticTag> element, const StateContext<LiftedTag>& context);
 extern template bool is_applicable(formalism::LiteralView<GroundTag, formalism::StaticTag> element, const StateContext<GroundTag>& context);
 
-extern template bool is_applicable(formalism::LiteralView<GroundTag, formalism::DerivedTag> element, const ExtendedStateContext<LiftedTag>& context);
-extern template bool is_applicable(formalism::LiteralView<GroundTag, formalism::DerivedTag> element, const ExtendedStateContext<GroundTag>& context);
+extern template bool is_applicable(formalism::LiteralView<GroundTag, formalism::DerivedTag> element, const StateContext<LiftedTag>& context);
+extern template bool is_applicable(formalism::LiteralView<GroundTag, formalism::DerivedTag> element, const StateContext<GroundTag>& context);
 
-extern template bool is_applicable(formalism::LiteralListView<GroundTag, formalism::StaticTag> elements, const ExtendedStateContext<LiftedTag>& context);
-extern template bool is_applicable(formalism::LiteralListView<GroundTag, formalism::DerivedTag> elements, const ExtendedStateContext<LiftedTag>& context);
-extern template bool is_applicable(formalism::LiteralListView<GroundTag, formalism::StaticTag> elements, const ExtendedStateContext<GroundTag>& context);
-extern template bool is_applicable(formalism::LiteralListView<GroundTag, formalism::DerivedTag> elements, const ExtendedStateContext<GroundTag>& context);
+extern template bool is_applicable(formalism::LiteralListView<GroundTag, formalism::StaticTag> elements, const StateContext<LiftedTag>& context);
+extern template bool is_applicable(formalism::LiteralListView<GroundTag, formalism::DerivedTag> elements, const StateContext<LiftedTag>& context);
+extern template bool is_applicable(formalism::LiteralListView<GroundTag, formalism::StaticTag> elements, const StateContext<GroundTag>& context);
+extern template bool is_applicable(formalism::LiteralListView<GroundTag, formalism::DerivedTag> elements, const StateContext<GroundTag>& context);
 
 extern template bool is_applicable<formalism::PositiveTag>(formalism::FDRFactView<formalism::FluentTag> element, const StateContext<LiftedTag>& context);
 extern template bool is_applicable<formalism::NegativeTag>(formalism::FDRFactView<formalism::FluentTag> element, const StateContext<LiftedTag>& context);
@@ -688,53 +672,51 @@ extern template bool is_applicable<formalism::NegativeTag>(formalism::FDRFactLis
 extern template bool is_applicable<formalism::PositiveTag>(formalism::FDRFactListView<formalism::FluentTag> elements, const StateContext<GroundTag>& context);
 extern template bool is_applicable<formalism::NegativeTag>(formalism::FDRFactListView<formalism::FluentTag> elements, const StateContext<GroundTag>& context);
 
-extern template bool is_applicable(formalism::BooleanOperatorListView<GroundTag> elements, const ExtendedStateContext<LiftedTag>& context);
-extern template bool is_applicable(formalism::BooleanOperatorListView<GroundTag> elements, const ExtendedStateContext<GroundTag>& context);
+extern template bool is_applicable(formalism::BooleanOperatorListView<GroundTag> elements, const StateContext<LiftedTag>& context);
+extern template bool is_applicable(formalism::BooleanOperatorListView<GroundTag> elements, const StateContext<GroundTag>& context);
 
 extern template bool is_applicable(formalism::NumericEffectView<GroundTag, formalism::FluentTag> element,
-                                   const ExtendedStateContext<LiftedTag>& context,
+                                   const StateContext<LiftedTag>& context,
                                    formalism::EffectFamilyList& ref_fluent_effect_families);
 extern template bool is_applicable(formalism::NumericEffectView<GroundTag, formalism::FluentTag> element,
-                                   const ExtendedStateContext<GroundTag>& context,
+                                   const StateContext<GroundTag>& context,
                                    formalism::EffectFamilyList& ref_fluent_effect_families);
 
 extern template bool is_applicable(formalism::NumericEffectOperatorListView<GroundTag, formalism::FluentTag> elements,
-                                   const ExtendedStateContext<LiftedTag>& context,
+                                   const StateContext<LiftedTag>& context,
                                    formalism::EffectFamilyList& ref_fluent_effect_families);
 extern template bool is_applicable(formalism::NumericEffectOperatorListView<GroundTag, formalism::FluentTag> elements,
-                                   const ExtendedStateContext<GroundTag>& context,
+                                   const StateContext<GroundTag>& context,
                                    formalism::EffectFamilyList& ref_fluent_effect_families);
 
-extern template bool is_applicable(formalism::NumericEffectView<GroundTag, formalism::TotalCostTag> element, const ExtendedStateContext<LiftedTag>& context);
-extern template bool is_applicable(formalism::NumericEffectView<GroundTag, formalism::TotalCostTag> element, const ExtendedStateContext<GroundTag>& context);
+extern template bool is_applicable(formalism::NumericEffectView<GroundTag, formalism::TotalCostTag> element, const StateContext<LiftedTag>& context);
+extern template bool is_applicable(formalism::NumericEffectView<GroundTag, formalism::TotalCostTag> element, const StateContext<GroundTag>& context);
 
 // GroundConjunctiveCondition
 
-extern template bool is_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const ExtendedStateContext<LiftedTag>& context);
-extern template bool is_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const ExtendedStateContext<GroundTag>& context);
+extern template bool is_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const StateContext<LiftedTag>& context);
+extern template bool is_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const StateContext<GroundTag>& context);
 
 // GroundConjunctiveEffect
 
 extern template bool is_applicable(formalism::ConjunctiveEffectView<GroundTag> element,
-                                   const ExtendedStateContext<LiftedTag>& context,
+                                   const StateContext<LiftedTag>& context,
                                    formalism::EffectFamilyList& ref_fluent_effect_families);
 extern template bool is_applicable(formalism::ConjunctiveEffectView<GroundTag> element,
-                                   const ExtendedStateContext<GroundTag>& context,
+                                   const StateContext<GroundTag>& context,
                                    formalism::EffectFamilyList& ref_fluent_effect_families);
 
 // GroundAction
 
-extern template bool is_applicable(formalism::ActionVariantView<GroundTag> element,
-                                   const ExtendedStateContext<LiftedTag>& context,
-                                   formalism::EffectFamilyList& out_fluent_effect_families);
-extern template bool is_applicable(formalism::ActionVariantView<GroundTag> element,
-                                   const ExtendedStateContext<GroundTag>& context,
-                                   formalism::EffectFamilyList& out_fluent_effect_families);
+extern template bool
+is_applicable(formalism::ActionVariantView<GroundTag> element, const StateContext<LiftedTag>& context, formalism::EffectFamilyList& out_fluent_effect_families);
+extern template bool
+is_applicable(formalism::ActionVariantView<GroundTag> element, const StateContext<GroundTag>& context, formalism::EffectFamilyList& out_fluent_effect_families);
 
 // GroundAxiom
 
-extern template bool is_applicable(formalism::AxiomView<GroundTag> element, const ExtendedStateContext<LiftedTag>& context);
-extern template bool is_applicable(formalism::AxiomView<GroundTag> element, const ExtendedStateContext<GroundTag>& context);
+extern template bool is_applicable(formalism::AxiomView<GroundTag> element, const StateContext<LiftedTag>& context);
+extern template bool is_applicable(formalism::AxiomView<GroundTag> element, const StateContext<GroundTag>& context);
 
 /**
  * is_dynamically_applicable
@@ -742,8 +724,8 @@ extern template bool is_applicable(formalism::AxiomView<GroundTag> element, cons
 
 // GroundConjunctiveCondition
 
-extern template bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const ExtendedStateContext<LiftedTag>& context);
-extern template bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const ExtendedStateContext<GroundTag>& context);
+extern template bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const StateContext<LiftedTag>& context);
+extern template bool is_dynamically_applicable(formalism::ConjunctiveConditionView<GroundTag> element, const StateContext<GroundTag>& context);
 }
 
 #endif

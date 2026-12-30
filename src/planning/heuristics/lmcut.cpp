@@ -161,7 +161,8 @@ struct LMCutImplementation : detail::AchieverEvaluator<LMCutImplementation<Kind>
     LMCutImplementation& operator=(const LMCutImplementation&) = delete;
     LMCutImplementation& operator=(LMCutImplementation&&) = delete;
     ~LMCutImplementation() = default;
-    ygg::float_t evaluate(const ExtendedStateBuilderView<Kind>& state);
+    template<typename V>
+    ygg::float_t evaluate(const V& state);
     fmt::format_context::iterator format_statistics(fmt::format_context& ctx) const;
 
 private:
@@ -216,7 +217,8 @@ LMCutImplementation<Kind>::LMCutImplementation(const LMCutImplementation& source
 }
 
 template<TaskKind Kind>
-ygg::float_t LMCutImplementation<Kind>::evaluate(const ExtendedStateBuilderView<Kind>& state)
+template<typename V>
+ygg::float_t LMCutImplementation<Kind>::evaluate(const V& state)
 {
     this->begin_state_evaluation();
     auto value = static_cast<datalog::Cost>(0);
@@ -482,7 +484,7 @@ struct LMCutHeuristic<Kind>::Impl
 
     void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal) { m_implementation.set_goal(goal); }
 
-    ygg::float_t evaluate(const ExtendedStateBuilderView<Kind>& state) { return m_implementation.evaluate(state); }
+    ygg::float_t evaluate(const StateBuilderView<Kind>& state) { return m_implementation.evaluate(state); }
 
     fmt::format_context::iterator format_statistics(fmt::format_context& ctx) const { return m_implementation.format_statistics(ctx); }
 
@@ -526,7 +528,7 @@ void LMCutHeuristic<Kind>::set_goal(formalism::ConjunctiveConditionView<GroundTa
 { m_impl->set_goal(goal); }
 
 template<TaskKind Kind>
-ygg::float_t LMCutHeuristic<Kind>::evaluate(const ExtendedStateBuilderView<Kind>& state)
+ygg::float_t LMCutHeuristic<Kind>::evaluate(const StateBuilderView<Kind>& state)
 { return m_impl->evaluate(state); }
 
 template<TaskKind Kind>
