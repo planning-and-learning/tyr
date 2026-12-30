@@ -275,7 +275,9 @@ public:
     }
 
     void insert_or_assign(Key key, Value value)
-    { update(key, [&](auto& current, bool) { current = std::move(value); }); }
+    {
+        update(key, [&](auto& current, bool) { current = std::move(value); });
+    }
 
     [[nodiscard]] const Value* find(Key key) const noexcept { return find(key.template get<RelationTag>(), key.template get<ygg::Row<RelationTag>>()); }
 

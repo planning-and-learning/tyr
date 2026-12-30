@@ -163,16 +163,15 @@ void expect_shared_program_keeps_values()
     const auto state = tyr::tests::built_state(node);
 
     const auto program = tyr::planning::RPGProgram<Kind>::create(context.task);
-    const auto expect_equal = [&]<template<TaskKind> class H>()
+    const auto expect_equal = [&](auto& shared, auto& own)
     {
-        auto shared = H<Kind>::create(program);
-        EXPECT_EQ(shared->task(), context.task.get());
-        EXPECT_EQ(shared->evaluate(state), H<Kind>::create(context.task)->evaluate(state));
-        return shared;
+        EXPECT_EQ(shared.task(), context.task.get());
+        EXPECT_EQ(shared.evaluate(state), own.evaluate(state));
     };
-    const auto ff = expect_equal.template operator()<tyr::planning::FFRPGHeuristic>();
-    expect_equal.template operator()<tyr::planning::LandmarkCountHeuristic>();
-    expect_equal.template operator()<tyr::planning::MaxRPGHeuristic>();
+    const auto ff = tyr::planning::FFRPGHeuristic<Kind>::create(program);
+    expect_equal(*ff, *tyr::planning::FFRPGHeuristic<Kind>::create(context.task));
+    expect_equal(*tyr::planning::LandmarkCountHeuristic<Kind>::create(program), *tyr::planning::LandmarkCountHeuristic<Kind>::create(context.task));
+    expect_equal(*tyr::planning::MaxRPGHeuristic<Kind>::create(program), *tyr::planning::MaxRPGHeuristic<Kind>::create(context.task));
     EXPECT_EQ(ff->evaluate(state), tyr::planning::FFRPGHeuristic<Kind>::create(context.task)->evaluate(state));
 }
 }

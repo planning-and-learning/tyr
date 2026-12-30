@@ -65,9 +65,8 @@ public:
     }
 
     template<TaskKind Kind, formalism::FactKind F, bool ThreadSafe>
-    std::optional<CostUpdate> publish_annotation(formalism::PredicateRowKey<F> head,
-                                                 WitnessAnnotation<Kind> witness,
-                                                 PredicateAnnotations<Kind, ThreadSafe>& annotations) const
+    std::optional<CostUpdate>
+    publish_annotation(formalism::PredicateRowKey<F> head, WitnessAnnotation<Kind> witness, PredicateAnnotations<Kind, ThreadSafe>& annotations) const
     { return annotations.insert_if_better(head, Annotation<Kind>(witness)); }
 
     template<TaskKind Kind, formalism::FactKind F>

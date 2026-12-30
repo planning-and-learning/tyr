@@ -336,9 +336,7 @@ protected:
     {
         const auto facts = datalog::FactSets { m_workspace.const_workspace->facts.fact_sets, m_workspace.facts.fact_sets };
         auto result = datalog::Cost { 0 };
-        Policy::visit_witness_rule_instance(m_workspace,
-                                            witness,
-                                            [&](const auto& instance) { result = datalog::edge_cost(instance, facts); });
+        Policy::visit_witness_rule_instance(m_workspace, witness, [&](const auto& instance) { result = datalog::edge_cost(instance, facts); });
         return result;
     }
 

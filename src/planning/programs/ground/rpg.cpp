@@ -89,10 +89,10 @@ RPGProgram<GroundTag>::Parts create_parts(const formalism::PlanningTask<GroundTa
     }
     const auto source_program = source.program;
     const auto source_static_fact_sets = datalog::TaggedFactSets<formalism::StaticTag>(source_program.predicates(formalism::StaticTag {}),
-                                                                              source_program.functions(formalism::StaticTag {}),
-                                                                              source_program.atoms(formalism::StaticTag {}),
-                                                                              source_program.fterm_values(formalism::StaticTag {}),
-                                                                              source_program.context());
+                                                                                       source_program.functions(formalism::StaticTag {}),
+                                                                                       source_program.atoms(formalism::StaticTag {}),
+                                                                                       source_program.fterm_values(formalism::StaticTag {}),
+                                                                                       source_program.context());
     auto source_mutable_fact_sets = datalog::MutableFactSets(source_program, source_program.context());
     datalog::insert_program_facts(source_mutable_fact_sets, source_program);
     const auto source_fact_sets = datalog::FactSets { source_static_fact_sets, source_mutable_fact_sets };

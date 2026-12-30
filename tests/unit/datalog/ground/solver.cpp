@@ -574,7 +574,7 @@ TEST(TyrDatalogGroundQueueTest, GroundRetainsFirstEqualCostWitness)
     ASSERT_NE(annotation, nullptr);
     const auto witness = annotation->witness();
     ASSERT_TRUE(witness);
-    EXPECT_EQ(witness->rule_key(), scheduled_first.index());
+    EXPECT_EQ(witness.value().rule_key(), scheduled_first.index());
 }
 
 TEST(TyrDatalogGroundQueueTest, AchieverPolicyGroundRecordsDistinctRuleBindings)

@@ -209,8 +209,7 @@ Cost rule_credit(const CP& policy, RuleInstance<LiftedTag>& instance)
 
 /// The cost of the instance's body atoms, where they all have one and its numeric constraints hold on the facts.
 template<typename AP, typename CanContinue>
-std::optional<EvaluationState>
-evaluate_annotated_rule(RuleInstance<LiftedTag>& instance, const AP&, const RuleEvaluationInput& input, CanContinue can_continue)
+std::optional<EvaluationState> evaluate_annotated_rule(RuleInstance<LiftedTag>& instance, const AP&, const RuleEvaluationInput& input, CanContinue can_continue)
 {
     using Aggregation = typename AP::Aggregation;
     const auto aggregate = Aggregation {};

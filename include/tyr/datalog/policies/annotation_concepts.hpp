@@ -46,8 +46,8 @@ concept AnnotationInitializingPolicy =
 
 /// A policy that stores the annotations of the predicate facts of each mutable fact kind, their costs aggregated by Aggregation.
 template<typename T, typename Kind>
-concept AnnotationStoragePolicy = requires { typename T::Aggregation; } && AnnotationStoragePolicyFor<T, Kind, formalism::FluentTag>
-                                  && AnnotationStoragePolicyFor<T, Kind, formalism::DerivedTag>;
+concept AnnotationStoragePolicy = requires { typename T::Aggregation; }
+                                  && AnnotationStoragePolicyFor<T, Kind, formalism::FluentTag> && AnnotationStoragePolicyFor<T, Kind, formalism::DerivedTag>;
 
 /// What an annotation policy of any engine has.
 template<typename T>

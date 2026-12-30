@@ -85,7 +85,7 @@ struct Translation
     ActionRules<Kind>* actions;
     CostMode cost_mode;
     bool positive_normal_form;
-    const datalog::Complements<formalism::FluentTag>* complements = nullptr;
+    const datalog::Complements<formalism::FluentTag>* complements;
 };
 
 /// Appends to a rule body the literals of `condition` a delete-free condition keeps: its static ones (a ground
@@ -466,7 +466,7 @@ create_rpg_program(formalism::TaskView<Kind> task, CostMode cost_mode, formalism
     translate_task_symbols(task, *program);
     list_fact_atoms(task, *program);
 
-    auto translation = Translation<Kind> { &context, &run_predicates, &actions, cost_mode, positive_normal_form };
+    auto translation = Translation<Kind> { &context, &run_predicates, &actions, cost_mode, positive_normal_form, nullptr };
 
     auto goal = formalism::checkout<formalism::RuleBody<GroundTag>>(builder);
     append_delete_free(task.goal(), true, *goal, translation);  // ground for a lifted task too
