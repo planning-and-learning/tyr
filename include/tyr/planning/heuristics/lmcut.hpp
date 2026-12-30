@@ -28,6 +28,8 @@ public:
 
     /// With positive_normal_form, the relaxation keeps negated and derived conditions (ground tasks only).
     LMCutHeuristic(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT, bool positive_normal_form = default_positive_normal_form<Kind>);
+    /// Evaluates `program`, one without split rules, which it may share with other heuristics.
+    explicit LMCutHeuristic(RPGProgramPtr<Kind> program);
     ~LMCutHeuristic() override;
 
     LMCutHeuristic(const LMCutHeuristic&) = delete;
@@ -37,6 +39,7 @@ public:
 
     static LMCutHeuristicPtr<Kind>
     create(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT, bool positive_normal_form = default_positive_normal_form<Kind>);
+    static LMCutHeuristicPtr<Kind> create(RPGProgramPtr<Kind> program);
 
     using Heuristic<Kind>::evaluate;
 

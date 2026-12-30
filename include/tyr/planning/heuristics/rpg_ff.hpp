@@ -30,6 +30,8 @@ public:
                    CostMode cost_mode = CostMode::UNIT,
                    bool split_rules = true,
                    bool positive_normal_form = default_positive_normal_form<Kind>);
+    /// Evaluates `program`, which it may share with other heuristics.
+    explicit FFRPGHeuristic(RPGProgramPtr<Kind> program);
     ~FFRPGHeuristic() override;
 
     FFRPGHeuristic(const FFRPGHeuristic&) = delete;
@@ -39,6 +41,7 @@ public:
 
     static FFRPGHeuristicPtr<Kind>
     create(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT, bool split_rules = true, bool positive_normal_form = default_positive_normal_form<Kind>);
+    static FFRPGHeuristicPtr<Kind> create(RPGProgramPtr<Kind> program);
 
     using Heuristic<Kind>::evaluate;
 

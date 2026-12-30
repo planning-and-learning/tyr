@@ -10,7 +10,7 @@
 #include "tyr/formalism/datalog/rule_view.hpp"
 #include "tyr/formalism/declarations.hpp"
 
-#include <span>
+#include <functional>
 #include <urd/repr/maps/unordered_flat_map.hpp>
 
 namespace tyr::datalog
@@ -19,6 +19,8 @@ namespace tyr::datalog
 /// The atom that stands for the negation of an atom, by that atom.
 template<formalism::FactKind F>
 using Complements = urd::Map<urd::index<formalism::Atom<GroundTag, F>>, urd::index<formalism::Atom<GroundTag, F>>>;
+
+using DeleteRules = std::function<urd::Sequence<formalism::RuleView<GroundTag>>(const Complements<formalism::FluentTag>&)>;
 
 struct PositiveNormalForm
 {
@@ -33,15 +35,14 @@ struct PositiveNormalForm
 };
 
 /// Writes the program into `repository`, a layer over the program's, with a complement atom in place of each negated
-/// fluent or derived atom, so that a delete relaxation keeps negated conditions. `delete_rules` are rules whose heads
-/// are the atoms they make false: they derive the complements of these. No rule makes a derived atom false: its
+/// fluent or derived atom, so that a delete relaxation keeps negated conditions. `delete_rules_of` gives, for the
+/// fluent complements (called if there are any), the rules, of `repository`, whose heads are the atoms with one that they make
+/// false: they derive the complements of these. No rule makes a derived atom false: its
 /// complement holds where each of its rules has a condition that fails. A condition on an atom of the same recursion
 /// counts as failing, and so does a numeric constraint: a complement may hold where the atom does too, but never the
 /// other way around. The rules keep no numeric constraints: they are taken to hold.
-[[nodiscard]] PositiveNormalForm to_positive_normal_form(formalism::ProgramView<GroundTag> program,
-                                                         std::span<const formalism::RuleView<GroundTag>> delete_rules,
-                                                         formalism::Repository& repository);
-
+[[nodiscard]] PositiveNormalForm
+to_positive_normal_form(formalism::ProgramView<GroundTag> program, const DeleteRules& delete_rules_of, formalism::Repository& repository);
 }
 
 #endif

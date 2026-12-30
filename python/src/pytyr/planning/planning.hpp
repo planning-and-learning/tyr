@@ -92,12 +92,11 @@ void bind_kind_definitions(nb::module_& m)
     bind_landmark_count_heuristic<Kind>(m, "LandmarkCountHeuristic");
     m.def("compute_fact_landmarks",
           &compute_fact_landmarks<Kind>,
-          nb::arg("task"),
+          nb::arg("program"),
           nb::arg("state"),
-          nb::arg("positive_normal_form") = default_positive_normal_form<Kind>,
           nb::arg("goal") = nb::none(),
           "The fact landmarks of the plans from the state to the goal (by default the task's), or None if the goal is unreachable in the "
-          "delete relaxation.",
+          "relaxed program, which heuristics may share.",
           nb::call_guard<nb::gil_scoped_release>());
 }
 

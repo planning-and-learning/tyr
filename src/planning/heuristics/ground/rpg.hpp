@@ -26,29 +26,29 @@ struct RPGPolicy<GroundTag>
 
     /// The repository an evaluation interns its ground rows in: the program's own.
     template<typename Workspace>
-    static formalism::Repository& evaluation_repository(RPGDefinition<GroundTag>& definition, Workspace& /*workspace*/)
-    { return definition.rpg_program.datalog_program().program_repository(); }
+    static formalism::Repository& evaluation_repository(RPGProgram<GroundTag>& program, Workspace& /*workspace*/)
+    { return program.datalog_program().program_repository(); }
 
     template<typename Workspace>
     static std::optional<formalism::RuleBodyView<GroundTag>>
-    set_goal(RPGDefinition<GroundTag>& definition, Workspace& workspace, formalism::ConjunctiveConditionView<GroundTag> source_goal)
-    { return materialize_goal(definition, workspace, source_goal); }
+    set_goal(RPGProgram<GroundTag>& program, Workspace& workspace, formalism::ConjunctiveConditionView<GroundTag> source_goal)
+    { return materialize_goal(program, workspace, source_goal); }
 
     template<typename Workspace>
     static std::optional<formalism::RuleBodyView<GroundTag>>
-    begin_state_evaluation(const RPGDefinition<GroundTag>&, Workspace& workspace, std::optional<formalism::ConjunctiveConditionView<GroundTag>>)
+    begin_state_evaluation(const RPGProgram<GroundTag>&, Workspace& workspace, std::optional<formalism::ConjunctiveConditionView<GroundTag>>)
     {
         // The goal stays: the program's, or the one set_goal materialized.
         workspace.clear_costs();
         return std::nullopt;
     }
 
-    static bool is_action_witness(const RPGDefinition<GroundTag>& definition, const datalog::WitnessAnnotation<GroundTag>& witness)
-    { return definition.rpg_program.rule_to_action_mapping().contains(witness.rule_key()); }
+    static bool is_action_witness(const RPGProgram<GroundTag>& program, const datalog::WitnessAnnotation<GroundTag>& witness)
+    { return program.rule_to_action_mapping().contains(witness.rule_key()); }
 
     /// Calls back the binding of every action `mapping` (one of the program's) maps the witness's rule to.
     template<typename Workspace, typename Callback>
-    static void for_each_action_binding(const RPGDefinition<GroundTag>&,
+    static void for_each_action_binding(const RPGProgram<GroundTag>&,
                                         const RuleToActionBindingMapping<GroundTag>& mapping,
                                         Workspace&,
                                         const datalog::WitnessAnnotation<GroundTag>& witness,

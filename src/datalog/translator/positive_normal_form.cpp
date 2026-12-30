@@ -51,7 +51,7 @@ public:
                 m_rules_of[head.index()].push_back(rule);
     }
 
-    PositiveNormalForm translate(std::span<const GroundRuleView> delete_rules)
+    PositiveNormalForm translate(const DeleteRules& delete_rules_of)
     {
         auto rules = PositiveNormalForm::RuleMapping {};
         auto deletes = PositiveNormalForm::RuleMapping {};
@@ -83,8 +83,8 @@ public:
         }
 
         // Now every fluent atom that needs a complement has one.
-        for (const auto rule : delete_rules)
-            if (std::ranges::any_of(rule.fluent_heads(), [&](const auto head) { return m_fluent_complements.contains(head.index()); }))
+        if (!m_fluent_complements.empty())
+            for (const auto rule : delete_rules_of(m_fluent_complements))
                 deletes.emplace(rule.index(),
                                 add_rule(
                                     rule.cost(),
@@ -92,8 +92,7 @@ public:
                                     [&](RuleBuilder& result)
                                     {
                                         for (const auto head : rule.fluent_heads())
-                                            if (const auto it = m_fluent_complements.find(head.index()); it != m_fluent_complements.end())
-                                                urd::append(result.fluent_heads, urd::resolve(it->second, *m_repository));
+                                            urd::append(result.fluent_heads, urd::resolve(m_fluent_complements.at(head.index()), *m_repository));
                                     }));
 
         return { m_repository->insert(*m_program, m_builder).first,
@@ -225,9 +224,6 @@ private:
 };
 }
 
-PositiveNormalForm to_positive_normal_form(formalism::ProgramView<GroundTag> program,
-                                           std::span<const formalism::RuleView<GroundTag>> delete_rules,
-                                           formalism::Repository& repository)
-{ return Translator(program, repository).translate(delete_rules); }
-
+PositiveNormalForm to_positive_normal_form(formalism::ProgramView<GroundTag> program, const DeleteRules& delete_rules_of, formalism::Repository& repository)
+{ return Translator(program, repository).translate(delete_rules_of); }
 }

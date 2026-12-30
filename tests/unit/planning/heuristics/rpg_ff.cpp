@@ -4,11 +4,15 @@
 #include "tyr/planning/heuristics/rpg_ff.hpp"
 
 #include "heuristic.hpp"
+#include "tyr/planning/heuristics/landmark_count.hpp"
+#include "tyr/planning/heuristics/lmcut.hpp"
 #include "tyr/planning/heuristics/rpg_max.hpp"
 #include "tyr/planning/programs/rpg.hpp"
 
 #include <fmt/format.h>
 #include <set>
+#include <stdexcept>
+#include <utility>
 
 namespace tyr::tests
 {
@@ -79,9 +83,9 @@ namespace tyr::tests
 namespace
 {
 /// The largest number of variables of a rule of the relaxed task's program.
-size_t max_rule_arity(const tyr::planning::Task<LiftedTag>& task, bool split_rules)
+size_t max_rule_arity(tyr::planning::TaskPtr<LiftedTag> task, bool split_rules)
 {
-    const auto program = tyr::planning::RPGProgram<LiftedTag>(task.formalism_task(), CostMode::UNIT, split_rules);
+    const auto program = tyr::planning::RPGProgram<LiftedTag>(std::move(task), CostMode::UNIT, split_rules);
     auto result = size_t { 0 };
     for (const auto rule : program.datalog_program().program().rules())
         result = std::max(result, static_cast<size_t>(rule.body().variables().size()));
@@ -93,8 +97,8 @@ size_t max_rule_arity(const tyr::planning::Task<LiftedTag>& task, bool split_rul
 TEST(TyrPlanningLiftedFFRPGHeuristicTest, SplitsEffectsWithDifferentVariables)
 {
     auto context = create_heuristic_context<LiftedTag>(task_fixture("rule-splitting/domain.pddl"), task_fixture("rule-splitting/problem.pddl"));
-    EXPECT_EQ(max_rule_arity(*context.task, false), 3);
-    EXPECT_EQ(max_rule_arity(*context.task, true), 2);
+    EXPECT_EQ(max_rule_arity(context.task, false), 3);
+    EXPECT_EQ(max_rule_arity(context.task, true), 2);
 
     const auto initial_node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
     const auto expect_same_costs = [&](const auto& node)
@@ -126,7 +130,7 @@ TEST(TyrPlanningLiftedFFRPGHeuristicTest, SplitsEffectsWithDifferentVariables)
 TEST(TyrPlanningLiftedFFRPGHeuristicTest, SharesProjectionsBetweenActions)
 {
     auto context = create_heuristic_context<LiftedTag>(task_fixture("shared-projections/domain.pddl"), task_fixture("shared-projections/problem.pddl"));
-    const auto program = tyr::planning::RPGProgram<LiftedTag>(context.task->formalism_task(), CostMode::UNIT, true);
+    const auto program = tyr::planning::RPGProgram<LiftedTag>(context.task, CostMode::UNIT, true);
     // The projection, the rule of first and second, and the rule of third.
     EXPECT_EQ(program.datalog_program().program().rules().size(), 3);
 
@@ -143,5 +147,46 @@ TEST(TyrPlanningLiftedFFRPGHeuristicTest, SharesProjectionsBetweenActions)
         const auto action = fmt::format("{}", binding);
         EXPECT_TRUE(achieves(action, "first", "a", true) || achieves(action, "second", "a", false) || achieves(action, "third", "b", true)) << action;
     }
+}
+}
+
+namespace tyr::tests
+{
+namespace
+{
+/// Heuristics that share a program, evaluated in turns, have the values of those with their own.
+template<TaskKind Kind>
+void expect_shared_program_keeps_values()
+{
+    auto context = create_heuristic_context<Kind>(task_fixture("shared-projections/domain.pddl"), task_fixture("shared-projections/problem.pddl"));
+    const auto node = tyr::tests::owned_initial_node(*context.state_repository, *context.axiom_evaluator);
+    const auto state = tyr::tests::built_state(node);
+
+    const auto program = tyr::planning::RPGProgram<Kind>::create(context.task);
+    const auto expect_equal = [&]<template<TaskKind> class H>()
+    {
+        auto shared = H<Kind>::create(program);
+        EXPECT_EQ(shared->task(), context.task.get());
+        EXPECT_EQ(shared->evaluate(state), H<Kind>::create(context.task)->evaluate(state));
+        return shared;
+    };
+    const auto ff = expect_equal.template operator()<tyr::planning::FFRPGHeuristic>();
+    expect_equal.template operator()<tyr::planning::LandmarkCountHeuristic>();
+    expect_equal.template operator()<tyr::planning::MaxRPGHeuristic>();
+    EXPECT_EQ(ff->evaluate(state), tyr::planning::FFRPGHeuristic<Kind>::create(context.task)->evaluate(state));
+}
+}
+
+TEST(TyrPlanningGroundRPGProgramTest, SharedProgramKeepsValues) { expect_shared_program_keeps_values<GroundTag>(); }
+
+TEST(TyrPlanningLiftedRPGProgramTest, SharedProgramKeepsValues) { expect_shared_program_keeps_values<LiftedTag>(); }
+
+TEST(TyrPlanningLiftedRPGProgramTest, LMCutRejectsSplitRules)
+{
+    auto context = create_heuristic_context<LiftedTag>(task_fixture("shared-projections/domain.pddl"), task_fixture("shared-projections/problem.pddl"));
+    using Program = tyr::planning::RPGProgram<LiftedTag>;
+    using LMCut = tyr::planning::LMCutHeuristic<LiftedTag>;
+    EXPECT_THROW(LMCut::create(Program::create(context.task)), std::invalid_argument);
+    EXPECT_NO_THROW(LMCut::create(Program::create(context.task, CostMode::UNIT, false)));
 }
 }

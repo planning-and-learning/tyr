@@ -35,7 +35,12 @@ void bind_programs(nb::module_& m)
 
     using RelaxedProgram = RPGProgram<Kind>;
     nb::class_<RelaxedProgram>(m, "RPGProgram")
-        .def(nb::init<const formalism::PlanningTask<Kind>&, CostMode>(), "task"_a, "cost_mode"_a = CostMode::UNIT, nb::keep_alive<1, 2>())
+        .def(nb::init<TaskPtr<Kind>, CostMode, bool, bool>(),
+             "task"_a,
+             "cost_mode"_a = CostMode::UNIT,
+             "split_rules"_a = true,
+             "positive_normal_form"_a = default_positive_normal_form<Kind>)
+        .def("task", &RelaxedProgram::task)
         .def("datalog_program", nb::overload_cast<>(&RelaxedProgram::datalog_program), nb::rv_policy::reference_internal)
         .def("goal", &RelaxedProgram::goal)
         .def("rule_to_action_mapping", &RelaxedProgram::rule_to_action_mapping, nb::rv_policy::reference_internal);

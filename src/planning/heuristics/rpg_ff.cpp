@@ -9,6 +9,7 @@
 #include "tyr/datalog/policies/annotation.hpp"
 #include "tyr/datalog/policies/cost.hpp"
 #include "tyr/datalog/policies/termination.hpp"
+#include "tyr/planning/programs/rpg.hpp"
 
 #include <cassert>
 #include <tuple>
@@ -32,9 +33,7 @@ struct FFRPGHeuristic<Kind>::Impl : detail::MinCostEvaluator<Impl, Kind, datalog
 {
     using Base = detail::MinCostEvaluator<Impl, Kind, datalog::SumAggregation>;
 
-    Impl(TaskPtr<Kind> task, CostMode cost_mode, bool split_rules, bool positive_normal_form) :
-        Base(std::move(task), cost_mode, split_rules, positive_normal_form)
-    { initialize_markings(); }
+    explicit Impl(RPGProgramPtr<Kind> program) : Base(std::move(program)) { initialize_markings(); }
 
     Impl(const Impl& source) : Base(source) { initialize_markings(); }
 
@@ -141,7 +140,12 @@ private:
 
 template<TaskKind Kind>
 FFRPGHeuristic<Kind>::FFRPGHeuristic(TaskPtr<Kind> task, CostMode cost_mode, bool split_rules, bool positive_normal_form) :
-    m_impl(std::make_unique<Impl>(std::move(task), cost_mode, split_rules, positive_normal_form))
+    FFRPGHeuristic(RPGProgram<Kind>::create(std::move(task), cost_mode, split_rules, positive_normal_form))
+{
+}
+
+template<TaskKind Kind>
+FFRPGHeuristic<Kind>::FFRPGHeuristic(RPGProgramPtr<Kind> program) : m_impl(std::make_unique<Impl>(std::move(program)))
 {
 }
 
@@ -162,6 +166,10 @@ FFRPGHeuristic<Kind>& FFRPGHeuristic<Kind>::operator=(FFRPGHeuristic&&) noexcept
 template<TaskKind Kind>
 FFRPGHeuristicPtr<Kind> FFRPGHeuristic<Kind>::create(TaskPtr<Kind> task, CostMode cost_mode, bool split_rules, bool positive_normal_form)
 { return std::make_shared<FFRPGHeuristic<Kind>>(std::move(task), cost_mode, split_rules, positive_normal_form); }
+
+template<TaskKind Kind>
+FFRPGHeuristicPtr<Kind> FFRPGHeuristic<Kind>::create(RPGProgramPtr<Kind> program)
+{ return std::make_shared<FFRPGHeuristic<Kind>>(std::move(program)); }
 
 template<TaskKind Kind>
 const Task<Kind>* FFRPGHeuristic<Kind>::task() const noexcept

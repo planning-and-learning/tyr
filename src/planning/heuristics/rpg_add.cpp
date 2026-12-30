@@ -9,6 +9,7 @@
 #include "tyr/datalog/policies/annotation.hpp"
 #include "tyr/datalog/policies/cost.hpp"
 #include "tyr/datalog/policies/termination.hpp"
+#include "tyr/planning/programs/rpg.hpp"
 
 #include <utility>
 
@@ -25,7 +26,12 @@ struct AddRPGHeuristic<Kind>::Impl : detail::MinCostEvaluator<Impl, Kind, datalo
 
 template<TaskKind Kind>
 AddRPGHeuristic<Kind>::AddRPGHeuristic(TaskPtr<Kind> task, CostMode cost_mode, bool split_rules, bool positive_normal_form) :
-    m_impl(std::make_unique<Impl>(std::move(task), cost_mode, split_rules, positive_normal_form))
+    AddRPGHeuristic(RPGProgram<Kind>::create(std::move(task), cost_mode, split_rules, positive_normal_form))
+{
+}
+
+template<TaskKind Kind>
+AddRPGHeuristic<Kind>::AddRPGHeuristic(RPGProgramPtr<Kind> program) : m_impl(std::make_unique<Impl>(std::move(program)))
 {
 }
 
@@ -46,6 +52,10 @@ AddRPGHeuristic<Kind>& AddRPGHeuristic<Kind>::operator=(AddRPGHeuristic&&) noexc
 template<TaskKind Kind>
 AddRPGHeuristicPtr<Kind> AddRPGHeuristic<Kind>::create(TaskPtr<Kind> task, CostMode cost_mode, bool split_rules, bool positive_normal_form)
 { return std::make_shared<AddRPGHeuristic<Kind>>(std::move(task), cost_mode, split_rules, positive_normal_form); }
+
+template<TaskKind Kind>
+AddRPGHeuristicPtr<Kind> AddRPGHeuristic<Kind>::create(RPGProgramPtr<Kind> program)
+{ return std::make_shared<AddRPGHeuristic<Kind>>(std::move(program)); }
 
 template<TaskKind Kind>
 const Task<Kind>* AddRPGHeuristic<Kind>::task() const noexcept

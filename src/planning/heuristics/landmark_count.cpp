@@ -3,10 +3,12 @@
 
 #include "tyr/planning/heuristics/landmark_count.hpp"
 
+#include "tyr/planning/programs/rpg.hpp"
 #include "tyr/planning/states/state_repository.hpp"
 #include "tyr/planning/states/state_view.hpp"
 #include "tyr/planning/tasks/ground/task.hpp"
 #include "tyr/planning/tasks/lifted/task.hpp"
+#include "tyr/planning/tasks/task.hpp"
 
 #include <algorithm>
 #include <limits>
@@ -40,18 +42,26 @@ bool requires_literal(formalism::ConjunctiveConditionView<GroundTag> goal, forma
 
 template<TaskKind Kind>
 LandmarkCountHeuristic<Kind>::LandmarkCountHeuristic(TaskPtr<Kind> task, bool positive_normal_form) :
-    m_task(std::move(task)),
-    m_positive_normal_form(positive_normal_form)
+    LandmarkCountHeuristic(RPGProgram<Kind>::create(std::move(task), CostMode::UNIT, true, positive_normal_form))
 {
 }
 
 template<TaskKind Kind>
-std::shared_ptr<LandmarkCountHeuristic<Kind>> LandmarkCountHeuristic<Kind>::create(TaskPtr<Kind> task, bool positive_normal_form)
+LandmarkCountHeuristic<Kind>::LandmarkCountHeuristic(RPGProgramPtr<Kind> program) : m_program(std::move(program))
+{
+}
+
+template<TaskKind Kind>
+LandmarkCountHeuristicPtr<Kind> LandmarkCountHeuristic<Kind>::create(TaskPtr<Kind> task, bool positive_normal_form)
 { return std::make_shared<LandmarkCountHeuristic<Kind>>(std::move(task), positive_normal_form); }
 
 template<TaskKind Kind>
+LandmarkCountHeuristicPtr<Kind> LandmarkCountHeuristic<Kind>::create(RPGProgramPtr<Kind> program)
+{ return std::make_shared<LandmarkCountHeuristic<Kind>>(std::move(program)); }
+
+template<TaskKind Kind>
 const Task<Kind>* LandmarkCountHeuristic<Kind>::task() const noexcept
-{ return m_task.get(); }
+{ return m_program->task().get(); }
 
 template<TaskKind Kind>
 void LandmarkCountHeuristic<Kind>::set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
@@ -62,11 +72,11 @@ ygg::float_t LandmarkCountHeuristic<Kind>::evaluate(const StateBuilderView<Kind>
 {
     m_reached.clear();
     m_goal_landmarks.clear();
-    auto graph = compute_fact_landmarks<Kind>(m_task, state, m_positive_normal_form, m_goal);
+    auto graph = compute_fact_landmarks<Kind>(m_program, state, m_goal);
     if (!graph)
         return std::numeric_limits<ygg::float_t>::infinity();
     m_graph = std::move(*graph);
-    const auto goal = m_goal.value_or(m_task->task().goal());
+    const auto goal = m_goal.value_or(m_program->task()->task().goal());
     for (const auto landmark : m_graph.vertices())
         if (std::visit([&](const auto& literal) { return requires_literal(goal, literal); }, m_graph.vertex_value(landmark)))
             m_goal_landmarks.insert(landmark);

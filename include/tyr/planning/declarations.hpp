@@ -441,6 +441,8 @@ using LandmarkCountHeuristicPtr = std::shared_ptr<LandmarkCountHeuristic<Kind>>;
 template<TaskKind Kind>
 class RPGProgram;
 template<TaskKind Kind>
+using RPGProgramPtr = std::shared_ptr<RPGProgram<Kind>>;
+template<TaskKind Kind>
 class AddRPGHeuristic;
 template<TaskKind Kind>
 using AddRPGHeuristicPtr = std::shared_ptr<AddRPGHeuristic<Kind>>;

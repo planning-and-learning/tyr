@@ -6,6 +6,7 @@
 
 #include "../added_facts.hpp"
 #include "common.hpp"
+#include "tyr/datalog/translator/positive_normal_form.hpp"
 #include "tyr/formalism/atom_view.hpp"
 #include "tyr/formalism/conjunctive_condition_view.hpp"
 #include "tyr/formalism/datalog/program_view.hpp"
@@ -65,27 +66,26 @@ inline void append_fact(formalism::LiteralView<LiftedTag, formalism::FluentTag> 
                         GroundingContext& context)
 { urd::append(urd::builder_of(body.fluent_literals, context.builder()).elements, urd::record(literal)); }
 
-/// The actions the rules of a snap-action come from, and those its delete rules do.
+/// The rules of the actions, and the actions they come from: those of a durative action's start and of its end.
 template<TaskKind Kind>
-struct SnapActionMappings
+struct ActionRules
 {
-    RuleToActionMapping<Kind> rules;
-    RuleToActionMapping<Kind> delete_rules;
+    urd::Sequence<formalism::RuleView<Kind>> rules;
+    RuleToActionMapping<Kind> start;
+    RuleToActionMapping<Kind> end;
 };
 
-/// What the translation writes: the program, and the maps from its rules to the actions they come from. For
-/// positive normal form (ground tasks only), also the delete rules: their heads are the atoms they make false.
+/// What the translation of the actions reads and writes: the rules for the atoms they add or, given the `complements` of a
+/// positive normal form (ground tasks only), the delete rules: their heads are the atoms with a complement they make false.
 template<TaskKind Kind>
 struct Translation
 {
-    urd::builder<formalism::Program<Kind>, formalism::Repository>* program;
     GroundingContext* context;
     const RunPredicatesMapping* run_predicates;
-    SnapActionMappings<Kind>* start;
-    SnapActionMappings<Kind>* end;
-    urd::Sequence<formalism::RuleView<Kind>>* delete_rules;
+    ActionRules<Kind>* actions;
     CostMode cost_mode;
     bool positive_normal_form;
+    const datalog::Complements<formalism::FluentTag>* complements = nullptr;
 };
 
 /// Appends to a rule body the literals of `condition` a delete-free condition keeps: its static ones (a ground
@@ -243,44 +243,47 @@ inline void list_fact_atoms(formalism::TaskView<LiftedTag> /*task*/, urd::builde
  * The translation
  */
 
-/// Adds `rule` to the program (its insert drops a repeated one: its rules are sorted and unique) and maps it to `action` in
+/// Adds `rule` (the program's insert drops a repeated one: its rules are sorted and unique) and maps it to `action` in
 /// `mapping` (none: an unmapped rule).
 template<TaskKind Kind>
 void add_rule(Translation<Kind>& translation, formalism::ActionVariantView<Kind> action, formalism::RuleView<Kind> rule, RuleToActionMapping<Kind>* mapping)
 {
-    urd::append(translation.program->rules, rule);
+    translation.actions->rules.push_back(rule);
     if (mapping != nullptr)
         (*mapping)[rule.index()].push_back(action);
 }
 
-/// The atoms a ground effect makes false: those it deletes, and the others of each variable it gives a value.
-inline urd::Sequence<formalism::AtomView<GroundTag, formalism::FluentTag>> falsified_atoms(const auto& add_facts, const auto& del_facts)
+/// The atoms with a complement that a ground effect makes false: those it deletes, and the others of each variable it gives a
+/// value.
+inline urd::Sequence<formalism::AtomView<GroundTag, formalism::FluentTag>>
+falsified_atoms(const auto& add_facts, const auto& del_facts, const datalog::Complements<formalism::FluentTag>& complements)
 {
     auto result = urd::Sequence<formalism::AtomView<GroundTag, formalism::FluentTag>> {};
     for (const auto fact : del_facts)
-        if (const auto atom = fact.atom())
+        if (const auto atom = fact.atom(); atom && complements.contains(atom->index()))
             result.push_back(*atom);
     for (const auto fact : add_facts)
         for (const auto atom : fact.variable().atoms())
-            if (atom.index() != fact.atom_index())
+            if (atom.index() != fact.atom_index() && complements.contains(atom.index()))
                 result.push_back(atom);
     return result;
 }
 
-/// Adds the rule of `effect` of `action`: its added atoms where the effect's condition and what `append_parts` appends hold
-/// (delete-free), at `cost`, mapped to `action` in `mappings` (none: unmapped); none for an effect that adds none. In
-/// positive normal form also its delete rule: the same for the atoms it makes false.
+/// Adds the rule of `effect` of `action`: its atoms where the effect's condition and what `append_parts` appends hold
+/// (delete-free), at `cost`, mapped to `action` in `mapping` (none: unmapped); none for an effect without such atoms.
 template<TaskKind Kind, typename AppendParts>
 void add_effect_rule(Translation<Kind>& translation,
                      formalism::ActionVariantView<Kind> action,
                      formalism::ConditionalEffectView<Kind> effect,
                      AppendParts append_parts,
                      formalism::RuleCostView<Kind> cost,
-                     SnapActionMappings<Kind>* mappings)
+                     RuleToActionMapping<Kind>* mapping)
 {
-    const auto create_rule_of = [&](auto atoms)
+    const auto add = [&](auto atoms)
     {
-        return create_rule(
+        if (std::ranges::empty(atoms))
+            return;
+        const auto rule = create_rule(
             action,
             effect.variables(),
             [&](auto& body)
@@ -291,41 +294,38 @@ void add_effect_rule(Translation<Kind>& translation,
             [&](auto& heads) { urd::extend(heads, atoms); },
             cost,
             *translation.context);
+        add_rule(translation, action, rule, mapping);
     };
-    if (!std::ranges::empty(effect.effect().atoms(true)))
-        add_rule(translation, action, create_rule_of(effect.effect().atoms(true)), mappings != nullptr ? &mappings->rules : nullptr);
     if constexpr (std::same_as<Kind, GroundTag>)
-        if (translation.positive_normal_form)
-            if (const auto falsified = falsified_atoms(effect.effect().add_facts(), effect.effect().del_facts()); !falsified.empty())
-            {
-                const auto rule = create_rule_of(falsified);
-                translation.delete_rules->push_back(rule);
-                if (mappings != nullptr)
-                    mappings->delete_rules[rule.index()].push_back(action);
-            }
+        if (translation.complements != nullptr)
+        {
+            add(falsified_atoms(effect.effect().add_facts(), effect.effect().del_facts(), *translation.complements));
+            return;
+        }
+    add(effect.effect().atoms(true));
 }
 
 /// Adds the rules of the effects of `root` (each once: outcomes may share an effect), where what `append_parts` appends
-/// holds, each at `cost_of(effect)`, mapped to `action` in `mappings`.
+/// holds, each at `cost_of(effect)`, mapped to `action` in `mapping`.
 template<TaskKind Kind, typename Root, typename AppendParts, typename CostOf>
 void add_effect_rules(Translation<Kind>& translation,
                       formalism::ActionVariantView<Kind> action,
                       Root root,
                       AppendParts append_parts,
                       CostOf cost_of,
-                      SnapActionMappings<Kind>& mappings)
+                      RuleToActionMapping<Kind>& mapping)
 {
     auto seen = urd::Set<formalism::ConditionalEffectView<Kind>> {};
     formalism::for_each_effect(root,
                                [&](formalism::ConditionalEffectView<Kind> effect, formalism::OutcomePath /*path*/)
                                {
                                    if (seen.insert(effect).second)
-                                       add_effect_rule(translation, action, effect, append_parts, cost_of(effect), &mappings);
+                                       add_effect_rule(translation, action, effect, append_parts, cost_of(effect), &mapping);
                                });
 }
 
 /// Adds the rule deriving `literal`'s atom where what `append_parts` appends holds, at cost 1, mapped to `action` in
-/// `mapping`.
+/// `mapping`; no delete rule: the literal's predicate is the program's own.
 template<TaskKind Kind, typename AppendParts>
 void add_fact_rule(Translation<Kind>& translation,
                    formalism::ActionVariantView<Kind> action,
@@ -333,6 +333,8 @@ void add_fact_rule(Translation<Kind>& translation,
                    AppendParts append_parts,
                    RuleToActionMapping<Kind>& mapping)
 {
+    if (translation.complements != nullptr)
+        return;
     add_rule(translation,
              action,
              create_rule(
@@ -372,7 +374,7 @@ void translate_snap_actions(Translation<Kind>& translation, formalism::ActionVar
                 add_effect_cost(effect, *cost);
             return context.destination().insert(*cost, context.builder()).first;
         },
-        *translation.start);
+        translation.actions->start);
 }
 
 /// The rules of the durative action `action` (`durative`). Its start derives its running fact (`run_predicates`') and
@@ -411,10 +413,10 @@ void translate_snap_actions(Translation<Kind>& translation, formalism::ActionVar
         append_delete_free(durative.end().condition(), true, body, translation);
     };
 
-    add_fact_rule(translation, action, running, at_start, translation.start->rules);
-    add_effect_rules(translation, action, durative.start(), at_start, unit, *translation.start);
-    add_fact_rule(translation, action, binding_literal(action, run.ended, context), while_running, translation.end->rules);
-    add_effect_rules(translation, action, durative.end(), while_running, unit, *translation.end);
+    add_fact_rule(translation, action, running, at_start, translation.actions->start);
+    add_effect_rules(translation, action, durative.start(), at_start, unit, translation.actions->start);
+    add_fact_rule(translation, action, binding_literal(action, run.ended, context), while_running, translation.actions->end);
+    add_effect_rules(translation, action, durative.end(), while_running, unit, translation.actions->end);
     for (const auto timed : durative.timed_effects())
         add_effect_rule(
             translation,
@@ -427,28 +429,7 @@ void translate_snap_actions(Translation<Kind>& translation, formalism::ActionVar
                 append_delete_free(timed.over_all_condition(), true, body, translation);
             },
             constant_cost<Kind>(0, context),
-            static_cast<SnapActionMappings<Kind>*>(nullptr));
-}
-
-/// Adds the rules of a ground task's axioms (create_axiom_rule). Their static literals and numeric constraints stay: where
-/// these may fail, so may the axiom.
-inline void add_axiom_rules(Translation<GroundTag>& translation, formalism::TaskView<GroundTag> task)
-{
-    for (const auto axiom : task.ground_axioms())
-        urd::append(translation.program->rules, create_axiom_rule(axiom, *translation.context));
-}
-
-/// Adds the delete rules of a ground task's timed initial literals: they come true whatever the plan does.
-inline void add_timed_delete_rules(Translation<GroundTag>& translation, formalism::TaskView<GroundTag> task)
-{
-    auto& context = *translation.context;
-    for (const auto timed_literal : task.timed_literals())
-    {
-        auto rule = formalism::checkout<formalism::Rule<GroundTag>>(context.builder());
-        urd::extend(rule->fluent_heads, falsified_atoms(timed_literal.add_facts(), timed_literal.del_facts()));
-        rule->cost = constant_cost<GroundTag>(0, context);
-        translation.delete_rules->push_back(context.destination().insert(*rule, context.builder()).first);
-    }
+            static_cast<RuleToActionMapping<Kind>*>(nullptr));
 }
 
 /// A task's delete-free program, and what its rules and run predicates stand for.
@@ -456,25 +437,27 @@ template<TaskKind Kind>
 struct DeleteFreeProgram
 {
     formalism::ProgramView<Kind> program;
-    SnapActionMappings<Kind> start;
-    SnapActionMappings<Kind> end;
+    ActionRules<Kind> actions;
     RunPredicatesMapping run_predicates;
-    urd::Sequence<formalism::RuleView<Kind>> delete_rules;
 };
+
+template<TaskKind Kind>
+void translate_actions(Translation<Kind>& translation, formalism::TaskView<Kind> task)
+{
+    for (const auto action : actions_of(task))
+        std::visit([&](auto concrete) { translate_snap_actions(translation, action, concrete); }, action.variant());
+}
 
 /// The delete-free program of `task`: its symbols, its goal's positive facts, the run predicates of its durative actions
 /// (`run_predicates`), and the rules of each action's snap-actions, at their cost in `cost_mode` (RunPredicates): one
 /// per conditional effect, those of every outcome of its choices too (all outcomes relaxed), each once, mapped to the
 /// action (`start`: a durative action's start) or to a durative action's end (`end`). For `positive_normal_form`
-/// (ground tasks only) the conditions keep their negated and derived literals, the axioms are rules too, and the delete
-/// rules are listed.
+/// (ground tasks only) the conditions keep their negated and derived literals, and the axioms are rules too.
 template<TaskKind Kind>
 DeleteFreeProgram<Kind>
 create_rpg_program(formalism::TaskView<Kind> task, CostMode cost_mode, formalism::Repository& destination, bool positive_normal_form = false)
 {
-    auto start = SnapActionMappings<Kind> {};
-    auto end = SnapActionMappings<Kind> {};
-    auto delete_rules = urd::Sequence<formalism::RuleView<Kind>> {};
+    auto actions = ActionRules<Kind> {};
     auto run_predicates = RunPredicatesMapping {};
     auto builder = formalism::Builder();
     auto context = GroundingContext(builder, destination);
@@ -483,7 +466,7 @@ create_rpg_program(formalism::TaskView<Kind> task, CostMode cost_mode, formalism
     translate_task_symbols(task, *program);
     list_fact_atoms(task, *program);
 
-    auto translation = Translation<Kind> { &*program, &context, &run_predicates, &start, &end, &delete_rules, cost_mode, positive_normal_form };
+    auto translation = Translation<Kind> { &context, &run_predicates, &actions, cost_mode, positive_normal_form };
 
     auto goal = formalism::checkout<formalism::RuleBody<GroundTag>>(builder);
     append_delete_free(task.goal(), true, *goal, translation);  // ground for a lifted task too
@@ -501,17 +484,42 @@ create_rpg_program(formalism::TaskView<Kind> task, CostMode cost_mode, formalism
             run_predicates[action.index()] = run;
         }
 
-    for (const auto action : actions_of(task))
-        std::visit([&](auto concrete) { translate_snap_actions(translation, action, concrete); }, action.variant());
+    translate_actions(translation, task);
+    urd::extend(program->rules, actions.rules);
 
+    // The axioms keep their static literals and numeric constraints: where these may fail, so may the axiom.
     if constexpr (std::same_as<Kind, GroundTag>)
         if (positive_normal_form)
-        {
-            add_axiom_rules(translation, task);
-            add_timed_delete_rules(translation, task);
-        }
+            for (const auto axiom : task.ground_axioms())
+                urd::append(program->rules, create_axiom_rule(axiom, context));
 
-    return { destination.insert(*program, builder).first, std::move(start), std::move(end), std::move(run_predicates), std::move(delete_rules) };
+    return { destination.insert(*program, builder).first, std::move(actions), std::move(run_predicates) };
+}
+
+/// The delete rules of `task`, whose program in positive normal form has the run predicates and these complements: those of its
+/// actions, and of its timed initial literals, which come true whatever the plan does.
+inline ActionRules<GroundTag> create_delete_rules(formalism::TaskView<GroundTag> task,
+                                                  CostMode cost_mode,
+                                                  const RunPredicatesMapping& run_predicates,
+                                                  const datalog::Complements<formalism::FluentTag>& complements,
+                                                  formalism::Repository& destination)
+{
+    auto result = ActionRules<GroundTag> {};
+    auto builder = formalism::Builder();
+    auto context = GroundingContext(builder, destination);
+    auto translation = Translation<GroundTag> { &context, &run_predicates, &result, cost_mode, true, &complements };
+    translate_actions(translation, task);
+    for (const auto timed_literal : task.timed_literals())
+    {
+        const auto atoms = falsified_atoms(timed_literal.add_facts(), timed_literal.del_facts(), complements);
+        if (atoms.empty())
+            continue;
+        auto rule = formalism::checkout<formalism::Rule<GroundTag>>(builder);
+        urd::extend(rule->fluent_heads, atoms);
+        rule->cost = constant_cost<GroundTag>(0, context);
+        result.rules.push_back(destination.insert(*rule, builder).first);
+    }
+    return result;
 }
 
 }  // namespace tyr::planning::rpg_rules

@@ -30,8 +30,8 @@ using FactLandmarkGraph = urd::Store<urd::graph<ygg::uint_t, std::monostate, Fac
 /// The fact landmarks of the plans from `state` to `goal` (none: the task's); none (nullopt) if the goal is unreachable even in the delete
 /// relaxation.
 ///
-/// They are all the fact landmarks of the relaxation that the heuristics use, and hence landmarks of the task, whose plans solve
-/// the relaxation. It takes numeric conditions to hold. With positive_normal_form (ground tasks only) it keeps negated and derived
+/// They are all the fact landmarks of the relaxation `program`, which heuristics may share, and hence landmarks of the task, whose
+/// plans solve the relaxation. It takes numeric conditions to hold. In positive normal form (ground tasks only) it keeps negated and derived
 /// conditions; without, it takes these to hold too, and all landmarks are atoms of fluent predicates. The literals of `state` that
 /// every plan needs are among them. A ground task can have more than its lifted one: its invariants remove actions that are never
 /// applicable.
@@ -48,9 +48,8 @@ using FactLandmarkGraph = urd::Store<urd::graph<ygg::uint_t, std::monostate, Fac
 /// enumerates only the instances of the split rules (datalog/translator/split_rules.hpp): projecting variables does not change the
 /// solution, since the union with the landmarks of the other preconditions distributes over the intersection.
 template<TaskKind Kind>
-[[nodiscard]] std::optional<FactLandmarkGraph> compute_fact_landmarks(TaskPtr<Kind> task,
+[[nodiscard]] std::optional<FactLandmarkGraph> compute_fact_landmarks(const RPGProgramPtr<Kind>& program,
                                                                       const StateBuilderView<Kind>& state,
-                                                                      bool positive_normal_form = default_positive_normal_form<Kind>,
                                                                       std::optional<formalism::ConjunctiveConditionView<GroundTag>> goal = std::nullopt);
 }
 

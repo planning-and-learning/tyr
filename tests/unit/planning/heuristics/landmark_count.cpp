@@ -7,6 +7,7 @@
 #include "planning/environments/deterministic/successors/successor_compositions.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/astar_eager.hpp"
 #include "tyr/planning/environments/deterministic/algorithms/gbfs_lazy.hpp"
+#include "tyr/planning/programs/rpg.hpp"
 
 #include <algorithm>
 #include <filesystem>
@@ -62,9 +63,10 @@ template<TaskKind Kind>
 void expect_count_along_random_paths(const std::filesystem::path& domain_file, const std::filesystem::path& task_file, bool positive_normal_form)
 {
     auto context = create_heuristic_context<Kind>(domain_file, task_file);
+    const auto program = tyr::planning::RPGProgram<Kind>::create(context.task, tyr::CostMode::UNIT, true, positive_normal_form);
     auto heuristic = tyr::planning::LandmarkCountHeuristic<Kind>::create(context.task, positive_normal_form);
     const auto initial_node = owned_initial_node(*context.state_repository, *context.axiom_evaluator);
-    const auto graph = tyr::planning::compute_fact_landmarks<Kind>(context.task, built_state(initial_node), positive_normal_form);
+    const auto graph = tyr::planning::compute_fact_landmarks<Kind>(program, built_state(initial_node));
     if (!graph)
     {
         EXPECT_EQ(heuristic->evaluate(built_state(initial_node)), std::numeric_limits<ygg::float_t>::infinity());

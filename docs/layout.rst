@@ -229,8 +229,8 @@ What is no environment's own
    * - ``axioms/``
      - ``AxiomEvaluator<Kind>``: extends a state by its derived atoms.
    * - ``programs/``
-     - The Datalog programs planning builds from a task: for the axioms, for the relaxed planning graph, and (lifted)
-       for grounding actions.
+     - The Datalog programs planning builds from a task: for the axioms, for the relaxed planning graph
+       (``RPGProgram<Kind>``, which heuristics may share), and (lifted) for grounding actions.
    * - ``heuristics/``
      - ``Heuristic<Kind, V>`` and the estimates that read only a state: blind, goal count, the relaxed planning graph
        ones, LM-cut; and the landmark count, which also reads the path to it.

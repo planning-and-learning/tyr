@@ -38,12 +38,12 @@ struct RPGPolicy<LiftedTag>
 
     /// The repository an evaluation interns its ground rows in: the workspace's.
     template<typename Workspace>
-    static formalism::Repository& evaluation_repository(RPGDefinition<LiftedTag>& /*definition*/, Workspace& workspace)
+    static formalism::Repository& evaluation_repository(RPGProgram<LiftedTag>& /*program*/, Workspace& workspace)
     { return *workspace.workspace_repository; }
 
     template<typename Workspace>
     static std::optional<formalism::RuleBodyView<GroundTag>>
-    set_goal(RPGDefinition<LiftedTag>&, Workspace&, formalism::ConjunctiveConditionView<GroundTag>) noexcept
+    set_goal(RPGProgram<LiftedTag>&, Workspace&, formalism::ConjunctiveConditionView<GroundTag>) noexcept
     {
         // The evaluation repository, which reset_evaluation() clears, holds set_goal's goal: begin_state_evaluation()
         // materializes it after the reset.
@@ -51,25 +51,24 @@ struct RPGPolicy<LiftedTag>
     }
 
     template<typename Workspace>
-    static std::optional<formalism::RuleBodyView<GroundTag>> begin_state_evaluation(RPGDefinition<LiftedTag>& definition,
-                                                                                    Workspace& workspace,
-                                                                                    std::optional<formalism::ConjunctiveConditionView<GroundTag>> source_goal)
+    static std::optional<formalism::RuleBodyView<GroundTag>>
+    begin_state_evaluation(RPGProgram<LiftedTag>& program, Workspace& workspace, std::optional<formalism::ConjunctiveConditionView<GroundTag>> source_goal)
     {
         workspace.reset_evaluation();
         // The program's goal lives in the program repository, below the cleared one, and stays.
         // ponytail: set_goal's goal is materialized again per state; into a repository below the evaluation's if it matters.
         if (!source_goal)
             return std::nullopt;
-        return materialize_goal(definition, workspace, *source_goal);
+        return materialize_goal(program, workspace, *source_goal);
     }
 
-    static bool is_action_witness(const RPGDefinition<LiftedTag>& definition, const datalog::WitnessAnnotation<LiftedTag>& witness)
-    { return definition.rpg_program.rule_to_action_mapping().contains(witness.rule_key().template get<formalism::Rule<LiftedTag>>()); }
+    static bool is_action_witness(const RPGProgram<LiftedTag>& program, const datalog::WitnessAnnotation<LiftedTag>& witness)
+    { return program.rule_to_action_mapping().contains(witness.rule_key().template get<formalism::Rule<LiftedTag>>()); }
 
     /// Grounds every action `mapping` (one of the program's) maps the witness's rule to, with the binding the witness
     /// recovers.
     template<typename Workspace, typename Callback>
-    static void for_each_action_binding(const RPGDefinition<LiftedTag>& definition,
+    static void for_each_action_binding(const RPGProgram<LiftedTag>& program,
                                         const RuleToActionBindingMapping<LiftedTag>& mapping,
                                         Workspace& workspace,
                                         const datalog::WitnessAnnotation<LiftedTag>& witness,
@@ -79,9 +78,9 @@ struct RPGPolicy<LiftedTag>
         if (it == mapping.end())
             return;
 
-        auto grounder_context = formalism::GroundingContext { workspace.planning_builder, *definition.task->repository(), workspace.binding };
+        auto grounder_context = formalism::GroundingContext { workspace.planning_builder, *program.task()->repository(), workspace.binding };
         workspace.binding.clear();
-        const auto& source_bindings = definition.rpg_program.rule_splitting().source_bindings;
+        const auto& source_bindings = program.rule_splitting().source_bindings;
         if (const auto source_binding = source_bindings.find(witness.rule_key().template get<formalism::Rule<LiftedTag>>());
             source_binding != source_bindings.end())
         {

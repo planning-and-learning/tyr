@@ -10,6 +10,7 @@
 #include "tyr/datalog/policies/cost.hpp"
 #include "tyr/datalog/policies/termination.hpp"
 #include "tyr/planning/handles.hpp"
+#include "tyr/planning/programs/rpg.hpp"
 
 #include <algorithm>
 #include <array>
@@ -155,7 +156,7 @@ struct LMCutImplementation : detail::AchieverEvaluator<LMCutImplementation<Kind>
         }
     };
 
-    LMCutImplementation(std::shared_ptr<detail::RPGDefinition<Kind>> definition);
+    LMCutImplementation(RPGProgramPtr<Kind> program);
     LMCutImplementation(const LMCutImplementation& source);
     LMCutImplementation(LMCutImplementation&&) = delete;
     LMCutImplementation& operator=(const LMCutImplementation&) = delete;
@@ -205,9 +206,7 @@ private:
 };
 
 template<TaskKind Kind>
-LMCutImplementation<Kind>::LMCutImplementation(std::shared_ptr<detail::RPGDefinition<Kind>> definition) :
-    Base(std::move(definition)),
-    m_cut_cost(std::numeric_limits<datalog::Cost>::max())
+LMCutImplementation<Kind>::LMCutImplementation(RPGProgramPtr<Kind> program) : Base(std::move(program)), m_cut_cost(std::numeric_limits<datalog::Cost>::max())
 {
 }
 
@@ -468,10 +467,7 @@ struct LMCutHeuristic<Kind>::Impl
 {
     using Implementation = lmcut_details::LMCutImplementation<Kind>;
 
-    Impl(TaskPtr<Kind> task, CostMode cost_mode, bool positive_normal_form) :
-        m_implementation(make_implementation(std::move(task), cost_mode, positive_normal_form))
-    {
-    }
+    explicit Impl(RPGProgramPtr<Kind> program) : m_implementation(std::move(program)) {}
 
     Impl(const Impl& source) : m_implementation(source.m_implementation) {}
 
@@ -489,16 +485,22 @@ struct LMCutHeuristic<Kind>::Impl
     fmt::format_context::iterator format_statistics(fmt::format_context& ctx) const { return m_implementation.format_statistics(ctx); }
 
 private:
-    static Implementation make_implementation(TaskPtr<Kind> task, CostMode cost_mode, bool positive_normal_form)
-    { return Implementation(std::make_shared<detail::RPGDefinition<Kind>>(std::move(task), cost_mode, false, positive_normal_form)); }
-
     Implementation m_implementation;
 };
 
 template<TaskKind Kind>
 LMCutHeuristic<Kind>::LMCutHeuristic(TaskPtr<Kind> task, CostMode cost_mode, bool positive_normal_form) :
-    m_impl(std::make_unique<Impl>(handled<LMCutHeuristic>(std::move(task)), cost_mode, positive_normal_form))
+    LMCutHeuristic(RPGProgram<Kind>::create(handled<LMCutHeuristic>(std::move(task)), cost_mode, false, positive_normal_form))
 {
+}
+
+template<TaskKind Kind>
+LMCutHeuristic<Kind>::LMCutHeuristic(RPGProgramPtr<Kind> program)
+{
+    require_handled<LMCutHeuristic, Kind>(program->task()->task());
+    if (!program->rule_splitting().source_bindings.empty())
+        throw std::invalid_argument("LMCutHeuristic: the program has split rules, whose projections are no actions to cut.");
+    m_impl = std::make_unique<Impl>(std::move(program));
 }
 
 template<TaskKind Kind>
@@ -518,6 +520,10 @@ LMCutHeuristic<Kind>& LMCutHeuristic<Kind>::operator=(LMCutHeuristic&&) noexcept
 template<TaskKind Kind>
 LMCutHeuristicPtr<Kind> LMCutHeuristic<Kind>::create(TaskPtr<Kind> task, CostMode cost_mode, bool positive_normal_form)
 { return std::make_shared<LMCutHeuristic<Kind>>(std::move(task), cost_mode, positive_normal_form); }
+
+template<TaskKind Kind>
+LMCutHeuristicPtr<Kind> LMCutHeuristic<Kind>::create(RPGProgramPtr<Kind> program)
+{ return std::make_shared<LMCutHeuristic<Kind>>(std::move(program)); }
 
 template<TaskKind Kind>
 const Task<Kind>* LMCutHeuristic<Kind>::task() const noexcept

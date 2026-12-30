@@ -113,7 +113,8 @@ void bind_landmark_count_heuristic(nb::module_& m, const std::string& name)
     using T = LandmarkCountHeuristic<Kind>;
 
     nb::class_<T, Heuristic<Kind>>(m, name.c_str(), "The landmarks that a path has still to reach: for sequential searches.")
-        .def(nb::init<TaskPtr<Kind>, bool>(), "task"_a, "positive_normal_form"_a = default_positive_normal_form<Kind>);
+        .def(nb::init<TaskPtr<Kind>, bool>(), "task"_a, "positive_normal_form"_a = default_positive_normal_form<Kind>)
+        .def(nb::init<RPGProgramPtr<Kind>>(), "program"_a);
 }
 
 /// The RPG heuristics and LM-cut, which has no rules to split.
@@ -134,6 +135,7 @@ void bind_task_heuristic(nb::module_& m, const std::string& name)
                 "task"_a,
                 "cost_mode"_a = CostMode::UNIT,
                 "positive_normal_form"_a = default_positive_normal_form<Kind>);
+    cls.def(nb::init<RPGProgramPtr<Kind>>(), "program"_a, "Evaluates a relaxed program, which heuristics may share.");
 }
 
 }  // namespace tyr::planning

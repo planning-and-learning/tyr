@@ -13,6 +13,7 @@
 #include "tyr/datalog/translator/split_rules.hpp"
 #include "tyr/formalism/planning/planning_task.hpp"
 #include "tyr/formalism/repository.hpp"
+#include "tyr/planning/tasks/lifted/task.hpp"
 
 #include <stdexcept>
 #include <urd/repr/sequences/sequence.hpp>
@@ -67,27 +68,29 @@ create_parts(const formalism::PlanningTask<LiftedTag>& planning_task, CostMode c
     auto source = rpg_rules::create_rpg_program(planning_task.view(), cost_mode, *repository);
     auto program = LayeredProgram { source.program, std::move(repository) };
     if (!split_rules)
-        return { .rule_to_action = std::move(source.start.rules),
-                 .rule_to_end = std::move(source.end.rules),
+        return { .rule_to_action = std::move(source.actions.start),
+                 .rule_to_end = std::move(source.actions.end),
                  .run_predicates = std::move(source.run_predicates),
                  .rule_splitting = {},
-                 .negation = std::nullopt,
+                 .complements = {},
                  .datalog_program = datalog::Program<LiftedTag>(program.program, std::move(program.repository)) };
 
     auto [result, splitting] = split_program(program);
-    return { .rule_to_action = follow_rules(source.start.rules, splitting),
-             .rule_to_end = follow_rules(source.end.rules, splitting),
+    return { .rule_to_action = follow_rules(source.actions.start, splitting),
+             .rule_to_end = follow_rules(source.actions.end, splitting),
              .run_predicates = std::move(source.run_predicates),
              .rule_splitting = std::move(splitting),
-             .negation = std::nullopt,
+             .complements = {},
              .datalog_program = datalog::Program<LiftedTag>(result.program, std::move(result.repository)) };
 }
 
 }
 
 template<>
-RPGProgram<LiftedTag>::RPGProgram(const formalism::PlanningTask<LiftedTag>& task, CostMode cost_mode, bool split_rules, bool positive_normal_form) :
-    m_parts(create_parts(task, cost_mode, split_rules, positive_normal_form))
+RPGProgram<LiftedTag>::RPGProgram(TaskPtr<LiftedTag> task, CostMode cost_mode, bool split_rules, bool positive_normal_form) :
+    m_task(std::move(task)),
+    m_is_positive_normal_form(positive_normal_form),
+    m_parts(create_parts(m_task->formalism_task(), cost_mode, split_rules, positive_normal_form))
 {
 }
 

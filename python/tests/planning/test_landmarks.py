@@ -18,11 +18,11 @@ def _names(graph: planning.FactLandmarkGraph | None) -> dict[str, set[str]]:
 def test_fact_landmarks_of_the_ground_and_the_lifted_task_agree() -> None:
     lifted = lifted_task()
     lifted_state = planning.lifted.StateRepository(lifted).initial_state(planning.lifted.AxiomEvaluator(lifted))
-    lifted_landmarks = _names(planning.lifted.compute_fact_landmarks(lifted, lifted_state))
+    lifted_landmarks = _names(planning.lifted.compute_fact_landmarks(planning.lifted.RPGProgram(lifted), lifted_state))
 
     ground = ground_task()
     ground_state = planning.ground.StateRepository(ground).initial_state(planning.ground.AxiomEvaluator(ground))
-    ground_landmarks = _names(planning.ground.compute_fact_landmarks(ground, ground_state))
+    ground_landmarks = _names(planning.ground.compute_fact_landmarks(planning.ground.RPGProgram(ground), ground_state))
 
     assert lifted_landmarks == ground_landmarks
     goals = {str(fact.atom()) for fact in lifted.task().goal().positive_facts().elements()}

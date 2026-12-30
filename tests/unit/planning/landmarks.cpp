@@ -5,6 +5,7 @@
 
 #include "heuristics/heuristic.hpp"
 #include "planning/environments/deterministic/successors/successor_compositions.hpp"
+#include "tyr/planning/programs/rpg.hpp"
 
 #include <algorithm>
 #include <filesystem>
@@ -27,7 +28,8 @@ template<TaskKind Kind>
 std::optional<Landmarks> compute_landmarks(const HeuristicContext<Kind>& context, bool positive_normal_form)
 {
     const auto node = owned_initial_node(*context.state_repository, *context.axiom_evaluator);
-    const auto graph = tyr::planning::compute_fact_landmarks<Kind>(context.task, built_state(node), positive_normal_form);
+    const auto program = tyr::planning::RPGProgram<Kind>::create(context.task, tyr::CostMode::UNIT, true, positive_normal_form);
+    const auto graph = tyr::planning::compute_fact_landmarks<Kind>(program, built_state(node));
     if (!graph)
         return std::nullopt;
     const auto name = [&](const auto vertex)

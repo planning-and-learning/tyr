@@ -79,32 +79,18 @@ namespace tyr::planning::detail
 {
 
 template<TaskKind Kind>
-struct RPGDefinition
-{
-    TaskPtr<Kind> task;
-    RPGProgram<Kind> rpg_program;
-
-    RPGDefinition(TaskPtr<Kind> task_, CostMode cost_mode, bool split_rules = false, bool positive_normal_form = false) :
-        task(std::move(task_)),
-        rpg_program(this->task->formalism_task(), cost_mode, split_rules, positive_normal_form)
-    {
-    }
-};
-
-template<TaskKind Kind>
 struct RPGPolicy;
 
 /// The positive fluent facts of `source_goal` (a goal set_goal gave; the task's is the program's), as a rule body
 /// interned where the evaluation's rows are; for a program in positive normal form its derived literals and negated facts
 /// too, the negated ones as the complements the program has.
 template<TaskKind Kind, typename Workspace>
-formalism::RuleBodyView<GroundTag>
-materialize_goal(RPGDefinition<Kind>& definition, Workspace& workspace, formalism::ConjunctiveConditionView<GroundTag> source_goal)
+formalism::RuleBodyView<GroundTag> materialize_goal(RPGProgram<Kind>& program, Workspace& workspace, formalism::ConjunctiveConditionView<GroundTag> source_goal)
 {
     using FluentLiteral = urd::data<formalism::Literal<GroundTag, formalism::FluentTag>>;
     using DerivedLiteral = urd::data<formalism::Literal<GroundTag, formalism::DerivedTag>>;
 
-    auto& destination = RPGPolicy<Kind>::evaluation_repository(definition, workspace);
+    auto& destination = RPGPolicy<Kind>::evaluation_repository(program, workspace);
     auto grounding_context = formalism::GroundingContext { workspace.datalog_builder, destination };
     auto condition = formalism::checkout<formalism::RuleBody<GroundTag>>(grounding_context.builder());
 
@@ -117,16 +103,17 @@ materialize_goal(RPGDefinition<Kind>& definition, Workspace& workspace, formalis
         // The goal's atom, the task's: the program is a layer over the task's repository.
         urd::append(condition->fluent_literals, FluentLiteral(atom->index(), true));
     }
-    if (const auto& negation = definition.rpg_program.negation())
+    if (program.is_positive_normal_form())
     {
+        const auto& complements = program.complements();
         for (const auto fact : source_goal.facts(formalism::NegativeTag {}))
             if (const auto atom = fact.atom())
-                if (const auto it = negation->fluent_complements.find(atom->index()); it != negation->fluent_complements.end())
+                if (const auto it = complements.fluent_complements.find(atom->index()); it != complements.fluent_complements.end())
                     urd::append(condition->fluent_literals, FluentLiteral(it->second, true));
         for (const auto literal : source_goal.literals(formalism::DerivedTag {}))
             if (literal.polarity())
                 urd::append(condition->derived_literals, DerivedLiteral(literal.atom().index(), true));
-            else if (const auto it = negation->derived_complements.find(literal.atom().index()); it != negation->derived_complements.end())
+            else if (const auto it = complements.derived_complements.find(literal.atom().index()); it != complements.derived_complements.end())
                 urd::append(condition->derived_literals, DerivedLiteral(it->second, true));
     }
 
@@ -141,32 +128,25 @@ template<typename Derived,
 class RPGEvaluator
 {
 public:
-    using Definition = RPGDefinition<Kind>;
     using Policy = RPGPolicy<Kind>;
     using Workspace = datalog::ProgramWorkspace<Kind, AP, TP, CP>;
 
-    RPGEvaluator(TaskPtr<Kind> task, CostMode cost_mode = CostMode::UNIT, bool split_rules = true, bool positive_normal_form = false) :
-        // h_max, h_add and FF aggregate over the minimal bindings of a rule, so splitting preserves them (LM-cut builds its own definition).
-        RPGEvaluator(std::make_shared<Definition>(std::move(task), cost_mode, split_rules, positive_normal_form))
-    {
-    }
-
-    explicit RPGEvaluator(std::shared_ptr<Definition> definition) :
-        m_definition(std::move(definition)),
+    explicit RPGEvaluator(RPGProgramPtr<Kind> program) :
+        m_program(std::move(program)),
         m_source_goal(),
-        m_workspace(m_definition->rpg_program.datalog_program(), AP {}, TP {}, make_cost_policy(*m_definition)),
-        m_goal(m_definition->rpg_program.datalog_program().program().goal())
+        m_workspace(m_program->datalog_program(), AP {}, TP {}, make_cost_policy(*m_program)),
+        m_goal(m_program->datalog_program().program().goal())
     {
     }
 
     RPGEvaluator(const RPGEvaluator& source) :
-        m_definition(source.m_definition),
+        m_program(source.m_program),
         m_source_goal(source.m_source_goal),
-        m_workspace(m_definition->rpg_program.datalog_program(), AP {}, TP {}, make_cost_policy(*m_definition)),
-        m_goal(m_definition->rpg_program.datalog_program().program().goal())
+        m_workspace(m_program->datalog_program(), AP {}, TP {}, make_cost_policy(*m_program)),
+        m_goal(m_program->datalog_program().program().goal())
     {
         if (m_source_goal)
-            install_goal(Policy::set_goal(*m_definition, m_workspace, *m_source_goal));
+            install_goal(Policy::set_goal(*m_program, m_workspace, *m_source_goal));
     }
 
     RPGEvaluator(RPGEvaluator&&) = delete;
@@ -177,7 +157,7 @@ public:
     void set_goal(formalism::ConjunctiveConditionView<GroundTag> goal)
     {
         m_source_goal = goal;
-        install_goal(Policy::set_goal(*m_definition, m_workspace, goal));
+        install_goal(Policy::set_goal(*m_program, m_workspace, goal));
     }
 
     template<typename V>
@@ -191,10 +171,10 @@ public:
 
     void absorb_statistics(const RPGEvaluator& worker) { ::tyr::planning::absorb_statistics(m_workspace, worker.m_workspace); }
 
-    const Task<Kind>& task() const noexcept { return *m_definition->task; }
+    const Task<Kind>& task() const noexcept { return *m_program->task(); }
 
 protected:
-    void begin_state_evaluation() { install_goal(Policy::begin_state_evaluation(*m_definition, m_workspace, m_source_goal)); }
+    void begin_state_evaluation() { install_goal(Policy::begin_state_evaluation(*m_program, m_workspace, m_source_goal)); }
 
     /// The goal this evaluation reaches: the program's, or the facts of the goal set_goal gave, materialized.
     [[nodiscard]] const std::optional<formalism::RuleBodyView<GroundTag>>& goal() const noexcept { return m_goal; }
@@ -202,24 +182,17 @@ protected:
     template<typename V>
     ygg::float_t evaluate_current_state(const V& state)
     {
-        const auto& repository = *m_definition->task->repository();
+        const auto& repository = *m_program->task()->repository();
         // LM-cut repeats this evaluation while retaining the current goal and cost overrides.
         m_workspace.facts.reset();
-        const auto state_context = StateContext<Kind> { *m_definition->task, state };
+        const auto state_context = StateContext<Kind> { *m_program->task(), state };
         insert_unextended_state(state_context, repository, AllStateInputs {}, m_workspace);
-        if (const auto& negation = m_definition->rpg_program.negation())
-        {
-            auto& facts = m_workspace.facts.fact_sets.get(formalism::FluentTag {});
-            for (const auto& [row, complement] : negation->fluent_rows)
-                if (!datalog::contains(facts, row))
-                    datalog::insert(facts, complement);
-        }
+        auto& facts = m_workspace.facts.fact_sets.get(formalism::FluentTag {});
+        for (const auto& [row, complement] : m_program->complements().fluent_rows)
+            if (!datalog::contains(facts, row))
+                datalog::insert(facts, complement);
         m_added_goals.clear();
-        insert_relaxed_future(state_context,
-                              m_definition->rpg_program.run_predicates(),
-                              Policy::evaluation_repository(*m_definition, m_workspace),
-                              m_workspace,
-                              m_added_goals);
+        insert_relaxed_future(state_context, m_program->run_predicates(), Policy::evaluation_repository(*m_program, m_workspace), m_workspace, m_added_goals);
         assert(m_goal);  // set_goal() or begin_state_evaluation() materialized it
         m_workspace.tp.set_goals(*m_goal, m_added_goals);
         auto ctx = datalog::ProgramExecutionContext(m_workspace);
@@ -293,18 +266,18 @@ protected:
     }
 
     /// Whether the witness instantiates an action rule.
-    [[nodiscard]] bool is_action_witness(const datalog::WitnessAnnotation<Kind>& witness) const { return Policy::is_action_witness(*m_definition, witness); }
+    [[nodiscard]] bool is_action_witness(const datalog::WitnessAnnotation<Kind>& witness) const { return Policy::is_action_witness(*m_program, witness); }
 
     /// Calls back the binding of every action whose rule the witness instantiates; identical relaxed rules share one rule.
     template<typename Callback>
     void for_each_action_binding(const datalog::WitnessAnnotation<Kind>& witness, Callback callback)
-    { Policy::for_each_action_binding(*m_definition, m_definition->rpg_program.rule_to_action_mapping(), m_workspace, witness, callback); }
+    { Policy::for_each_action_binding(*m_program, m_program->rule_to_action_mapping(), m_workspace, witness, callback); }
 
     /// Calls back each goal fact the evaluation added (its running actions' ended facts), read where it is interned.
     template<typename Callback>
     void for_each_added_goal(Callback callback)
     {
-        const auto& repository = Policy::evaluation_repository(*m_definition, m_workspace);
+        const auto& repository = Policy::evaluation_repository(*m_program, m_workspace);
         for (const auto fact : m_added_goals)
             callback(urd::resolve(fact, repository));
     }
@@ -313,18 +286,18 @@ protected:
     /// instantaneous action.
     std::optional<formalism::PredicateRowView<formalism::FluentTag>> ended_fact(formalism::ActionRowView action_binding)
     {
-        const auto& run_predicates = m_definition->rpg_program.run_predicates();
+        const auto& run_predicates = m_program->run_predicates();
         const auto run = run_predicates.find(action_binding.relation().index());
         if (run == run_predicates.end())
             return std::nullopt;
-        auto& repository = Policy::evaluation_repository(*m_definition, m_workspace);
+        auto& repository = Policy::evaluation_repository(*m_program, m_workspace);
         return formalism::insert_row(run->second.ended, action_binding.values(), repository, m_workspace.datalog_builder);
     }
 
     /// Calls back the binding of every durative action whose end's rule the witness instantiates.
     template<typename Callback>
     void for_each_end_binding(const datalog::WitnessAnnotation<Kind>& witness, Callback callback)
-    { Policy::for_each_action_binding(*m_definition, m_definition->rpg_program.rule_to_end_mapping(), m_workspace, witness, callback); }
+    { Policy::for_each_action_binding(*m_program, m_program->rule_to_end_mapping(), m_workspace, witness, callback); }
 
     /// The binding of one action whose rule the witness instantiates, if any.
     std::optional<formalism::ActionRowView> action_binding(const datalog::WitnessAnnotation<Kind>& witness)
@@ -386,7 +359,7 @@ protected:
     const Workspace& workspace() const noexcept { return m_workspace; }
 
 private:
-    std::shared_ptr<Definition> m_definition;
+    RPGProgramPtr<Kind> m_program;
     std::optional<formalism::ConjunctiveConditionView<GroundTag>> m_source_goal;  ///< set_goal's; none: the program's goal
     Workspace m_workspace;
     std::optional<formalism::RuleBodyView<GroundTag>> m_goal;
@@ -399,10 +372,10 @@ private:
             m_goal = goal;
     }
 
-    static CP make_cost_policy(const Definition& definition)
+    static CP make_cost_policy(const RPGProgram<Kind>& program)
     {
         if constexpr (std::same_as<CP, ActionCostPolicy<Kind>>)
-            return CP(definition.rpg_program.rule_to_action_mapping(), *definition.task->repository());
+            return CP(program.rule_to_action_mapping(), *program.task()->repository());
         else
             return CP {};
     }

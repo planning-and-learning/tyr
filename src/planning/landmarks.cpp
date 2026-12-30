@@ -9,6 +9,8 @@
 #include "tyr/datalog/fact_sets.hpp"
 #include "tyr/formalism/insert_row.hpp"
 #include "tyr/planning/handles.hpp"
+#include "tyr/planning/programs/rpg.hpp"
+#include "tyr/planning/tasks/task.hpp"
 
 #include <algorithm>
 #include <concepts>
@@ -48,24 +50,16 @@ struct LandmarkEvaluator : detail::AchieverEvaluator<LandmarkEvaluator<Kind>, Ki
     static constexpr std::string_view algorithm_name = "compute_fact_landmarks";
     static constexpr bool handles_temporal = false;
 
-    LandmarkEvaluator(TaskPtr<Kind> task, bool positive_normal_form) :
-        LandmarkEvaluator(std::make_shared<detail::RPGDefinition<Kind>>(std::move(task), CostMode::UNIT, std::same_as<Kind, LiftedTag>, positive_normal_form))
+    explicit LandmarkEvaluator(const RPGProgramPtr<Kind>& program) : Base(program)
     {
-    }
-
-    explicit LandmarkEvaluator(const std::shared_ptr<detail::RPGDefinition<Kind>>& definition) : Base(definition), m_task(definition->task)
-    {
-        const auto& negation = definition->rpg_program.negation();
-        if (!negation)
-            return;
-        const auto& repository = definition->rpg_program.datalog_program().program().context();
+        const auto& repository = program->datalog_program().program().context();
         const auto add = [&]<formalism::FactKind F>(const datalog::Complements<F>& complements)
         {
             for (const auto& [atom, complement] : complements)
                 m_complemented.get(F {}).emplace(urd::resolve(complement, repository).row().index(), urd::resolve(atom, repository));
         };
-        add(negation->fluent_complements);
-        add(negation->derived_complements);
+        add(program->complements().fluent_complements);
+        add(program->complements().derived_complements);
     }
 
     std::optional<FactLandmarkGraph> compute(const StateBuilderView<Kind>& state)
@@ -145,9 +139,18 @@ private:
             fact,
             [&](const auto& achiever)
             {
-                auto needed = Landmarks { std::in_place };
-                this->for_each_witness_precondition(achiever, [&](const auto precondition) { needed = unite(needed, m_landmarks[precondition.index()]); });
-                result = intersect(result, needed);
+                m_needed.clear();
+                this->for_each_witness_precondition(achiever, [&](const auto precondition) { m_needed.push_back(&m_landmarks[precondition.index()]); });
+                if (result)
+                {
+                    erase_if(*result,
+                             [&](const auto landmark)
+                             { return std::ranges::none_of(m_needed, [&](const auto* needed) { return contains(*needed, landmark); }); });
+                    return;
+                }
+                result.emplace();
+                for (const auto* needed : m_needed)
+                    result = unite(result, *needed);
             });
         result = unite(result, Landmarks { std::in_place, { FactKey(fact.index()) } });
         return std::exchange(m_landmarks[fact.index()], result) != result;
@@ -192,7 +195,7 @@ private:
     [[nodiscard]] bool is_task_predicate(formalism::PredicateView<formalism::DerivedTag> predicate) const
     {
         const auto is_it = [&](const auto other) { return other.index() == predicate.index(); };
-        const auto task = m_task->task();
+        const auto task = this->task().task();
         return std::ranges::any_of(task.domain().predicates(formalism::DerivedTag {}), is_it) || std::ranges::any_of(task.derived_predicates(), is_it);
     }
 
@@ -220,7 +223,7 @@ private:
     template<formalism::FactKind F>
     formalism::LiteralView<GroundTag, F> literal_of(Row<F> fact)
     {
-        auto& repository = *m_task->repository();
+        auto& repository = *this->task().repository();
         auto& builder = this->workspace().datalog_builder;
         const auto it = m_complemented.get(F {}).find(fact.index());
         const auto polarity = it == m_complemented.get(F {}).end();
@@ -232,9 +235,10 @@ private:
     template<typename F>
     using ComplementedAtoms = urd::Map<formalism::PredicateRowKey<F>, formalism::AtomView<GroundTag, F>>;
 
-    TaskPtr<Kind> m_task;
     datalog::MutableFamily<ComplementedAtoms> m_complemented;
-    urd::Map<FactKey, Landmarks> m_landmarks;
+    urd::Map<FactKey, Landmarks, urd::stable_refs> m_landmarks;
+    /// The landmarks of each precondition of an achiever.
+    urd::Sequence<const Landmarks*> m_needed;
 };
 
 }  // namespace landmarks_details
@@ -242,20 +246,22 @@ private:
 // NOLINTEND(misc-use-internal-linkage)
 
 template<TaskKind Kind>
-std::optional<FactLandmarkGraph> compute_fact_landmarks(TaskPtr<Kind> task,
+std::optional<FactLandmarkGraph> compute_fact_landmarks(const RPGProgramPtr<Kind>& program,
                                                         const StateBuilderView<Kind>& state,
-                                                        bool positive_normal_form,
                                                         std::optional<formalism::ConjunctiveConditionView<GroundTag>> goal)
 {
     using Evaluator = landmarks_details::LandmarkEvaluator<Kind>;
-    auto evaluator = Evaluator(handled<Evaluator>(std::move(task)), positive_normal_form);
+    require_handled<Evaluator, Kind>(program->task()->task());
+    auto evaluator = Evaluator(program);
     if (goal)
         evaluator.set_goal(*goal);
     return evaluator.compute(state);
 }
 
-template std::optional<FactLandmarkGraph>
-compute_fact_landmarks(TaskPtr<GroundTag> task, const StateBuilderView<GroundTag>& state, bool, std::optional<formalism::ConjunctiveConditionView<GroundTag>>);
-template std::optional<FactLandmarkGraph>
-compute_fact_landmarks(TaskPtr<LiftedTag> task, const StateBuilderView<LiftedTag>& state, bool, std::optional<formalism::ConjunctiveConditionView<GroundTag>>);
+template std::optional<FactLandmarkGraph> compute_fact_landmarks(const RPGProgramPtr<GroundTag>& program,
+                                                                 const StateBuilderView<GroundTag>& state,
+                                                                 std::optional<formalism::ConjunctiveConditionView<GroundTag>>);
+template std::optional<FactLandmarkGraph> compute_fact_landmarks(const RPGProgramPtr<LiftedTag>& program,
+                                                                 const StateBuilderView<LiftedTag>& state,
+                                                                 std::optional<formalism::ConjunctiveConditionView<GroundTag>>);
 }

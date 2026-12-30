@@ -32,8 +32,11 @@ class LandmarkCountHeuristic : public Heuristic<Kind>
 {
 public:
     explicit LandmarkCountHeuristic(TaskPtr<Kind> task, bool positive_normal_form = default_positive_normal_form<Kind>);
+    /// Finds the landmarks in `program`, which it may share with other heuristics.
+    explicit LandmarkCountHeuristic(RPGProgramPtr<Kind> program);
 
-    static std::shared_ptr<LandmarkCountHeuristic<Kind>> create(TaskPtr<Kind> task, bool positive_normal_form = default_positive_normal_form<Kind>);
+    static LandmarkCountHeuristicPtr<Kind> create(TaskPtr<Kind> task, bool positive_normal_form = default_positive_normal_form<Kind>);
+    static LandmarkCountHeuristicPtr<Kind> create(RPGProgramPtr<Kind> program);
 
     [[nodiscard]] const Task<Kind>* task() const noexcept override;
 
@@ -51,8 +54,7 @@ private:
 
     ygg::float_t count(const StateBuilderView<Kind>& state, Landmarks reached);
 
-    TaskPtr<Kind> m_task;
-    bool m_positive_normal_form;
+    RPGProgramPtr<Kind> m_program;
     std::optional<formalism::ConjunctiveConditionView<GroundTag>> m_goal;  ///< set_goal's; none: the task's.
     FactLandmarkGraph m_graph;
     Landmarks m_goal_landmarks;

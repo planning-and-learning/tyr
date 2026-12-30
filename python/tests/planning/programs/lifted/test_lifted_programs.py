@@ -37,7 +37,7 @@ def test_fact_sets_give_a_predicates_rows() -> None:
             str(fixture / "iw_goal_before_novelty_problem.pddl"), options
         )
     )
-    program = planning.lifted.RPGProgram(task.formalism_task()).datalog_program()
+    program = planning.lifted.RPGProgram(task).datalog_program()
     workspace = datalog.lifted.UnannotatedProgramWorkspace(program)
     facts = workspace.facts.fact_sets.fluent
 
