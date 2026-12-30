@@ -29,15 +29,15 @@ struct Values
 };
 
 template<TaskKind Kind>
-HeuristicContext<Kind> create_context(const std::string& problem)
+HeuristicContext<Kind> create_context(const std::string& problem, const std::string& domain = "positive_normal_form")
 {
-    const auto fixture = ygg::common::root_path() / "tests/support/data/planning/heuristics/positive_normal_form";
+    const auto fixture = ygg::common::root_path() / "tests/support/data/planning/heuristics" / domain;
     return create_heuristic_context<Kind>(fixture / "domain.pddl", fixture / (problem + ".pddl"));
 }
 
-Values evaluate(const std::string& problem, bool positive_normal_form)
+Values evaluate(const std::string& problem, bool positive_normal_form, const std::string& domain = "positive_normal_form")
 {
-    auto context = create_context<GroundTag>(problem);
+    auto context = create_context<GroundTag>(problem, domain);
     const auto node = owned_initial_node(*context.state_repository, *context.axiom_evaluator);
     const auto state = built_state(node);
     const auto cost_mode = CostMode::UNIT;
@@ -70,6 +70,13 @@ TEST(TyrPlanningPositiveNormalFormTest, NegatedDerivedGoalCounts)
 
 /// A condition on the recursion of its own axiom counts as failing: an underestimate, but no false dead end.
 TEST(TyrPlanningPositiveNormalFormTest, RecursiveAxiomsUnderestimate) { EXPECT_EQ(evaluate("recursive_axioms", true), (Values { 0, 0, 0, 0 })); }
+
+/// The condition of an action that only deletes is true after another such action: no false dead end.
+TEST(TyrPlanningPositiveNormalFormTest, ActionsThatOnlyDeleteCount)
+{
+    EXPECT_EQ(evaluate("negated_fluent", true, "only_deletes"), (Values { 2, 2, 2, 2 }));
+    EXPECT_EQ(evaluate("negated_derived", true, "only_deletes"), (Values { 2, 2, 2, 2 }));
+}
 
 TEST(TyrPlanningPositiveNormalFormTest, LiftedTaskThrows)
 {

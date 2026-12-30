@@ -36,8 +36,8 @@ struct PositiveNormalForm
 
 /// Writes the program into `repository`, a layer over the program's, with a complement atom in place of each negated
 /// fluent or derived atom, so that a delete relaxation keeps negated conditions. `delete_rules_of` gives, for the
-/// fluent complements (called if there are any), the rules, of `repository`, whose heads are the atoms with one that they make
-/// false: they derive the complements of these. No rule makes a derived atom false: its
+/// fluent complements, the rules, of `repository`, whose heads are the atoms with one that they make false: they derive the
+/// complements of these. It is called again where their conditions need further complements. No rule makes a derived atom false: its
 /// complement holds where each of its rules has a condition that fails. A condition on an atom of the same recursion
 /// counts as failing, and so does a numeric constraint: a complement may hold where the atom does too, but never the
 /// other way around. The rules keep no numeric constraints: they are taken to hold.

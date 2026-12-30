@@ -7,6 +7,7 @@
 #include "tyr/formalism/insert_row.hpp"
 
 #include <boost/mp11.hpp>
+#include <cstddef>
 #include <fmt/format.h>
 #include <urd/repr/graphs/csr_graph.hpp>
 #include <vefr/algorithms.hpp>
@@ -74,26 +75,28 @@ public:
                                   urd::extend(result.derived_heads, rule.derived_heads());
                               }));
 
-        // Its rules may need the complements of further atoms.
-        while (!m_open.empty())
-        {
-            const auto atom = m_open.back();
-            m_open.pop_back();
-            add_complement_rules(atom);
-        }
+        add_open_complement_rules();
 
-        // Now every fluent atom that needs a complement has one.
-        if (!m_fluent_complements.empty())
-            for (const auto rule : delete_rules_of(m_fluent_complements))
-                deletes.emplace(rule.index(),
-                                add_rule(
-                                    rule.cost(),
-                                    [&](BodyBuilder& body) { append_condition(body, rule.body()); },
-                                    [&](RuleBuilder& result)
-                                    {
-                                        for (const auto head : rule.fluent_heads())
-                                            urd::append(result.fluent_heads, urd::resolve(m_fluent_complements.at(head.index()), *m_repository));
-                                    }));
+        // A delete rule may need the complements of further atoms, and these further delete rules.
+        auto delete_rules = urd::Sequence<GroundRuleView> {};
+        for (auto num_complements = std::size_t { 0 }; num_complements != m_fluent_complements.size();)
+        {
+            num_complements = m_fluent_complements.size();
+            delete_rules = delete_rules_of(m_fluent_complements);
+            for (const auto rule : delete_rules)
+                create_complements(rule.body());
+            add_open_complement_rules();
+        }
+        for (const auto rule : delete_rules)
+            deletes.emplace(rule.index(),
+                            add_rule(
+                                rule.cost(),
+                                [&](BodyBuilder& body) { append_condition(body, rule.body()); },
+                                [&](RuleBuilder& result)
+                                {
+                                    for (const auto head : rule.fluent_heads())
+                                        urd::append(result.fluent_heads, urd::resolve(m_fluent_complements.at(head.index()), *m_repository));
+                                }));
 
         return { m_repository->insert(*m_program, m_builder).first,
                  std::move(rules),
@@ -125,6 +128,18 @@ private:
             });
     }
 
+    /// Creates the complements that append_condition uses.
+    void create_complements(formalism::RuleBodyView<GroundTag> condition)
+    {
+        boost::mp11::mp_for_each<MutableTags>(
+            [&](auto kind)
+            {
+                for (const auto literal : condition.literals(kind))
+                    if (!literal.polarity())
+                        complement(literal.atom());
+            });
+    }
+
     template<typename AppendBody, typename AppendHeads>
     urd::index<formalism::Rule<GroundTag>> add_rule(formalism::RuleCostView<GroundTag> cost, AppendBody append_body, AppendHeads append_heads)
     {
@@ -145,6 +160,17 @@ private:
         add_rule(m_repository->insert(*no_cost, m_builder).first,
                  append_body,
                  [&](RuleBuilder& rule) { urd::append(rule.derived_heads, urd::resolve(head, *m_repository)); });
+    }
+
+    /// Adds the rules of the derived complements that have none yet, which may need the complements of further atoms.
+    void add_open_complement_rules()
+    {
+        while (!m_open.empty())
+        {
+            const auto atom = m_open.back();
+            m_open.pop_back();
+            add_complement_rules(atom);
+        }
     }
 
     /// not-p <- fails-1, ..., fails-k over the rules of p, and fails-i <- not-l for each condition l of the i-th.
